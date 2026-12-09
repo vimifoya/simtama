@@ -22,10 +22,10 @@ class DashboardController extends Controller
 
         $ringkasan = in_array($peran, [Peran::Admin, Peran::Staf, Peran::KoordinatorProdi, Peran::KoordinatorSkripsi], true)
             ? [
-                'Mahasiswa aktif' => Mahasiswa::query()->aktif()->count(),
-                'Dosen homebase' => Dosen::query()->aktif()->homebase()->count(),
-                'Dosen luar homebase' => Dosen::query()->aktif()->where('homebase', false)->count(),
-                'Akun aktif' => User::query()->where('is_active', true)->count(),
+                ['Mahasiswa aktif', Mahasiswa::query()->aktif()->count(), 'graduation', 'bg-navy-50 text-navy'],
+                ['Dosen homebase', Dosen::query()->aktif()->homebase()->count(), 'briefcase', 'bg-gold-50 text-gold-700'],
+                ['Dosen luar homebase', Dosen::query()->aktif()->where('homebase', false)->count(), 'globe', 'bg-sky-50 text-sky-700'],
+                ['Akun aktif', User::query()->where('is_active', true)->count(), 'key', 'bg-emerald-50 text-emerald-700'],
             ]
             : [];
 

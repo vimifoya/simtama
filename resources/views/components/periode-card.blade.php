@@ -1,17 +1,27 @@
 @props(['periode'])
 @php($fmt = fn ($p) => $p ? $p['mulai']->translatedFormat('j M').' – '.$p['selesai']->translatedFormat('j M Y') : '-')
-<div {{ $attributes->merge(['class' => 'bg-white text-gray-900 rounded-xl px-4 py-3.5 border-t-4 border-gold']) }}>
-    <div class="flex justify-between items-center gap-2 mb-2">
-        <strong class="text-[15px] text-navy">Periode {{ $periode['hari_ini']->translatedFormat('F Y') }}</strong>
-        <span class="muted">Hari ini: {{ $periode['hari_ini']->translatedFormat('D, j M') }}</span>
+<div {{ $attributes->merge(['class' => 'card !p-0 overflow-hidden']) }}>
+    <div class="flex justify-between items-center gap-2 px-4 py-3 bg-gradient-to-r from-gold-50 to-white border-b border-gold/30">
+        <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-gold text-navy flex items-center justify-center"><x-ikon n="calendar" size="16" /></span>
+            <div>
+                <div class="text-[14.5px] font-bold text-navy leading-tight">Periode {{ $periode['hari_ini']->translatedFormat('F Y') }}</div>
+                <div class="text-[11.5px] text-slate-500">Hari ini {{ $periode['hari_ini']->translatedFormat('l, j M') }}</div>
+            </div>
+        </div>
     </div>
-    <div class="flex justify-between gap-2 py-2 border-b border-[#F0F1F3] flex-wrap">
-        <div><div class="font-bold text-sm">Sempro, Semhas, Sidang</div><div class="muted">Pendaftaran {{ $fmt($periode['ujian']) }} (awal bulan)</div></div>
-        @if ($periode['ujian'])<span class="chip {{ $periode['ujian']['kelas'] }} self-center">{{ $periode['ujian']['status'] }}</span>@endif
+    <div class="px-4 divide-y divide-slate-100">
+        @foreach ([['Sempro, Semhas, Sidang', 'ujian', 'awal bulan'], ['Ujian Komprehensif', 'kompre', 'akhir bulan']] as [$judul, $k, $ket])
+            <div class="flex justify-between items-center gap-3 py-2.5">
+                <div class="min-w-0">
+                    <div class="font-semibold text-[13.5px] text-slate-800">{{ $judul }}</div>
+                    <div class="text-[12px] text-slate-500">{{ $fmt($periode[$k]) }} · {{ $ket }}</div>
+                </div>
+                @if ($periode[$k])<span class="chip {{ $periode[$k]['kelas'] }}"><span class="dot"></span>{{ $periode[$k]['status'] }}</span>@endif
+            </div>
+        @endforeach
     </div>
-    <div class="flex justify-between gap-2 py-2 flex-wrap">
-        <div><div class="font-bold text-sm">Ujian Komprehensif</div><div class="muted">Pendaftaran {{ $fmt($periode['kompre']) }} (akhir bulan)</div></div>
-        @if ($periode['kompre'])<span class="chip {{ $periode['kompre']['kelas'] }} self-center">{{ $periode['kompre']['status'] }}</span>@endif
-    </div>
-    <p class="muted !text-xs mt-1">Periode berikutnya: Sempro, Semhas, Sidang {{ $fmt($periode['ujian_berikutnya']) }}. Dihitung dari hari kerja staf.</p>
+    <p class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-100 text-[11.5px] text-slate-500 flex items-center gap-1.5">
+        <x-ikon n="clock" size="13" />Berikutnya: Sempro, Semhas, Sidang {{ $fmt($periode['ujian_berikutnya']) }}
+    </p>
 </div>

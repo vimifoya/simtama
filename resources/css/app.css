@@ -3,36 +3,99 @@
 @tailwind utilities;
 
 @layer base {
-    body { @apply bg-[#F4F5FA] text-gray-900 antialiased; }
-    a:focus-visible, button:focus-visible { outline: 3px solid #FFD100; outline-offset: 2px; }
+    html { -webkit-tap-highlight-color: transparent; }
+    body { @apply bg-surface text-slate-800 antialiased; font-feature-settings: "cv11", "ss01"; }
+    a, button, input, select, textarea { @apply transition-colors duration-150; }
+    a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid theme('colors.gold.DEFAULT'); outline-offset: 2px; border-radius: 8px; }
     [x-cloak] { display: none !important; }
+    ::selection { background: theme('colors.gold.DEFAULT'); color: theme('colors.navy.DEFAULT'); }
 }
 
 @layer components {
-    .btn { @apply inline-flex items-center justify-center gap-2 min-h-[38px] px-4 rounded-lg border border-navy bg-navy text-white text-sm font-bold whitespace-nowrap hover:bg-navy-900 disabled:opacity-50; }
-    .btn-gold { @apply bg-gold border-gold text-navy hover:bg-gold-600; }
-    .btn-ghost { @apply bg-white text-navy hover:bg-navy-50; }
-    .btn-line { @apply bg-transparent border-navy-100 text-white hover:bg-navy-700; }
-    .btn-danger { @apply bg-white border-red-300 text-red-700 hover:bg-red-50; }
-    .btn-sm { @apply min-h-[30px] px-3 text-[13px]; }
-    .card { @apply bg-white border border-[#E3E5F0] rounded-[10px] px-4 py-3.5 shadow-[0_1px_3px_rgba(21,27,84,.06)]; }
-    .chip { @apply inline-flex items-center text-[11.5px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap; }
-    .chip-ok { @apply bg-green-100 text-green-800; }
-    .chip-warn { @apply bg-amber-100 text-amber-800; }
-    .chip-info { @apply bg-blue-100 text-blue-800; }
-    .chip-neutral { @apply bg-gray-100 text-gray-700; }
-    .chip-navy { @apply bg-navy text-gold; }
-    .chip-bad { @apply bg-red-100 text-red-800; }
-    .h2 { @apply text-xl font-extrabold text-navy m-0; }
-    .muted { @apply text-[13px] text-gray-600; }
-    .tab { @apply min-h-[34px] px-3.5 rounded-lg border border-gray-300 bg-white text-[13.5px] font-semibold text-gray-700; }
-    .tab-on { @apply bg-navy border-navy text-white; }
+    /* ---- Tombol ---- */
+    .btn { @apply inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg text-[13.5px] font-semibold whitespace-nowrap select-none
+        bg-gradient-to-b from-navy-600 to-navy text-white shadow-[0_1px_0_rgba(255,255,255,.12)_inset,0_1px_2px_rgba(21,27,84,.3)]
+        hover:from-navy-700 hover:to-navy-900 active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none; }
+    .btn-gold { @apply from-gold to-gold-600 text-navy shadow-[0_1px_0_rgba(255,255,255,.5)_inset,0_1px_2px_rgba(146,110,0,.35)] hover:from-gold-600 hover:to-gold-700; }
+    .btn-ghost { @apply bg-none bg-white text-navy ring-1 ring-inset ring-slate-200 shadow-sm hover:bg-navy-50 hover:ring-navy-100; }
+    .btn-soft { @apply bg-none bg-navy-50 text-navy shadow-none hover:bg-navy-100/70; }
+    .btn-line { @apply bg-none bg-white/5 text-white ring-1 ring-inset ring-white/25 shadow-none hover:bg-white/10; }
+    .btn-danger { @apply bg-none bg-white text-red-700 ring-1 ring-inset ring-red-200 shadow-sm hover:bg-red-50; }
+    .btn-sm { @apply h-8 px-2.5 text-[12.5px] rounded-md; }
+    .btn-icon { @apply h-8 w-8 px-0 rounded-md; }
+
+    /* ---- Kartu ---- */
+    .card { @apply bg-white rounded-xl ring-1 ring-slate-200/80 px-4 py-3.5 shadow-[0_1px_2px_rgba(16,24,64,.04),0_6px_20px_-12px_rgba(21,27,84,.18)]; }
+    .card-head { @apply flex items-center gap-2.5 mb-3; }
+    .card-ikon { @apply w-8 h-8 rounded-lg bg-navy-50 text-navy flex items-center justify-center shrink-0 ring-1 ring-inset ring-navy-100/60; }
+    .card-title { @apply text-[15px] font-bold text-navy leading-tight; }
+    .card-sub { @apply text-[12.5px] text-slate-500 leading-snug; }
+    .form-card { @apply card border-t-[3px] border-gold animate-muncul; }
+
+    /* ---- Chip ---- */
+    .chip { @apply inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ring-1 ring-inset; }
+    .chip-ok { @apply bg-emerald-50 text-emerald-700 ring-emerald-600/15; }
+    .chip-warn { @apply bg-amber-50 text-amber-800 ring-amber-600/20; }
+    .chip-info { @apply bg-sky-50 text-sky-700 ring-sky-600/15; }
+    .chip-neutral { @apply bg-slate-100 text-slate-600 ring-slate-500/10; }
+    .chip-navy { @apply bg-navy text-gold ring-navy; }
+    .chip-bad { @apply bg-rose-50 text-rose-700 ring-rose-600/15; }
+    .dot { @apply w-1.5 h-1.5 rounded-full bg-current; }
+
+    /* ---- Teks ---- */
+    .h2 { @apply text-lg md:text-xl font-extrabold text-navy tracking-tight m-0; }
+    .muted { @apply text-[13px] text-slate-500; }
+    .eyebrow { @apply text-[11px] font-bold uppercase tracking-[.08em] text-slate-400; }
+
+    /* ---- Tab ---- */
+    .tab { @apply inline-flex items-center h-8 px-3 rounded-full text-[13px] font-semibold text-slate-600 bg-white ring-1 ring-inset ring-slate-200 hover:text-navy hover:ring-navy-100; }
+    .tab-on { @apply bg-navy text-white ring-navy hover:text-white; }
+
+    /* ---- Form ---- */
+    .field { @apply block w-full h-9 rounded-lg border-0 bg-white px-3 text-[13.5px] text-slate-800 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400
+        focus:ring-2 focus:ring-navy-600 focus:outline-none; }
+    textarea.field { @apply h-auto py-2; }
+    select.field { @apply pr-8; }
+    .field-cari { @apply relative; }
+    .field-cari > svg { @apply absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none; }
+    .field-cari > .field { @apply pl-8; }
+    .label { @apply block text-[12px] font-semibold text-slate-600 mb-1; }
+    .err { @apply text-[12px] text-rose-600 mt-1; }
+    .cek { @apply rounded border-slate-300 text-navy focus:ring-navy-600 focus:ring-offset-0; }
+    .pilihan { @apply inline-flex items-center gap-1.5 min-h-8 py-1 px-2.5 rounded-lg text-[13px] ring-1 ring-inset ring-slate-200 bg-white cursor-pointer hover:ring-navy-100 has-[:checked]:bg-navy-50 has-[:checked]:ring-navy-600/40 has-[:checked]:text-navy has-[:checked]:font-semibold; }
+
+    /* ---- Tabel: baris jadi kartu di HP ---- */
+    .tbl-wrap { @apply card p-0 overflow-hidden; }
     .tbl { @apply w-full border-collapse text-[13px]; }
-    .tbl th { @apply text-left text-[11px] text-gray-600 font-semibold px-2 py-1.5 bg-[#F7F8FC] border-b border-gray-200 uppercase tracking-wide; }
-    .tbl td { @apply px-2 py-1.5 border-b border-[#F0F1F3] align-top; }
-    .field { @apply block w-full rounded-lg border-gray-300 text-sm py-1.5 focus:border-navy focus:ring-navy; }
-    .label { @apply block text-[12.5px] font-semibold text-gray-700 mb-1; }
-    .err { @apply text-[12px] text-red-700 mt-1; }
-    .navlink { @apply flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold text-navy-100 hover:bg-navy-700 hover:text-white whitespace-nowrap; }
-    .navlink-on { @apply bg-navy-700 text-white; }
+    .tbl th { @apply text-left text-[11px] text-slate-500 font-semibold px-3 py-2 bg-slate-50/80 border-b border-slate-200 uppercase tracking-wide whitespace-nowrap; }
+    .tbl td { @apply px-3 py-2 border-b border-slate-100 align-middle; }
+    .tbl tbody tr { @apply hover:bg-navy-50/40; }
+    .tbl tbody tr:last-child td { @apply border-b-0; }
+    .aksi { @apply flex items-center justify-end gap-1; }
+
+    /* ---- Navigasi ---- */
+    .navlink { @apply relative flex items-center gap-2.5 h-9 px-3 rounded-lg text-[13.5px] font-medium text-navy-100/80 hover:bg-white/[.06] hover:text-white; }
+    .navlink-on { @apply bg-white/[.09] text-white font-semibold before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-r before:bg-gold; }
+    .navlink-on svg { @apply text-gold; }
+
+    /* ---- Statistik ---- */
+    .stat { @apply card flex items-center gap-3 py-3; }
+    .stat-ikon { @apply w-10 h-10 rounded-xl flex items-center justify-center shrink-0; }
+}
+
+@media (max-width: 767px) {
+    /* Tabel jadi kartu ringkas: judul + aksi di baris pertama, data 3 kolom di bawahnya. */
+    .tbl-r thead { display: none; }
+    .tbl-r, .tbl-r tbody { display: block; width: 100%; }
+    .tbl-r tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; padding: 11px 14px; border-bottom: 1px solid theme('colors.slate.100'); }
+    .tbl-r tbody tr:last-child { border-bottom: 0; }
+    .tbl-r td { display: block; padding: 0; border: 0; text-align: left !important; min-width: 0; font-size: 12.5px; }
+    .tbl-r td[data-label]::before { content: attr(data-label); display: block; font-size: 10px; font-weight: 700; color: theme('colors.slate.400'); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 1px; }
+    .tbl-r td.td-utama { grid-column: 1 / 3; grid-row: 1; font-size: 13.5px; }
+    .tbl-r td.td-aksi { grid-column: 3; grid-row: 1; justify-self: end; align-self: start; }
+    .tbl-r td.td-aksi .aksi { flex-wrap: nowrap; justify-content: flex-end; gap: 4px; }
+    .tbl-r td.td-lebar { grid-column: span 2; }
+    .tbl-r td.td-penuh, .tbl-r td[colspan] { grid-column: 1 / -1; }
+    .tbl-r .hp-sembunyi { display: none; }
+    .tbl-r td:empty { display: none; }
 }

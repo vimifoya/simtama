@@ -12,29 +12,26 @@
 </head>
 <body class="font-sans">
 <div class="min-h-screen flex flex-col">
-    <header class="bg-navy border-t-[5px] border-gold text-navy-100 sticky top-0 z-10">
-        <div class="max-w-6xl mx-auto px-3 md:px-5 flex items-center gap-3 h-14">
-            <a href="{{ route('beranda') }}" class="flex items-center gap-2 text-white font-extrabold text-lg">
-                <span class="w-8 h-8 rounded-lg bg-gold text-navy inline-flex items-center justify-center text-xs font-extrabold">ST</span>SIMTAMA
-            </a>
-            <nav class="hidden md:flex gap-0.5 ml-3 text-sm font-semibold" aria-label="Bagian halaman">
-                <a class="px-2.5 py-2 rounded-lg hover:bg-navy-700 hover:text-white" href="{{ route('beranda') }}#pengumuman">Pengumuman</a>
-                <a class="px-2.5 py-2 rounded-lg hover:bg-navy-700 hover:text-white" href="{{ route('beranda') }}#alur">Alur skripsi</a>
-                <a class="px-2.5 py-2 rounded-lg hover:bg-navy-700 hover:text-white" href="{{ route('beranda') }}#unduhan">Unduhan</a>
-                <a class="px-2.5 py-2 rounded-lg hover:bg-navy-700 hover:text-white" href="{{ route('beranda') }}#jadwal">Jadwal ujian</a>
+    <header class="bg-navy/95 backdrop-blur border-t-[4px] border-gold text-navy-100 sticky top-0 z-20 shadow-lg shadow-navy/10">
+        <div class="max-w-6xl mx-auto px-4 md:px-6 flex items-center gap-3 h-16">
+            <a href="{{ route('beranda') }}"><x-logo /></a>
+            <nav class="hidden md:flex gap-0.5 ml-4 text-[13.5px] font-semibold" aria-label="Bagian halaman">
+                @foreach (['pengumuman' => 'Pengumuman', 'alur' => 'Alur skripsi', 'unduhan' => 'Unduhan', 'jadwal' => 'Jadwal ujian'] as $id => $label)
+                    <a class="px-3 py-2 rounded-lg text-navy-100/85 hover:bg-white/[.07] hover:text-white" href="{{ route('beranda') }}#{{ $id }}">{{ $label }}</a>
+                @endforeach
             </nav>
             @auth
-                <a class="btn btn-gold ml-auto" href="{{ route('dashboard') }}">Buka SIMTAMA</a>
+                <a class="btn btn-gold ml-auto" href="{{ route('dashboard') }}">Buka SIMTAMA <x-ikon n="arrow-right" size="15" /></a>
             @else
-                <a class="btn btn-gold ml-auto" href="{{ route('login') }}">Masuk</a>
+                <a class="btn btn-gold ml-auto" href="{{ route('login') }}"><x-ikon n="user" size="15" />Masuk</a>
             @endauth
         </div>
     </header>
 
     {{ $slot }}
 
-    <footer class="bg-navy-900 text-[#A9AFDB] text-[13px] mt-auto">
-        <div class="max-w-6xl mx-auto px-3 md:px-5 py-4 flex gap-4 justify-between flex-wrap">
+    <footer class="bg-navy-950 text-navy-100/70 text-[13px] mt-auto border-t-2 border-gold/80">
+        <div class="max-w-6xl mx-auto px-4 md:px-6 py-6 flex gap-6 justify-between flex-wrap leading-relaxed">
             <div>
                 <strong class="text-white">Program Studi {{ pengaturan('prodi.nama') }}</strong><br>
                 {{ pengaturan('prodi.fakultas') }}, {{ pengaturan('prodi.universitas') }}
@@ -43,7 +40,7 @@
                 @endif
             </div>
             <div>Akun dibuat oleh Staf Prodi. Belum punya akun? Hubungi Staf Prodi.<br>
-                <a href="{{ route('login') }}" class="text-gold">Masuk ke SIMTAMA</a></div>
+                <a href="{{ route('login') }}" class="inline-flex items-center gap-1 text-gold font-semibold hover:underline">Masuk ke SIMTAMA <x-ikon n="arrow-right" size="14" /></a></div>
         </div>
     </footer>
 </div>
