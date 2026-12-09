@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Setting;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * Pengaturan aplikasi yang bisa diubah admin, disimpan di tabel `settings`.
+ * Nilai default di DEFAULTS dipakai bila belum pernah disimpan.
+ */
+class Pengaturan
+{
+    public const CACHE_KEY = 'simtama.settings';
+
+    public const DEFAULTS = [
+        'prodi.nama' => 'Informatika',
+        'prodi.fakultas' => 'Fakultas Teknik',
+        'prodi.universitas' => 'Universitas Bengkulu',
+        'prodi.email' => null,
+        'prodi.telepon' => null,
+
+        // Kalender kerja (ISO: 1 = Senin ... 7 = Minggu).
+        'kalender.staf.hari_kerja' => [1, 2, 3, 4],
+        'kalender.dosen.hari_kerja' => [1, 2, 3, 4, 5],
+
+        // Periode pendaftaran, dihitung dalam hari kerja staf.
+        'periode.ujian.hari_awal_bulan' => 5,
+        'periode.kompre.hari_akhir_bulan' => 5,
+
+        // Batas revisi hasil seminar/sidang.
+        'revisi.satuan' => 'kalender', // kalender | kerja_dosen
+        'revisi.minor_hari' => 14,
+        'revisi.major_hari' => 30,
+
+        // Penyimpanan berkas.
+        'penyimpanan.disk_aktif' => null, // null = pakai env BERKAS_DISK
+        'penyimpanan.maks_mb' => 20,
+    ];
+
+    /** @var array<string, mixed>|null */
+    protected ?array $loaded = null;
+
+    public function all(): array
+    {
+        if ($this->loaded === null) {
+            $stored = Cache::rememberForever(self::CACHE_KEY, fn () => Setting::query()->pluck('value', 'key')->all());
+            $this->loaded = array_merge(self::DEFAULTS, $stored);
+        }
+
+        return $this->loaded;
+    }
+
+    public function get(string $key, mixed $default = null): mixed
+    {
+        return Arr::get($this->all(), $key, $default) ?? $default;
+    }
+
+    /** @param array<string, mixed> $values */
+    public function set(array $values): void
+    {
+        foreach ($values as $key => $value) {
+            Setting::query()->updateOrCreate(['key' => $key], ['value' => $value]);
+        }
+        $this->flush();
+    }
+
+    public function flush(): void
+    {
+        Cache::forget(self::CACHE_KEY);
+        $this->loaded = null;
+    }
+}

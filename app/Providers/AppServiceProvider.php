@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Providers;
+
+use App\Enums\Peran;
+use App\Support\KalenderKerja;
+use App\Support\Pengaturan;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
+use Livewire\Livewire;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->scoped(Pengaturan::class);
+        $this->app->scoped(KalenderKerja::class);
+    }
+
+    public function boot(): void
+    {
+        Carbon::setLocale('id');
+
+        // Admin memiliki semua izin.
+        Gate::before(fn ($user) => $user->hasRole(Peran::Admin->value) ? true : null);
+
+        Password::defaults(fn () => Password::min(8));
+
+        // Cek ulang izin route pada setiap aksi Livewire, bukan hanya saat halaman dimuat.
+        Livewire::addPersistentMiddleware([
+            \Spatie\Permission\Middleware\PermissionMiddleware::class,
+            \App\Http\Middleware\PastikanAkunAktif::class,
+        ]);
+    }
+}

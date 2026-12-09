@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\Peran;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Spatie\Permission\Traits\HasRoles;
+
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, HasRoles, Notifiable;
+
+    protected $fillable = [
+        'name', 'username', 'email', 'phone', 'password', 'is_active', 'must_change_password',
+    ];
+
+    protected $hidden = ['password', 'remember_token'];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'password' => 'hashed',
+            'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
+        ];
+    }
+
+    public function dosen(): HasOne
+    {
+        return $this->hasOne(Dosen::class);
+    }
+
+    public function mahasiswa(): HasOne
+    {
+        return $this->hasOne(Mahasiswa::class);
+    }
+
+    public function hasPeran(Peran $peran): bool
+    {
+        return $this->hasRole($peran->value);
+    }
+
+    /** Peran yang sedang dipakai (akun bisa punya lebih dari satu peran). */
+    public function peranAktif(): ?Peran
+    {
+        $names = $this->getRoleNames();
+        $pilihan = session('peran_aktif');
+
+        if ($pilihan && $names->contains($pilihan)) {
+            return Peran::from($pilihan);
+        }
+
+        foreach (Peran::cases() as $p) {
+            if ($names->contains($p->value)) {
+                return $p;
+            }
+        }
+
+        return null;
+    }
+}
