@@ -28,4 +28,21 @@ return [
     // Kuota bimbingan dosen homebase (keputusan prodi, bukan pengaturan admin):
     // maks 50% dari mahasiswa aktif, dihitung PU + PP.
     'kuota_bimbingan_persen' => 50,
+
+    // Kelompok Bidang Keahlian (Panduan Skripsi 2026, Bab 2).
+    'kbk' => [
+        'Komputasi Cerdas dan Data Science',
+        'Keamanan Siber dan Jaringan',
+        'Rekayasa Perangkat Lunak',
+        'Pengolahan Citra Digital',
+    ],
+
+    // Jabatan akademik dosen, urut dari terendah. Dipakai untuk syarat PU/PP.
+    'jabatan' => [
+        'aa' => 'Asisten Ahli',
+        'lektor' => 'Lektor',
+        'lk' => 'Lektor Kepala',
+        'gb' => 'Guru Besar',
+    ],
+    'pendidikan' => ['s2' => 'S2', 's3' => 'S3'],
 ];

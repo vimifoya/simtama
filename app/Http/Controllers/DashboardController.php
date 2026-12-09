@@ -2,11 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Izin;
 use App\Enums\Peran;
+use App\Enums\StatusJudul;
+use App\Enums\StatusKompre;
 use App\Models\Dosen;
+use App\Models\KomprePendaftaran;
 use App\Models\Mahasiswa;
+use App\Models\PengajuanJudul;
 use App\Models\Pengumuman;
 use App\Models\User;
+use App\Services\BebanBimbingan;
 use App\Support\PeriodePendaftaran;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +21,7 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request, PeriodePendaftaran $periode): View
+    public function __invoke(Request $request, PeriodePendaftaran $periode, BebanBimbingan $beban): View
     {
         $user = $request->user();
         $peran = $user->peranAktif();
@@ -34,8 +40,32 @@ class DashboardController extends Controller
             'ringkasan' => $ringkasan,
             'periode' => $periode->ringkasan(),
             'pengumuman' => Pengumuman::query()->tampil()->orderByDesc('disematkan')->orderByDesc('terbit_pada')->limit(5)->get(),
-            'mahasiswa' => $user->mahasiswa()->with('dosenPa')->first(),
+            'mahasiswa' => $mhs = $user->mahasiswa()->with(['dosenPa', 'skripsiAktif.pembimbingAktif.dosen'])->first(),
+            'kompreSaya' => $mhs?->kompre()->with('periode')->orderByDesc('periode_id')->first(),
+            'judulSaya' => $mhs?->pengajuanJudul()->latest()->first(),
+            'tugas' => $this->tugas($user),
+            'beban' => $beban->ringkasan(),
         ]);
+    }
+
+    /** Daftar hal yang menunggu tindakan pengguna, sesuai peran & data. */
+    protected function tugas(User $user): array
+    {
+        $t = [];
+        if ($user->can(Izin::KelolaKompre->value)) {
+            $t[] = ['clipboard', 'Berkas Kompre perlu diverifikasi', KomprePendaftaran::where('status', StatusKompre::DisetujuiPa)->count(), route('kelola.kompre', ['status' => 'disetujui_pa', 'periode' => 0])];
+            $t[] = ['calendar', 'Peserta Kompre belum dijadwalkan', KomprePendaftaran::where('status', StatusKompre::Peserta)->whereNull('jadwal')->count(), route('kelola.kompre', ['status' => 'peserta', 'periode' => 0])];
+            $t[] = ['award', 'Kompre sudah diuji, nilai belum masuk', KomprePendaftaran::where('status', StatusKompre::Peserta)->where('jadwal', '<', now())->count(), route('kelola.kompre', ['status' => 'peserta', 'periode' => 0])];
+        }
+        if ($user->can(Izin::PutuskanJudul->value)) {
+            $t[] = ['send', 'Pengajuan judul menunggu keputusan', PengajuanJudul::where('status', StatusJudul::Diajukan)->count(), route('koord.judul')];
+        }
+        if ($dosen = $user->dosen) {
+            $t[] = ['user-check', 'Kompre mahasiswa PA menunggu persetujuan', KomprePendaftaran::where('pa_id', $dosen->id)->where('status', StatusKompre::Diajukan)->count(), route('dosen.kompre')];
+            $t[] = ['award', 'Jadwal menguji Kompre mendatang', KomprePendaftaran::where('penguji_id', $dosen->id)->where('jadwal', '>=', now())->count(), route('dosen.kompre')];
+        }
+
+        return $t;
     }
 
     public function gantiPeran(Request $request): RedirectResponse

@@ -22,11 +22,23 @@ class NilaiRevisi extends Component
 
     public string $uji = '';
 
+    public int $kompreSks = 120;
+
+    public $kompreIpk = 2.75;
+
+    public $kompreLulus = 70;
+
+    public bool $wajibKompre = true;
+
     public function mount(Pengaturan $p): void
     {
         $this->satuan = (string) $p->get('revisi.satuan');
         $this->minorHari = (int) $p->get('revisi.minor_hari');
         $this->majorHari = (int) $p->get('revisi.major_hari');
+        $this->kompreSks = (int) $p->get('kompre.sks_min');
+        $this->kompreIpk = (float) $p->get('kompre.ipk_min');
+        $this->kompreLulus = (float) $p->get('kompre.nilai_lulus');
+        $this->wajibKompre = (bool) $p->get('judul.wajib_lulus_kompre');
         $this->skala = SkalaNilai::query()->orderByDesc('nilai_min')->get(['huruf', 'nilai_min', 'bobot', 'lulus'])->toArray();
     }
 
@@ -39,6 +51,21 @@ class NilaiRevisi extends Component
         ]);
         $p->set(['revisi.satuan' => $this->satuan, 'revisi.minor_hari' => $this->minorHari, 'revisi.major_hari' => $this->majorHari]);
         session()->flash('status', 'Batas revisi disimpan.');
+    }
+
+    public function simpanSyarat(Pengaturan $p): void
+    {
+        $this->validate([
+            'kompreSks' => ['required', 'integer', 'between:0,200'],
+            'kompreIpk' => ['required', 'numeric', 'between:0,4'],
+            'kompreLulus' => ['required', 'numeric', 'between:0,100'],
+            'wajibKompre' => ['boolean'],
+        ], [], ['kompreSks' => 'SKS minimum', 'kompreIpk' => 'IPK minimum', 'kompreLulus' => 'nilai lulus']);
+        $p->set([
+            'kompre.sks_min' => $this->kompreSks, 'kompre.ipk_min' => (float) $this->kompreIpk,
+            'kompre.nilai_lulus' => (float) $this->kompreLulus, 'judul.wajib_lulus_kompre' => $this->wajibKompre,
+        ]);
+        session()->flash('status', 'Syarat Kompre & judul disimpan.');
     }
 
     public function tambahBaris(): void

@@ -15,6 +15,50 @@
         @endif
     <div class="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start">
         <div class="flex flex-col gap-4 min-w-0">
+            @if ($tugas)
+                <section class="card">
+                    <div class="card-head !mb-1.5">
+                        <span class="card-ikon !bg-gold-50 !text-gold-700 !ring-gold/30"><x-ikon n="inbox" size="16" /></span>
+                        <div><div class="card-title">Perlu tindakan</div><div class="card-sub">Yang sedang menunggu Anda</div></div>
+                    </div>
+                    <div class="grid sm:grid-cols-2 gap-1.5">
+                        @foreach ($tugas as [$ikon, $label, $n, $url])
+                            <a href="{{ $url }}" wire:navigate @class(['group flex items-center gap-2.5 rounded-lg px-2.5 py-2 ring-1 ring-inset transition', 'ring-gold/40 bg-gold-50/50 hover:bg-gold-50' => $n, 'ring-slate-100 hover:bg-slate-50' => ! $n])>
+                                <span @class(['w-8 h-8 rounded-lg flex items-center justify-center text-[14px] font-extrabold tabular-nums shrink-0', 'bg-navy text-gold' => $n, 'bg-slate-100 text-slate-400' => ! $n])>{{ $n }}</span>
+                                <span @class(['flex-1 min-w-0 text-[12.5px] leading-snug', 'font-semibold text-slate-800' => $n, 'text-slate-500' => ! $n])>{{ $label }}</span>
+                                <x-ikon n="chevron-right" size="15" class="text-slate-300 group-hover:text-navy-600" />
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
+            @if ($mahasiswa)
+                @php
+                    $sk = $mahasiswa->skripsiAktif;
+                    $langkahSaya = [
+                        ['clipboard', 'Ujian Komprehensif', $kompreSaya ? $kompreSaya->status->label().' · '.$kompreSaya->periode->label() : 'Belum mendaftar', $kompreSaya?->status->chip() ?? 'chip-neutral', route('mahasiswa.kompre')],
+                        ['send', 'Judul skripsi', $sk ? 'Disetujui' : ($judulSaya?->status->label() ?? 'Belum diajukan'), $sk ? 'chip-ok' : ($judulSaya?->status->chip() ?? 'chip-neutral'), route('mahasiswa.skripsi')],
+                        ['users', 'Pembimbing', $sk ? $sk->pembimbingAktif->map(fn ($p) => strtoupper($p->peran).' '.$p->dosen->nama)->join(' · ') : 'Ditetapkan setelah judul disetujui', $sk ? 'chip-info' : 'chip-neutral', route('mahasiswa.skripsi')],
+                    ];
+                @endphp
+                <section class="card">
+                    <div class="card-head !mb-2">
+                        <span class="card-ikon"><x-ikon n="route" size="16" /></span>
+                        <div><div class="card-title">Tugas akhir saya</div><div class="card-sub">{{ $sk ? $sk->tahap->label() : 'Mulai dari Ujian Komprehensif' }}</div></div>
+                    </div>
+                    <div class="divide-y divide-slate-100">
+                        @foreach ($langkahSaya as [$ikon, $judul, $ket, $chip, $url])
+                            <a href="{{ $url }}" wire:navigate class="group flex items-center gap-3 py-2.5 -mx-2 px-2 rounded-lg hover:bg-navy-50/50">
+                                <span class="w-8 h-8 rounded-lg bg-navy-50 text-navy flex items-center justify-center shrink-0"><x-ikon :n="$ikon" size="15" /></span>
+                                <span class="flex-1 min-w-0"><span class="block text-[13px] font-semibold text-slate-800">{{ $judul }}</span><span class="block text-[12px] text-slate-500 truncate">{{ $ket }}</span></span>
+                                <span class="chip {{ $chip }} hidden sm:inline-flex"><span class="dot"></span></span>
+                                <x-ikon n="chevron-right" size="15" class="text-slate-300 group-hover:text-navy-600" />
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
 
             @if ($mahasiswa)
                 <section class="card relative overflow-hidden">
@@ -34,13 +78,7 @@
                 </section>
             @endif
 
-            <section class="card">
-                <div class="card-head">
-                    <span class="card-ikon"><x-ikon n="users" size="16" /></span>
-                    <div><div class="card-title">Beban bimbingan dosen</div><div class="card-sub">PU + PP terhadap batas {{ config('simtama.kuota_bimbingan_persen') }}% mahasiswa aktif</div></div>
-                </div>
-                <x-kosong ikon="users" judul="Segera hadir" pesan="Kartu ini terisi otomatis setelah modul judul dan penetapan pembimbing aktif." class="!py-5" />
-            </section>
+            <x-beban-bimbingan :data="$beban" />
         </div>
 
         <div class="flex flex-col gap-4 min-w-0">

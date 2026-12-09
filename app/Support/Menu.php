@@ -11,9 +11,27 @@ class Menu
     /** @return list<array{grup: string, item: list<array{label: string, ikon: string, route: string, aktif: string}>}> */
     public static function untuk(User $user): array
     {
+        $mhs = fn (User $u) => $u->mahasiswa()->exists();
+        $dsn = fn (User $u) => $u->dosen()->exists();
+
         $grup = [
             ['grup' => 'Utama', 'item' => [
                 ['label' => 'Beranda', 'ikon' => 'home', 'route' => 'dashboard', 'aktif' => 'dashboard', 'izin' => null],
+            ]],
+            ['grup' => 'Tugas akhir', 'item' => [
+                ['label' => 'Ujian Kompre', 'ikon' => 'clipboard', 'route' => 'mahasiswa.kompre', 'aktif' => 'mahasiswa.kompre', 'izin' => $mhs],
+                ['label' => 'Skripsi saya', 'ikon' => 'book', 'route' => 'mahasiswa.skripsi', 'aktif' => 'mahasiswa.skripsi', 'izin' => $mhs],
+            ]],
+            ['grup' => 'Dosen', 'item' => [
+                ['label' => 'Mahasiswa bimbingan', 'ikon' => 'users', 'route' => 'dosen.bimbingan', 'aktif' => 'dosen.bimbingan', 'izin' => $dsn],
+                ['label' => 'Kompre (PA & penguji)', 'ikon' => 'clipboard', 'route' => 'dosen.kompre', 'aktif' => 'dosen.kompre', 'izin' => $dsn],
+            ]],
+            ['grup' => 'Koordinator Skripsi', 'item' => [
+                ['label' => 'Pengajuan judul', 'ikon' => 'send', 'route' => 'koord.judul', 'aktif' => 'koord.judul', 'izin' => Izin::PutuskanJudul],
+                ['label' => 'Pembimbing & beban', 'ikon' => 'gauge', 'route' => 'koord.pembimbing', 'aktif' => 'koord.pembimbing', 'izin' => Izin::PutuskanJudul],
+            ]],
+            ['grup' => 'Layanan prodi', 'item' => [
+                ['label' => 'Kelola Kompre', 'ikon' => 'clipboard', 'route' => 'kelola.kompre', 'aktif' => 'kelola.kompre', 'izin' => Izin::KelolaKompre],
             ]],
             ['grup' => 'Data master', 'item' => [
                 ['label' => 'Mahasiswa', 'ikon' => 'graduation', 'route' => 'master.mahasiswa', 'aktif' => 'master.mahasiswa*', 'izin' => Izin::LihatMaster],
@@ -32,7 +50,11 @@ class Menu
         ];
 
         return collect($grup)->map(function ($g) use ($user) {
-            $g['item'] = array_values(array_filter($g['item'], fn ($i) => $i['izin'] === null || $user->can($i['izin']->value)));
+            $g['item'] = array_values(array_filter($g['item'], fn ($i) => match (true) {
+                $i['izin'] === null => true,
+                $i['izin'] instanceof \Closure => ($i['izin'])($user),
+                default => $user->can($i['izin']->value),
+            }));
 
             return $g;
         })->filter(fn ($g) => $g['item'] !== [])->values()->all();

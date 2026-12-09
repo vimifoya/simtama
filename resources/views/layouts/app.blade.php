@@ -15,6 +15,7 @@
 @php
     $user = auth()->user();
     $peranAktif = $user->peranAktif();
+    $belumDibaca = $user->unreadNotifications()->count();
     $inisial = collect(explode(' ', preg_replace('/[^A-Za-z ]/', '', $user->name)))->filter()->take(2)->map(fn ($k) => strtoupper($k[0]))->join('');
 @endphp
 <div x-data="{ laci: false }" @keydown.escape.window="laci = false" class="min-h-screen lg:flex">
@@ -23,7 +24,11 @@
     <div class="lg:hidden sticky top-0 z-30 bg-navy border-t-[3px] border-gold flex items-center gap-2 h-14 px-3 shadow-lg shadow-navy/20">
         <button type="button" @click="laci = true" class="btn btn-line btn-icon !h-9 !w-9" aria-label="Buka menu"><x-ikon n="menu" /></button>
         <a href="{{ route('dashboard') }}"><x-logo /></a>
-        <span class="ml-auto w-8 h-8 rounded-full bg-gold text-navy text-xs font-extrabold flex items-center justify-center">{{ $inisial ?: 'U' }}</span>
+        <a href="{{ route('notifikasi.index') }}" wire:navigate class="ml-auto relative btn btn-line btn-icon !h-9 !w-9" aria-label="Notifikasi{{ $belumDibaca ? ', '.$belumDibaca.' belum dibaca' : '' }}">
+            <x-ikon n="bell" size="17" />
+            @if ($belumDibaca)<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-navy text-[10.5px] font-extrabold flex items-center justify-center ring-2 ring-navy">{{ $belumDibaca > 9 ? '9+' : $belumDibaca }}</span>@endif
+        </a>
+        <span class="w-8 h-8 rounded-full bg-gold text-navy text-xs font-extrabold flex items-center justify-center">{{ $inisial ?: 'U' }}</span>
     </div>
 
     {{-- Latar gelap laci --}}
@@ -88,9 +93,15 @@
     </aside>
 
     <div class="flex-1 min-w-0">
-        <header class="px-4 md:px-6 pt-4 lg:pt-6 pb-1">
-            <p class="eyebrow">{{ pengaturan('prodi.nama') }} · {{ $peranAktif?->label() }}</p>
-            <h1 class="text-xl md:text-2xl font-extrabold text-navy tracking-tight mt-0.5">{{ $title ?? '' }}</h1>
+        <header class="px-4 md:px-6 pt-4 lg:pt-6 pb-1 flex items-start gap-3">
+            <div class="min-w-0 flex-1">
+                <p class="eyebrow">{{ pengaturan('prodi.nama') }} · {{ $peranAktif?->label() }}</p>
+                <h1 class="text-xl md:text-2xl font-extrabold text-navy tracking-tight mt-0.5">{{ $title ?? '' }}</h1>
+            </div>
+            <a href="{{ route('notifikasi.index') }}" wire:navigate class="hidden lg:inline-flex relative btn btn-ghost btn-icon !h-9 !w-9 !rounded-full mt-1" aria-label="Notifikasi{{ $belumDibaca ? ', '.$belumDibaca.' belum dibaca' : '' }}">
+                <x-ikon n="bell" size="17" />
+                @if ($belumDibaca)<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-navy text-[10.5px] font-extrabold flex items-center justify-center ring-2 ring-white">{{ $belumDibaca > 9 ? '9+' : $belumDibaca }}</span>@endif
+            </a>
         </header>
         <main class="px-4 md:px-6 py-3 pb-10">
             {{ $slot }}

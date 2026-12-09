@@ -1,4 +1,19 @@
 <div class="grid gap-4 xl:grid-cols-2 items-start">
+    <form wire:submit="simpanSyarat" class="card xl:col-span-2">
+        <div class="card-head">
+            <span class="card-ikon"><x-ikon n="clipboard" size="16" /></span>
+            <div><div class="card-title">Syarat Ujian Komprehensif & pengajuan judul</div><div class="card-sub">Panduan Skripsi 2026: 120 SKS, IPK 2,75, lulus bila nilai akhir ≥ 70 (50% Klaster 1 + 50% Klaster 2)</div></div>
+        </div>
+        <div class="grid gap-3 grid-cols-3 sm:max-w-xl">
+            @foreach ([['kompreSks', 'SKS minimum', '1'], ['kompreIpk', 'IPK minimum', '0.01'], ['kompreLulus', 'Nilai lulus', '0.01']] as [$prop, $label, $step])
+                <div><label class="label">{{ $label }}</label><input wire:model="{{ $prop }}" type="number" step="{{ $step }}" class="field !h-10 text-lg font-bold text-navy text-center">@error($prop)<p class="err">{{ $message }}</p>@enderror</div>
+            @endforeach
+        </div>
+        <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-100">
+            <label class="pilihan"><input type="checkbox" wire:model="wajibKompre" class="cek">Pengajuan judul wajib sudah lulus Kompre</label>
+            <button class="btn ml-auto"><x-ikon n="check" size="16" />Simpan</button>
+        </div>
+    </form>
     <form wire:submit="simpanRevisi" class="card">
         <div class="card-head">
             <span class="card-ikon"><x-ikon n="clock" size="16" /></span>

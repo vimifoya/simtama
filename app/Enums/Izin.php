@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-/** Izin (spatie permission) fase 1. */
+/** Izin (spatie permission). */
 enum Izin: string
 {
     case KelolaAkun = 'kelola-akun';
@@ -12,15 +12,17 @@ enum Izin: string
     case KelolaPenyimpanan = 'kelola-penyimpanan';
     case KelolaPengumuman = 'kelola-pengumuman';
     case LihatMaster = 'lihat-master';
+    case KelolaKompre = 'kelola-kompre';
+    case PutuskanJudul = 'putuskan-judul';
 
     /** @return array<string, list<self>> */
     public static function perPeran(): array
     {
         return [
             Peran::Admin->value => self::cases(),
-            Peran::Staf->value => [self::KelolaAkun, self::KelolaMaster, self::KelolaPengumuman, self::LihatMaster],
+            Peran::Staf->value => [self::KelolaAkun, self::KelolaMaster, self::KelolaPengumuman, self::LihatMaster, self::KelolaKompre],
             Peran::KoordinatorProdi->value => [self::LihatMaster, self::KelolaPengumuman],
-            Peran::KoordinatorSkripsi->value => [self::LihatMaster],
+            Peran::KoordinatorSkripsi->value => [self::LihatMaster, self::PutuskanJudul],
             Peran::Dosen->value => [],
             Peran::Mahasiswa->value => [],
         ];

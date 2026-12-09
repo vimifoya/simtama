@@ -46,6 +46,10 @@ class DosenIndex extends Component
 
     public string $kbk = '';
 
+    public string $jabatan = '';
+
+    public string $pendidikan = '';
+
     public string $email = '';
 
     public string $phone = '';
@@ -68,7 +72,7 @@ class DosenIndex extends Component
     public function baru(): void
     {
         abort_unless($this->bolehKelola(), 403);
-        $this->reset(['editId', 'nip', 'nidn', 'nama', 'gelar_depan', 'gelar_belakang', 'instansi', 'kbk', 'email', 'phone']);
+        $this->reset(['editId', 'nip', 'nidn', 'nama', 'gelar_depan', 'gelar_belakang', 'instansi', 'kbk', 'jabatan', 'pendidikan', 'email', 'phone']);
         $this->homebase = $this->aktif = $this->buatAkun = true;
         $this->form = true;
     }
@@ -78,7 +82,7 @@ class DosenIndex extends Component
         abort_unless($this->bolehKelola(), 403);
         $d = Dosen::query()->findOrFail($id);
         $this->editId = $d->id;
-        foreach (['nip', 'nidn', 'nama', 'gelar_depan', 'gelar_belakang', 'instansi', 'kbk', 'email', 'phone'] as $f) {
+        foreach (['nip', 'nidn', 'nama', 'gelar_depan', 'gelar_belakang', 'instansi', 'kbk', 'jabatan', 'pendidikan', 'email', 'phone'] as $f) {
             $this->{$f} = (string) $d->{$f};
         }
         $this->homebase = $d->homebase;
@@ -99,10 +103,12 @@ class DosenIndex extends Component
             'homebase' => ['boolean'],
             'instansi' => ['nullable', 'string', 'max:255', Rule::requiredIf(! $this->homebase)],
             'kbk' => ['nullable', 'string', 'max:255'],
+            'jabatan' => ['nullable', Rule::in(array_keys(config('simtama.jabatan')))],
+            'pendidikan' => ['nullable', Rule::in(array_keys(config('simtama.pendidikan')))],
             'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:20'],
             'aktif' => ['boolean'],
-        ], [], ['nip' => 'NIP', 'nidn' => 'NIDN', 'kbk' => 'KBK']);
+        ], [], ['nip' => 'NIP', 'nidn' => 'NIDN', 'kbk' => 'KBK', 'jabatan' => 'jabatan akademik']);
 
         $d = array_map(fn ($v) => $v === '' ? null : $v, $d);
 
@@ -123,7 +129,7 @@ class DosenIndex extends Component
         $this->form = false;
     }
 
-    /** Kolom CSV: nip, nidn, nama, gelar_depan, gelar_belakang, homebase (1/0), instansi, kbk, email, hp */
+    /** Kolom CSV: nip, nidn, nama, gelar_depan, gelar_belakang, homebase (1/0), instansi, kbk, jabatan, pendidikan, email, hp */
     public function impor(AkunOtomatis $akun): void
     {
         abort_unless($this->bolehKelola(), 403);
@@ -156,6 +162,8 @@ class DosenIndex extends Component
                 'homebase' => $homebase,
                 'instansi' => ($r['instansi'] ?? '') ?: null,
                 'kbk' => ($r['kbk'] ?? '') ?: null,
+                'jabatan' => self::kodeJabatan($r['jabatan'] ?? ''),
+                'pendidikan' => in_array(strtolower($r['pendidikan'] ?? ''), ['s2', 's3'], true) ? strtolower($r['pendidikan']) : null,
                 'email' => ($r['email'] ?? '') ?: null,
                 'phone' => ($r['hp'] ?? '') ?: null,
             ], fn ($x) => $x !== null));
@@ -173,6 +181,18 @@ class DosenIndex extends Component
 
         $this->hasilImpor = $hasil;
         $this->reset('csv');
+    }
+
+    /** Terima kode (aa/lektor/lk/gb) atau nama jabatan ("Lektor Kepala"). */
+    public static function kodeJabatan(string $v): ?string
+    {
+        $v = strtolower(trim($v));
+        if ($v === '') {
+            return null;
+        }
+        $peta = ['asisten ahli' => 'aa', 'lektor kepala' => 'lk', 'guru besar' => 'gb', 'profesor' => 'gb', 'lektor' => 'lektor'];
+
+        return array_key_exists($v, config('simtama.jabatan')) ? $v : ($peta[$v] ?? null);
     }
 
     public function render()

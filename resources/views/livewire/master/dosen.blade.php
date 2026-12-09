@@ -15,7 +15,7 @@
     <p class="muted -mt-1 flex items-center gap-1.5"><x-ikon n="info" size="14" class="text-navy-300" />Dosen homebase dibatasi {{ config('simtama.kuota_bimbingan_persen') }}% mahasiswa aktif (PU + PP). Dosen luar homebase tidak dibatasi.</p>
 
     @if ($bolehKelola)
-        <x-impor-csv kolom="nip, nidn, nama, gelar_depan, gelar_belakang, homebase, instansi, kbk, email, hp" catatan="homebase isi 1 atau 0. Akun login (NIP, atau NIDN bila tanpa NIP) dibuat otomatis." :hasil="$hasilImpor" />
+        <x-impor-csv kolom="nip, nidn, nama, gelar_depan, gelar_belakang, homebase, instansi, kbk, jabatan, pendidikan, email, hp" catatan="homebase isi 1 atau 0. jabatan: AA, Lektor, LK, GB. pendidikan: S2 atau S3. Akun login (NIP, atau NIDN bila tanpa NIP) dibuat otomatis." :hasil="$hasilImpor" />
     @endif
 
     @if ($form)
@@ -30,7 +30,9 @@
                 <div><label class="label">Gelar belakang</label><input wire:model="gelar_belakang" class="field" placeholder="M.Kom."></div>
                 <div><label class="label">NIP</label><input wire:model="nip" class="field">@error('nip')<p class="err">{{ $message }}</p>@enderror</div>
                 <div><label class="label">NIDN</label><input wire:model="nidn" class="field">@error('nidn')<p class="err">{{ $message }}</p>@enderror</div>
-                <div class="col-span-2"><label class="label">KBK / bidang keahlian</label><input wire:model="kbk" class="field"></div>
+                <div class="col-span-2"><label class="label">KBK / bidang keahlian</label><input wire:model="kbk" list="daftar-kbk" class="field"><datalist id="daftar-kbk">@foreach (config('simtama.kbk') as $k)<option value="{{ $k }}">@endforeach</datalist></div>
+                <div><label class="label">Jabatan akademik</label><select wire:model="jabatan" class="field"><option value="">Belum diisi</option>@foreach (config('simtama.jabatan') as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select>@error('jabatan')<p class="err">{{ $message }}</p>@enderror</div>
+                <div><label class="label">Pendidikan</label><select wire:model="pendidikan" class="field"><option value="">Belum diisi</option>@foreach (config('simtama.pendidikan') as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></div>
                 @unless ($homebase)
                     <div class="col-span-2"><label class="label">Instansi / prodi asal</label><input wire:model="instansi" class="field">@error('instansi')<p class="err">{{ $message }}</p>@enderror</div>
                 @endunless
@@ -50,14 +52,14 @@
 
     <div class="tbl-wrap" wire:loading.class="opacity-60" wire:target="cari,jenis">
         <table class="tbl tbl-r">
-            <thead><tr><th>Dosen</th><th>NIP / NIDN</th><th>Jenis</th><th>KBK</th><th class="text-right">Mhs PA</th><th>Akun</th><th></th></tr></thead>
+            <thead><tr><th>Dosen</th><th>NIP / NIDN</th><th>Jenis</th><th>KBK · jabatan</th><th class="text-right">Mhs PA</th><th>Akun</th><th></th></tr></thead>
             <tbody>
             @forelse ($rows as $d)
                 <tr wire:key="d{{ $d->id }}" @class(['opacity-55' => ! $d->aktif])>
                     <td class="td-utama"><div class="font-semibold text-slate-800">{{ $d->nama_lengkap }}</div>@unless ($d->aktif)<span class="chip chip-neutral mt-0.5">Tidak aktif</span>@endunless</td>
                     <td data-label="NIP / NIDN" class="td-lebar font-mono text-[12.5px] whitespace-nowrap">{{ $d->nip ?? '-' }}@if ($d->nidn)<div class="text-slate-400">{{ $d->nidn }}</div>@endif</td>
                     <td data-label="Jenis">@if ($d->homebase)<span class="chip chip-navy">Homebase</span>@else<span class="chip chip-neutral" title="{{ $d->instansi }}">Luar · {{ \Illuminate\Support\Str::limit($d->instansi, 18) }}</span>@endif</td>
-                    <td data-label="KBK" class="td-lebar text-slate-600">{{ $d->kbk ?? '-' }}</td>
+                    <td data-label="KBK" class="td-lebar text-slate-600">{{ $d->kbk ?? '-' }}<div class="text-[11.5px] {{ $d->jabatan ? 'text-slate-400' : 'text-amber-600' }}">{{ $d->jabatan_label ?? 'Jabatan belum diisi' }}{{ $d->pendidikan ? ' · '.strtoupper($d->pendidikan) : '' }}</div></td>
                     <td data-label="Mhs PA" class="text-right tabular-nums font-semibold">{{ $d->jumlah_pa }}</td>
                     <td data-label="Akun" class="hp-sembunyi">@if ($d->user)<span class="chip {{ $d->user->is_active ? 'chip-info' : 'chip-bad' }}">{{ $d->user->is_active ? 'Ada' : 'Nonaktif' }}</span>@else<span class="text-slate-300">-</span>@endif</td>
                     <td class="td-aksi">@if ($bolehKelola)<div class="aksi"><button wire:click="edit({{ $d->id }})" class="btn btn-ghost btn-sm"><x-ikon n="pencil" size="14" />Ubah</button></div>@endif</td>
