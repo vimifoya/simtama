@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\Peran;
+use App\Http\Middleware\PastikanAkunAktif;
 use App\Support\KalenderKerja;
 use App\Support\Pengaturan;
 use Carbon\Carbon;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Livewire;
+use Spatie\Permission\Middleware\PermissionMiddleware;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -30,8 +32,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Cek ulang izin route pada setiap aksi Livewire, bukan hanya saat halaman dimuat.
         Livewire::addPersistentMiddleware([
-            \Spatie\Permission\Middleware\PermissionMiddleware::class,
-            \App\Http\Middleware\PastikanAkunAktif::class,
+            PermissionMiddleware::class,
+            PastikanAkunAktif::class,
         ]);
     }
 }
