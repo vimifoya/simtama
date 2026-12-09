@@ -156,6 +156,9 @@ class MahasiswaIndex extends Component
 
         foreach (BacaCsv::baca($this->csv->getRealPath()) as $i => $r) {
             $baris = $i + 2;
+            if (isset($r['ipk'])) {
+                $r['ipk'] = str_replace(',', '.', $r['ipk']); // desimal gaya Indonesia
+            }
             $v = Validator::make($r, [
                 'nim' => ['required', 'regex:/^[A-Za-z0-9]+$/', 'max:20'],
                 'nama' => ['required', 'max:255'],

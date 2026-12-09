@@ -101,11 +101,12 @@ class HakAksesTest extends TestCase
         $file = UploadedFile::fake()->createWithContent('mhs.csv', $csv);
 
         Livewire::test(MahasiswaIndex::class)->set('csv', $file)->call('impor')
-            ->assertSet('hasilImpor.dibuat', 1);
+            ->assertSet('hasilImpor.dibuat', 2);
 
         $ani = Mahasiswa::where('nim', 'G1A022001')->first();
         $this->assertNotNull($ani->user);
         $this->assertTrue($ani->user->hasRole('mahasiswa'));
         $this->assertSame(120, $ani->sks_lulus);
+        $this->assertSame('3.00', Mahasiswa::where('nim', 'G1A022002')->value('ipk'));
     }
 }
