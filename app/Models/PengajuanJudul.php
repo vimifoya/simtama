@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\Jalur;
+use App\Enums\StatusJudul;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class PengajuanJudul extends Model
+{
+    protected $table = 'pengajuan_judul';
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['status' => StatusJudul::class, 'jalur' => Jalur::class, 'diputuskan_at' => 'datetime'];
+    }
+
+    public function mahasiswa(): BelongsTo
+    {
+        return $this->belongsTo(Mahasiswa::class);
+    }
+
+    public function skripsi(): BelongsTo
+    {
+        return $this->belongsTo(Skripsi::class);
+    }
+
+    public function usulPu(): BelongsTo
+    {
+        return $this->belongsTo(Dosen::class, 'usul_pu_id');
+    }
+
+    public function usulPp(): BelongsTo
+    {
+        return $this->belongsTo(Dosen::class, 'usul_pp_id');
+    }
+
+    public function proposal(): BelongsTo
+    {
+        return $this->belongsTo(Berkas::class, 'proposal_id');
+    }
+
+    public function pemutus(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'diputuskan_oleh');
+    }
+}

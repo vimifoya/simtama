@@ -16,7 +16,7 @@ class Dosen extends Model
 
     protected $fillable = [
         'user_id', 'nip', 'nidn', 'nama', 'gelar_depan', 'gelar_belakang',
-        'homebase', 'instansi', 'kbk', 'email', 'phone', 'aktif',
+        'homebase', 'instansi', 'kbk', 'jabatan', 'pendidikan', 'email', 'phone', 'aktif',
     ];
 
     protected function casts(): array
@@ -32,6 +32,48 @@ class Dosen extends Model
     public function mahasiswaBimbinganAkademik(): HasMany
     {
         return $this->hasMany(Mahasiswa::class, 'dosen_pa_id');
+    }
+
+    public function pembimbing(): HasMany
+    {
+        return $this->hasMany(Pembimbing::class);
+    }
+
+    public function bimbinganAktif(): HasMany
+    {
+        return $this->hasMany(Pembimbing::class)->where('aktif', true)
+            ->whereHas('skripsi', fn ($q) => $q->where('aktif', true));
+    }
+
+    public function getJabatanLabelAttribute(): ?string
+    {
+        return config('simtama.jabatan')[$this->jabatan] ?? null;
+    }
+
+    /**
+     * Syarat Panduan Skripsi 2026:
+     *  - PU: homebase Informatika, jabatan min. Lektor, atau Asisten Ahli dengan S3.
+     *  - PP: jabatan akademik min. Asisten Ahli.
+     * Mengembalikan alasan bila tidak memenuhi, null bila memenuhi. Kuota dicek terpisah.
+     */
+    public function alasanTidakMemenuhi(string $peran): ?string
+    {
+        if (! $this->aktif) {
+            return 'Dosen tidak aktif';
+        }
+        if (! $this->jabatan) {
+            return 'Jabatan akademik belum diisi di data dosen';
+        }
+        if ($peran === 'pu') {
+            if (! $this->homebase) {
+                return 'PU harus dosen homebase Informatika';
+            }
+            if ($this->jabatan === 'aa' && $this->pendidikan !== 's3') {
+                return 'PU minimal Lektor, atau Asisten Ahli bergelar S3';
+            }
+        }
+
+        return null;
     }
 
     public function scopeAktif(Builder $q): void

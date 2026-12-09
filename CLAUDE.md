@@ -16,6 +16,13 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
 - Dua kalender kerja (staf & dosen) + hari libur: `App\Support\KalenderKerja`. Periode daftar: `App\Support\PeriodePendaftaran`.
 - Berkas: selalu lewat `App\Services\PenyimpananBerkas`. Tiap baris `berkas` menyimpan `disk`; disk aktif untuk unggahan baru dipilih admin. Daftar disk di `config/simtama.php`.
 - Kuota bimbingan dosen homebase 50% mahasiswa aktif adalah aturan prodi (`config/simtama.php`), bukan pengaturan admin.
+  Hitungannya di `App\Services\BebanBimbingan` (mahasiswa aktif = status aktif + punya pengajuan judul selain ditolak; kuota = ceil(50% × aktif)).
+- Syarat PU/PP (Panduan 2026) di `Dosen::alasanTidakMemenuhi()`: PU homebase & min. Lektor atau AA+S3; PP min. AA. Kolom `dosen.jabatan`/`pendidikan`.
+- Periode bulanan disimpan di tabel `periode` saat pertama dibutuhkan (`Periode::untuk()`), dihitung dari `PeriodePendaftaran`.
+- Kompre: `App\Services\LayananKompre` (daftar → Dosen PA → verifikasi staf → penguji/jadwal → nilai 50/50, lulus ≥ pengaturan). Status di enum `StatusKompre`.
+- Judul & pembimbing: `App\Services\LayananJudul` (ajukan/revisi/tolak/setujui + tetapkan PU/PP, ganti pembimbing). Tabel `pengajuan_judul`, `skripsi` (enum `TahapSkripsi`), `pembimbing` (riwayat, `aktif`).
+- Notifikasi: `App\Notifications\Pemberitahuan` (database langsung + email lewat antrean bila ada email). Lonceng di layout, halaman `/notifikasi`.
+- Halaman mahasiswa/dosen tidak memakai role middleware: komponen mengecek `user->mahasiswa`/`user->dosen` (403 bila tidak ada).
 
 ## Perintah
 - `composer install && npm install && npm run build`

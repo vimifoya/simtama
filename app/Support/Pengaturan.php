@@ -34,6 +34,12 @@ class Pengaturan
         'revisi.minor_hari' => 14,
         'revisi.major_hari' => 30,
 
+        // Syarat Kompre & pengajuan judul (Panduan Skripsi 2026).
+        'kompre.sks_min' => 120,
+        'kompre.ipk_min' => 2.75,
+        'kompre.nilai_lulus' => 70,
+        'judul.wajib_lulus_kompre' => true,
+
         // Penyimpanan berkas.
         'penyimpanan.disk_aktif' => null, // null = pakai env BERKAS_DISK
         'penyimpanan.maks_mb' => 20,

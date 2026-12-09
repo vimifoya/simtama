@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Mahasiswa extends Model
 {
@@ -37,5 +39,39 @@ class Mahasiswa extends Model
     public function scopeAktif(Builder $q): void
     {
         $q->where('status', 'aktif');
+    }
+
+    public function kompre(): HasMany
+    {
+        return $this->hasMany(KomprePendaftaran::class);
+    }
+
+    public function pengajuanJudul(): HasMany
+    {
+        return $this->hasMany(PengajuanJudul::class);
+    }
+
+    public function skripsi(): HasMany
+    {
+        return $this->hasMany(Skripsi::class);
+    }
+
+    public function skripsiAktif(): HasOne
+    {
+        return $this->hasOne(Skripsi::class)->where('aktif', true)->latestOfMany();
+    }
+
+    public function lulusKompre(): bool
+    {
+        return $this->kompre()->where('status', 'lulus')->exists();
+    }
+
+    /**
+     * Mahasiswa aktif untuk dasar kuota bimbingan: berstatus aktif dan sudah
+     * mengajukan judul (pengajuan selain yang ditolak), belum lulus.
+     */
+    public function scopeAktifSkripsi(Builder $q): void
+    {
+        $q->aktif()->whereHas('pengajuanJudul', fn ($w) => $w->where('status', '!=', 'ditolak'));
     }
 }

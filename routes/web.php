@@ -23,6 +23,31 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/berkas/{berkas}', [BerkasController::class, 'show'])->name('berkas.show');
 
+    Route::livewire('/notifikasi', Livewire\Notifikasi\Index::class)->name('notifikasi.index');
+    Route::get('/notifikasi/{id}', function (string $id) {
+        $n = request()->user()->notifications()->findOrFail($id);
+        $n->markAsRead();
+
+        return redirect($n->data['url'] ?? route('notifikasi.index'));
+    })->name('notifikasi.buka');
+
+    // Mahasiswa (halaman mengecek sendiri akun terhubung ke data mahasiswa)
+    Route::prefix('mahasiswa')->name('mahasiswa.')->group(function () {
+        Route::livewire('/kompre', Livewire\Mahasiswa\Kompre::class)->name('kompre');
+        Route::livewire('/skripsi', Livewire\Mahasiswa\Skripsi::class)->name('skripsi');
+    });
+
+    // Dosen (peran kontekstual: PA, PU/PP, penguji)
+    Route::prefix('dosen')->name('dosen.')->group(function () {
+        Route::livewire('/kompre', Livewire\Dosen\Kompre::class)->name('kompre');
+        Route::livewire('/bimbingan', Livewire\Dosen\Bimbingan::class)->name('bimbingan');
+    });
+
+    Route::middleware('permission:putuskan-judul')->prefix('koordinator')->name('koord.')->group(function () {
+        Route::livewire('/judul', Livewire\Koordinator\Judul::class)->name('judul');
+        Route::livewire('/pembimbing', Livewire\Koordinator\Pembimbing::class)->name('pembimbing');
+    });
+
     Route::middleware('permission:kelola-akun')->group(function () {
         Route::livewire('/akun', Livewire\Akun\Index::class)->name('akun.index');
     });
@@ -36,6 +61,8 @@ Route::middleware('auth')->group(function () {
         Route::livewire('/pengumuman', Livewire\Kelola\PengumumanIndex::class)->name('pengumuman');
         Route::livewire('/unduhan', Livewire\Kelola\UnduhanIndex::class)->name('unduhan');
     });
+
+    Route::livewire('/kelola/kompre', Livewire\Staf\Kompre::class)->middleware('permission:kelola-kompre')->name('kelola.kompre');
 
     Route::prefix('pengaturan')->name('pengaturan.')->group(function () {
         Route::livewire('/umum', Livewire\Pengaturan\Umum::class)->middleware('permission:kelola-pengaturan')->name('umum');
