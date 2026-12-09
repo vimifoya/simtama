@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#151B54">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ isset($title) ? $title.' · ' : '' }}SIMTAMA</title>
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet" />
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
+</head>
+<body class="font-sans">
+@php
+    $user = auth()->user();
+    $peranAktif = $user->peranAktif();
+    $inisial = collect(explode(' ', preg_replace('/[^A-Za-z ]/', '', $user->name)))->filter()->take(2)->map(fn ($k) => strtoupper($k[0]))->join('');
+@endphp
+<div x-data="{ laci: false }" @keydown.escape.window="laci = false" class="min-h-screen lg:flex">
+
+    {{-- Bar atas di HP --}}
+    <div class="lg:hidden sticky top-0 z-30 bg-navy border-t-[3px] border-gold flex items-center gap-2 h-14 px-3 shadow-lg shadow-navy/20">
+        <button type="button" @click="laci = true" class="btn btn-line btn-icon !h-9 !w-9" aria-label="Buka menu"><x-ikon n="menu" /></button>
+        <a href="{{ route('dashboard') }}"><x-logo /></a>
+        <span class="ml-auto w-8 h-8 rounded-full bg-gold text-navy text-xs font-extrabold flex items-center justify-center">{{ $inisial ?: 'U' }}</span>
+    </div>
+
+    {{-- Latar gelap laci --}}
+    <div x-show="laci" x-transition.opacity @click="laci = false" x-cloak class="lg:hidden fixed inset-0 z-40 bg-navy-950/60 backdrop-blur-[2px]"></div>
+
+    {{-- Sidebar / laci --}}
+    <aside :class="laci ? 'translate-x-0' : '-translate-x-full'"
+           class="fixed lg:sticky top-0 left-0 z-50 h-screen w-[264px] lg:w-60 shrink-0 -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out
+                  bg-gradient-to-b from-navy via-navy to-navy-900 text-navy-100 flex flex-col border-t-[3px] border-gold overflow-hidden">
+        <svg aria-hidden="true" viewBox="-160 -160 320 320" class="absolute -right-24 -bottom-24 w-72 h-72 opacity-[.06] pointer-events-none">
+            @for ($i = 0; $i < 17; $i++)
+                @php($a = $i / 17 * M_PI * 2)
+                <line x1="{{ round(cos($a) * 64) }}" y1="{{ round(sin($a) * 64) }}" x2="{{ round(cos($a) * 150) }}" y2="{{ round(sin($a) * 150) }}" stroke="#FFD100" stroke-width="8" stroke-linecap="round"/>
+            @endfor
+            <circle r="46" fill="#FFD100"/>
+        </svg>
+        <div class="flex items-center h-16 px-4 shrink-0">
+            <a href="{{ route('dashboard') }}"><x-logo /></a>
+            <button type="button" @click="laci = false" class="lg:hidden ml-auto text-navy-100 hover:text-white" aria-label="Tutup menu"><x-ikon n="x" /></button>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto px-3 pb-3 space-y-0.5 relative" aria-label="Menu utama">
+            @foreach (\App\Support\Menu::untuk($user) as $g)
+                <div class="px-3 pt-4 pb-1.5 text-[10.5px] uppercase tracking-[.1em] text-navy-300 font-bold">{{ $g['grup'] }}</div>
+                @foreach ($g['item'] as $i)
+                    <a href="{{ route($i['route']) }}" wire:navigate.hover @class(['navlink', 'navlink-on' => request()->routeIs($i['aktif'])])>
+                        <x-ikon :n="$i['ikon']" size="17" class="opacity-90" />{{ $i['label'] }}
+                    </a>
+                @endforeach
+            @endforeach
+            <div class="px-3 pt-4 pb-1.5 text-[10.5px] uppercase tracking-[.1em] text-navy-300 font-bold">Lainnya</div>
+            <a href="{{ route('beranda') }}" class="navlink"><x-ikon n="globe" size="17" class="opacity-90" />Beranda publik</a>
+        </nav>
+
+        {{-- Kartu pengguna --}}
+        <div class="relative m-3 mt-0 rounded-xl bg-white/[.06] ring-1 ring-white/10 p-2.5" x-data="{ buka: false }">
+            <button type="button" @click="buka = !buka" class="w-full flex items-center gap-2.5 text-left">
+                <span class="w-9 h-9 rounded-full bg-gradient-to-br from-gold to-gold-600 text-navy text-xs font-extrabold flex items-center justify-center shrink-0">{{ $inisial ?: 'U' }}</span>
+                <span class="min-w-0 flex-1">
+                    <span class="block text-[13px] font-semibold text-white truncate">{{ $user->name }}</span>
+                    <span class="block text-[11.5px] text-navy-100/70 truncate">{{ $peranAktif?->label() }} · {{ $user->username }}</span>
+                </span>
+                <x-ikon n="chevron-down" size="16" class="text-navy-100/70 transition-transform" ::class="buka && 'rotate-180'" />
+            </button>
+            <div x-show="buka" x-collapse x-cloak class="pt-2 mt-2 border-t border-white/10 space-y-0.5">
+                @if ($user->getRoleNames()->count() > 1)
+                    <form method="POST" action="{{ route('peran.ganti') }}" class="px-1 pb-1">@csrf
+                        <label for="peran" class="flex items-center gap-1.5 text-[11px] font-semibold text-navy-100/70 mb-1"><x-ikon n="switch" size="13" />Masuk sebagai</label>
+                        <select id="peran" name="peran" onchange="this.form.submit()" class="w-full h-8 rounded-md border-0 bg-white/10 text-white text-[13px] ring-1 ring-inset ring-white/15 focus:ring-gold">
+                            @foreach ($user->getRoleNames() as $r)
+                                <option class="text-slate-800" value="{{ $r }}" @selected($peranAktif?->value === $r)>{{ \App\Enums\Peran::from($r)->label() }}</option>
+                            @endforeach
+                        </select>
+                    </form>
+                @endif
+                <a href="{{ route('profile.edit') }}" @class(['navlink !h-8', 'navlink-on' => request()->routeIs('profile.*')])><x-ikon n="user" size="16" />Profil & kata sandi</a>
+                <form method="POST" action="{{ route('logout') }}">@csrf
+                    <button class="navlink !h-8 w-full hover:!text-rose-200"><x-ikon n="logout" size="16" />Keluar</button>
+                </form>
+            </div>
+        </div>
+    </aside>
+
+    <div class="flex-1 min-w-0">
+        <header class="px-4 md:px-6 pt-4 lg:pt-6 pb-1">
+            <p class="eyebrow">{{ pengaturan('prodi.nama') }} · {{ $peranAktif?->label() }}</p>
+            <h1 class="text-xl md:text-2xl font-extrabold text-navy tracking-tight mt-0.5">{{ $title ?? '' }}</h1>
+        </header>
+        <main class="px-4 md:px-6 py-3 pb-10">
+            {{ $slot }}
+        </main>
+    </div>
+</div>
+<x-toast />
+@livewireScriptConfig
+</body>
+</html>

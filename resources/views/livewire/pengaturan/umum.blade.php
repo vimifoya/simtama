@@ -1,0 +1,96 @@
+<div class="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start">
+    <form wire:submit="simpan" class="flex flex-col gap-4">
+        <section class="card">
+            <div class="card-head">
+                <span class="card-ikon"><x-ikon n="graduation" size="16" /></span>
+                <div><div class="card-title">Identitas prodi</div><div class="card-sub">Tampil di beranda publik dan surat</div></div>
+            </div>
+            <div class="grid gap-3 grid-cols-2 sm:grid-cols-3">
+                <div><label class="label">Program studi</label><input wire:model="prodiNama" class="field">@error('prodiNama')<p class="err">{{ $message }}</p>@enderror</div>
+                <div><label class="label">Fakultas</label><input wire:model="prodiFakultas" class="field"></div>
+                <div class="col-span-2 sm:col-span-1"><label class="label">Universitas</label><input wire:model="prodiUniversitas" class="field"></div>
+                <div class="col-span-2"><label class="label">Email prodi</label><div class="field-cari"><x-ikon n="mail" size="15" /><input wire:model="prodiEmail" class="field"></div>@error('prodiEmail')<p class="err">{{ $message }}</p>@enderror</div>
+                <div class="col-span-2 sm:col-span-1"><label class="label">Telepon / WA</label><div class="field-cari"><x-ikon n="phone" size="15" /><input wire:model="prodiTelepon" class="field"></div></div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <span class="card-ikon"><x-ikon n="calendar" size="16" /></span>
+                <div><div class="card-title">Hari kerja</div><div class="card-sub">Dua kalender terpisah; hari libur berlaku untuk keduanya</div></div>
+            </div>
+            <div class="space-y-3">
+                @foreach ([['hariStaf', 'Staf', 'Periode pendaftaran, verifikasi berkas'], ['hariDosen', 'Dosen', 'Slot, jadwal ujian, H-3 naskah, pengingat']] as [$prop, $judul, $ket])
+                    <fieldset>
+                        <legend class="text-[13px] font-semibold text-slate-700">{{ $judul }} <span class="font-normal text-slate-400">· {{ $ket }}</span></legend>
+                        <div class="grid grid-cols-7 gap-1 mt-1.5 max-w-sm">
+                            @foreach ($namaHari as $n => $h)
+                                <label class="pilihan !px-0 justify-center"><input type="checkbox" wire:model.live="{{ $prop }}" value="{{ $n }}" class="sr-only">{{ mb_substr($h, 0, 3) }}</label>
+                            @endforeach
+                        </div>
+                        @error($prop)<p class="err">{{ $message }}</p>@enderror
+                    </fieldset>
+                @endforeach
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <span class="card-ikon"><x-ikon n="clock" size="16" /></span>
+                <div><div class="card-title">Periode pendaftaran</div><div class="card-sub">Dihitung dalam hari kerja staf</div></div>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2 items-end">
+                <div><label class="label">Sempro, Semhas, Sidang · hari pertama tiap bulan</label><div class="flex items-center gap-2"><input wire:model="hariAwalBulan" type="number" min="1" max="15" class="field !w-20">@error('hariAwalBulan')<p class="err">{{ $message }}</p>@enderror<span class="muted">hari kerja</span></div></div>
+                <div><label class="label">Kompre · hari terakhir tiap bulan</label><div class="flex items-center gap-2"><input wire:model="hariAkhirBulan" type="number" min="1" max="15" class="field !w-20">@error('hariAkhirBulan')<p class="err">{{ $message }}</p>@enderror<span class="muted">hari kerja</span></div></div>
+            </div>
+            <div class="mt-4 rounded-lg ring-1 ring-inset ring-slate-100 overflow-hidden">
+                <div class="px-3 py-2 bg-slate-50 text-[12px] font-semibold text-slate-500 flex items-center gap-1.5"><x-ikon n="eye" size="13" />Pratinjau (pengaturan tersimpan)</div>
+                <table class="tbl">
+                    <thead><tr><th>Bulan</th><th>Sempro · Semhas · Sidang</th><th>Kompre</th></tr></thead>
+                    <tbody>
+                    @foreach ($pratinjau as $b)
+                        <tr>
+                            <td class="font-semibold">{{ $b['bulan']->translatedFormat('M Y') }}</td>
+                            <td class="tabular-nums whitespace-nowrap">{{ $b['ujian'] ? $b['ujian']['mulai']->translatedFormat('j M').' – '.$b['ujian']['selesai']->translatedFormat('j M') : '-' }}</td>
+                            <td class="tabular-nums whitespace-nowrap">{{ $b['kompre'] ? $b['kompre']['mulai']->translatedFormat('j M').' – '.$b['kompre']['selesai']->translatedFormat('j M') : '-' }}</td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="sticky bottom-3 z-10 flex justify-end">
+            <button class="btn shadow-lg shadow-navy/25 !h-10 !px-5 w-full sm:w-auto"><x-ikon n="check" size="16" />Simpan pengaturan</button>
+        </div>
+    </form>
+
+    <section class="card xl:sticky xl:top-4">
+        <div class="card-head">
+            <span class="card-ikon !bg-rose-50 !text-rose-600 !ring-rose-200/60"><x-ikon n="calendar" size="16" /></span>
+            <div><div class="card-title">Hari libur & cuti bersama</div><div class="card-sub">Batas waktu yang jatuh di hari libur bergeser ke hari kerja berikutnya</div></div>
+        </div>
+        <form wire:submit="tambahLibur" class="grid gap-2 grid-cols-2">
+            <div><label class="label">Tanggal</label><input wire:model="liburTanggal" type="date" class="field">@error('liburTanggal')<p class="err">{{ $message }}</p>@enderror</div>
+            <div><label class="label">Sampai (opsional)</label><input wire:model="liburSampai" type="date" class="field">@error('liburSampai')<p class="err">{{ $message }}</p>@enderror</div>
+            <div class="col-span-2 flex gap-2 items-start">
+                <div class="flex-1"><input wire:model="liburKet" class="field" placeholder="Keterangan, mis. Cuti bersama Natal">@error('liburKet')<p class="err">{{ $message }}</p>@enderror</div>
+                <button class="btn"><x-ikon n="plus" size="16" />Tambah</button>
+            </div>
+        </form>
+        <ul class="mt-3 divide-y divide-slate-100">
+            @forelse ($libur as $l)
+                <li wire:key="l{{ $l->id }}" @class(['flex items-center gap-3 py-2', 'opacity-45' => $l->tanggal->isPast() && ! $l->tanggal->isToday()])>
+                    <span class="w-11 shrink-0 rounded-lg bg-rose-50 ring-1 ring-inset ring-rose-100 text-center py-1 leading-none">
+                        <span class="block text-[15px] font-extrabold text-rose-700">{{ $l->tanggal->format('j') }}</span>
+                        <span class="block text-[10px] font-semibold uppercase text-rose-500 mt-0.5">{{ $l->tanggal->translatedFormat('M') }}</span>
+                    </span>
+                    <span class="flex-1 min-w-0"><span class="block text-[13.5px] font-semibold text-slate-800 truncate">{{ $l->keterangan }}</span><span class="block text-[12px] text-slate-400">{{ $l->tanggal->translatedFormat('l, Y') }}</span></span>
+                    <button wire:click="hapusLibur({{ $l->id }})" class="btn btn-ghost btn-sm btn-icon hover:!text-rose-600" title="Hapus"><x-ikon n="trash" size="15" /></button>
+                </li>
+            @empty
+                <li><x-kosong ikon="calendar" judul="Belum ada hari libur" pesan="Tambahkan libur nasional dan cuti bersama." class="!py-6" /></li>
+            @endforelse
+        </ul>
+    </section>
+</div>
