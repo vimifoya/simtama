@@ -15,6 +15,7 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
 - Pengaturan admin: `App\Support\Pengaturan` (tabel `settings`, default di `Pengaturan::DEFAULTS`), helper `pengaturan('kunci')`.
 - Dua kalender kerja (staf & dosen) + hari libur: `App\Support\KalenderKerja`. Periode daftar: `App\Support\PeriodePendaftaran`.
 - Berkas: selalu lewat `App\Services\PenyimpananBerkas`. Tiap baris `berkas` menyimpan `disk`; disk aktif untuk unggahan baru dipilih admin. Daftar disk di `config/simtama.php`.
+  Kredensial cloud diisi admin di Pengaturan → Penyimpanan (`App\Support\KredensialPenyimpanan`, terenkripsi APP_KEY di `settings`), menimpa `.env` saat runtime lewat `terapkan()`. Disk cloud baru wajib lolos "Uji koneksi" (`penyimpanan.uji_ok.{disk}`) sebelum dijadikan aktif.
 - Kuota bimbingan dosen homebase 50% mahasiswa aktif adalah aturan prodi (`config/simtama.php`), bukan pengaturan admin.
 
 ## Perintah
