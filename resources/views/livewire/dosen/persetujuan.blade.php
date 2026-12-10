@@ -67,6 +67,27 @@
         </div>
     </section>
 
+    @if ($artikel->isNotEmpty())
+        <section>
+            <x-kepala judul="Publikasi artikel" :sub="$artikel->count().' pengiriman'" class="mb-2" />
+            <div class="grid gap-2 lg:grid-cols-2">
+                @foreach ($artikel as $a)
+                    <article class="card !py-3" wire:key="ar{{ $a->id }}">
+                        <div class="flex items-start gap-2">
+                            <div class="min-w-0 flex-1"><div class="font-semibold text-navy text-[13.5px]">{{ $a->venue }}</div><div class="text-[12px] text-slate-500">{{ $a->peringkatLabel() }} · submit {{ $a->tgl_submit->translatedFormat('j M Y') }}</div></div>
+                            <span class="chip {{ \App\Models\Artikel::STATUS[$a->status][1] }}">{{ \App\Models\Artikel::STATUS[$a->status][0] }}</span>
+                        </div>
+                        @if ($r = $a->riwayat->first())<p class="text-[12px] text-slate-500 mt-1">{{ $r->tanggal->translatedFormat('j M') }}: {{ $r->catatan ?? \App\Models\Artikel::STATUS[$r->status][0] }}</p>@endif
+                        <div class="flex gap-2 mt-2">
+                            @if ($a->naskah)<a href="{{ route('berkas.show', [$a->naskah, 'lihat' => 1]) }}" target="_blank" class="link text-[12px]">naskah</a>@endif
+                            @if ($a->loa)<a href="{{ route('berkas.show', [$a->loa, 'lihat' => 1]) }}" target="_blank" class="link text-[12px]">LoA</a>@endif
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     @if ($detail)
         <section>
             <x-kepala judul="Riwayat bimbingan" :sub="$detail->log->where('status', 'disetujui')->count().' disetujui (PU & PP)'" class="mb-2" />

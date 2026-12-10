@@ -12,6 +12,7 @@ class PermohonanAcc extends Model
     public const JENIS = [
         'acc_proposal' => 'ACC proposal & rekomendasi Seminar Proposal',
         'rekomendasi_semhas' => 'Rekomendasi pendaftaran Seminar Hasil',
+        'acc_artikel' => 'Persetujuan artikel untuk disubmit ke jurnal/prosiding',
         'rekomendasi_sidang' => 'Persetujuan naskah & rekomendasi Sidang Skripsi',
     ];
 
@@ -21,11 +22,12 @@ class PermohonanAcc extends Model
      */
     public const ATURAN = [
         'acc_proposal' => ['judul' => 'ACC proposal', 'naskah' => 'Naskah proposal final', 'fase' => 'proposal', 'ujian' => 'sempro', 'akhir' => 'koord', 'izin' => 'putuskan-judul', 'rute' => 'koord.acc'],
+        'acc_artikel' => ['judul' => 'Persetujuan submit artikel', 'naskah' => 'Naskah artikel', 'fase' => 'artikel', 'ujian' => null, 'akhir' => null, 'izin' => null, 'rute' => null],
         'rekomendasi_semhas' => ['judul' => 'Rekomendasi Seminar Hasil', 'naskah' => 'Naskah hasil penelitian', 'fase' => 'hasil', 'ujian' => 'semhas', 'akhir' => null, 'izin' => null, 'rute' => null],
         'rekomendasi_sidang' => ['judul' => 'Rekomendasi Sidang', 'naskah' => 'Naskah skripsi lengkap', 'fase' => 'pra_sidang', 'ujian' => 'sidang', 'akhir' => 'kaprodi', 'izin' => 'setujui-sidang', 'rute' => 'kaprodi.sidang'],
     ];
 
-    /** @return array{judul: string, naskah: string, fase: string, ujian: string, akhir: ?string, izin: ?string, rute: ?string} */
+    /** @return array{judul: string, naskah: string, fase: string, ujian: ?string, akhir: ?string, izin: ?string, rute: ?string} */
     public function aturan(): array
     {
         return self::ATURAN[$this->jenis];

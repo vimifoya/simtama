@@ -53,6 +53,8 @@ class Pengaturan
         'semhas.maks_bulan' => 12, // Semhas ≤ n bulan setelah Sempro, lewat → surat keterangan PU & PP
         'sidang.sks_min' => 138,
         'sidang.maks_bulan' => 3, // Sidang reguler ≤ n bulan setelah Semhas
+        'sidang.publikasi_min_bulan' => 3, // sidang publikasi paling cepat n bulan setelah Sempro
+        'sidang.publikasi_maks_bulan' => 6, // lewat → surat keterangan PU & PP
         'sidang.toefl_min' => 430,
         'sidang.turnitin_maks' => 20,
 

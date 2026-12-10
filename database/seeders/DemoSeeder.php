@@ -17,6 +17,7 @@ use App\Models\Periode;
 use App\Models\Skripsi;
 use App\Models\Ujian;
 use App\Models\User;
+use App\Services\LayananArtikel;
 use App\Services\LayananBimbingan;
 use App\Services\LayananJudul;
 use App\Services\LayananUjian;
@@ -288,6 +289,36 @@ class DemoSeeder extends Seeder
                 }
                 $bimbingan->putuskanAcc($p->persetujuan()->where('peran', 'kaprodi')->first(), $kaprodi, true, null);
                 $jalani($s, JenisUjian::Sidang, $mulai->copy()->subMonth(), 88, ['skor_toefl' => 467, 'persen_turnitin' => 14]);
+            }
+
+            // Jalur publikasi: mahasiswa ke-4 sudah LoA (siap daftar sidang), mahasiswa ke-7 artikelnya dalam review.
+            $artikel = app(LayananArtikel::class);
+            $pub = Skripsi::query()->with(['mahasiswa', 'pembimbingAktif.dosen.user'])->where('jalur', 'publikasi')->orderBy('id')->get()->slice(1, 2)->values();
+            foreach ($pub as $n => $s) {
+                $s->mahasiswa->update(['sks_lulus' => 140]);
+                $waktu($mulai->copy()->subMonths(7));
+                $s->log()->where('fase', 'proposal')->delete();
+                $p = $rekomendasi($s, 'proposal', 6);
+                $bimbingan->putuskanAcc($p->persetujuan()->where('peran', 'koord')->first(), $koord, true, null);
+                $jalani($s, JenisUjian::Sempro, $mulai->copy()->subMonths($n ? 3 : 5), 84);
+                $waktu(now()->addDays(25));
+                $rekomendasi($s->fresh(), 'artikel', 2);
+                $a = $artikel->submit($s->fresh(), [
+                    'judul' => $s->judul, 'venue' => $n ? 'Jurnal Teknologi Informasi dan Ilmu Komputer' : 'Jurnal Rekursif', 'jenis' => 'jurnal',
+                    'peringkat' => $n ? 'sinta3' : 'sinta2', 'url' => null, 'tgl_submit' => today()->toDateString(),
+                ], UploadedFile::fake()->create('artikel.pdf', 80, 'application/pdf'));
+                $waktu(now()->addDays(20));
+                $artikel->perbarui($a, 'review', today()->toDateString(), 'Artikel masuk tahap review.', null);
+                if ($n) {
+                    continue;
+                }
+                $waktu(now()->addDays(25));
+                $artikel->perbarui($a->fresh(), 'revisi', today()->toDateString(), 'Reviewer meminta perbaikan metodologi dan abstrak.', null);
+                $waktu(now()->addDays(20));
+                $artikel->perbarui($a->fresh(), 'diterima', today()->toDateString(), null, UploadedFile::fake()->create('loa.pdf', 30, 'application/pdf'));
+                $waktu(now()->addDays(3));
+                $p = $rekomendasi($s->fresh(), 'artikel', 1);
+                $bimbingan->putuskanAcc($p->persetujuan()->where('peran', 'kaprodi')->first(), $kaprodi, true, null);
             }
         } finally {
             Carbon::setTestNow();

@@ -132,6 +132,12 @@ class LayananKelulusan
                 $nilai = $bulan === null ? null : (float) $this->skorDurasi($bulan);
                 $nama = 'Durasi penyelesaian';
                 $ket = $bulan === null ? null : str_replace('.', ',', (string) $bulan).' bulan sejak Sempro';
+            } elseif ($kode === 'artikel') {
+                // Publikasi ilmiah (Lamp. 30): dinilai keempat dosen saat sidang jalur publikasi.
+                $nilai = $sidang?->nilai_artikel !== null ? (float) $sidang->nilai_artikel : null;
+                $nama = 'Publikasi ilmiah';
+                $a = $s->artikel()->whereIn('status', ['diterima', 'terbit'])->first();
+                $ket = $a ? $a->venue.' · '.$a->peringkatLabel() : null;
             } else {
                 $jenis = JenisUjian::tryFrom($kode);
                 $u = $jenis ? $this->ujian->lulus($s, $jenis) : null;

@@ -68,9 +68,20 @@ class LayananBimbingan
         return match ($s->tahap) {
             TahapSkripsi::Proposal => 'acc_proposal',
             TahapSkripsi::Penelitian, TahapSkripsi::Semhas => $s->jalur === Jalur::Reguler ? 'rekomendasi_semhas' : null,
+            TahapSkripsi::Artikel => $s->jalur === Jalur::Publikasi ? 'acc_artikel' : null,
             TahapSkripsi::Sidang => 'rekomendasi_sidang',
             default => null,
         };
+    }
+
+    /** Fase log yang dihitung. Jalur publikasi: rekomendasi sidang memakai log fase artikel (sejak Sempro). */
+    public function faseAcc(Skripsi $s, string $jenis): FaseBimbingan
+    {
+        if ($jenis === 'rekomendasi_sidang' && $s->jalur === Jalur::Publikasi) {
+            return FaseBimbingan::Artikel;
+        }
+
+        return FaseBimbingan::from(PermohonanAcc::ATURAN[$jenis]['fase']);
     }
 
     /** Permohonan terakhir yang sudah disetujui lengkap untuk jenis ini. */
@@ -88,7 +99,7 @@ class LayananBimbingan
         }
         $aturan = PermohonanAcc::ATURAN[$jenis];
         $alasan = [];
-        $fase = FaseBimbingan::from($aturan['fase']);
+        $fase = $this->faseAcc($s, $jenis);
         $jumlah = $this->jumlahDisetujui($s, $fase);
         if ($jumlah < $this->minLog()) {
             $alasan[] = 'Log bimbingan '.strtolower($fase->label())." disetujui {$jumlah} dari minimal {$this->minLog()}.";
@@ -169,8 +180,8 @@ class LayananBimbingan
         if (! $setuju) {
             $m->user?->notify(new Pemberitahuan($judul.' dikembalikan', "{$label}: {$catatan}", route('mahasiswa.bimbingan'), 'x-circle'));
         } elseif ($p->status === 'disetujui') {
-            $ujian = JenisUjian::from($aturan['ujian'])->label();
-            $m->user?->notify(new Pemberitahuan($judul.' disetujui', "Semua pihak menyetujui. Anda bisa mendaftar {$ujian} saat periode dibuka. Lembar persetujuan ber-QR bisa diunduh.", route('mahasiswa.bimbingan'), 'check-circle'));
+            $lanjut = $aturan['ujian'] ? 'Anda bisa mendaftar '.JenisUjian::from($aturan['ujian'])->label().' saat periode dibuka.' : 'Artikel boleh dikirim ke jurnal/prosiding; catat pengirimannya di menu Artikel & LoA.';
+            $m->user?->notify(new Pemberitahuan($judul.' disetujui', "Semua pihak menyetujui. {$lanjut} Lembar persetujuan ber-QR bisa diunduh.", route('mahasiswa.bimbingan'), 'check-circle'));
         } elseif ($aturan['akhir'] && ! $this->pembimbingBelumSetuju($p)) {
             $peran = $aturan['akhir'] === 'koord' ? Peran::KoordinatorSkripsi : Peran::KoordinatorProdi;
             $tujuan = User::role($peran->value)->where('is_active', true)->get();

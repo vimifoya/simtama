@@ -16,7 +16,7 @@ class UjianDosen extends Model
     protected function casts(): array
     {
         return [
-            'skor' => 'array', 'nilai' => 'decimal:2', 'naskah_diterima_at' => 'datetime',
+            'skor' => 'array', 'nilai' => 'decimal:2', 'nilai_artikel' => 'decimal:2', 'naskah_diterima_at' => 'datetime',
             'dinilai_at' => 'datetime', 'revisi_at' => 'datetime',
         ];
     }

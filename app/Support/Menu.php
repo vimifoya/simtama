@@ -14,6 +14,7 @@ class Menu
         $mhs = fn (User $u) => $u->mahasiswa()->exists();
         $dsn = fn (User $u) => $u->dosen()->exists();
         $punyaSkripsi = fn (User $u) => $u->mahasiswa?->skripsiAktif()->exists() ?? false;
+        $publikasi = fn (User $u) => $u->mahasiswa?->skripsiAktif()->where('jalur', 'publikasi')->exists() ?? false;
 
         $grup = [
             ['grup' => 'Utama', 'item' => [
@@ -23,6 +24,7 @@ class Menu
                 ['label' => 'Ujian Kompre', 'ikon' => 'clipboard', 'route' => 'mahasiswa.kompre', 'aktif' => 'mahasiswa.kompre', 'izin' => $mhs],
                 ['label' => 'Skripsi saya', 'ikon' => 'book', 'route' => 'mahasiswa.skripsi', 'aktif' => 'mahasiswa.skripsi', 'izin' => $mhs],
                 ['label' => 'Bimbingan', 'ikon' => 'layers', 'route' => 'mahasiswa.bimbingan', 'aktif' => 'mahasiswa.bimbingan', 'izin' => $punyaSkripsi],
+                ['label' => 'Artikel & LoA', 'ikon' => 'file', 'route' => 'mahasiswa.artikel', 'aktif' => 'mahasiswa.artikel', 'izin' => $publikasi],
                 ['label' => 'Seminar & sidang', 'ikon' => 'award', 'route' => 'mahasiswa.ujian', 'aktif' => 'mahasiswa.ujian', 'izin' => $punyaSkripsi],
             ]],
             ['grup' => 'Dosen', 'item' => [
