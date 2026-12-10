@@ -59,7 +59,7 @@ class PengaturanTest extends TestCase
     {
         $dari = CarbonImmutable::parse('2026-12-09');
         $k = app(KalenderKerja::class);
-        $this->assertSame('2026-12-23', $k->batasRevisi('minor', $dari)->toDateString());
+        $this->assertSame('2027-01-08', $k->batasRevisi('minor', $dari)->toDateString());
         $this->assertNull($k->batasRevisi('ulang', $dari));
 
         app(Pengaturan::class)->set(['revisi.satuan' => 'kerja_dosen', 'revisi.minor_hari' => 5]);

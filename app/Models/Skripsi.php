@@ -52,6 +52,11 @@ class Skripsi extends Model
         return $this->hasMany(BimbinganLog::class);
     }
 
+    public function ujian(): HasMany
+    {
+        return $this->hasMany(Ujian::class)->latest('id');
+    }
+
     public function permohonanAcc(): HasMany
     {
         return $this->hasMany(PermohonanAcc::class);

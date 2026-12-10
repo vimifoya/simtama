@@ -23,7 +23,11 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
 - Judul & pembimbing: `App\Services\LayananJudul` (ajukan/revisi/tolak/setujui + tetapkan PU/PP, ganti pembimbing). Tabel `pengajuan_judul`, `skripsi` (enum `TahapSkripsi`), `pembimbing` (riwayat, `aktif`).
 - Bimbingan & ACC: `App\Services\LayananBimbingan`. Log per fase (enum `FaseBimbingan`, `Skripsi::faseBimbingan()`), disetujui dosen yang dicatat; ACC butuh log disetujui ≥ `bimbingan.min_log` (gabungan PU+PP).
   ACC berjenjang di `permohonan_acc` + `persetujuan` (peran pu, pp, koord): PU & PP dulu, lalu Koordinator Skripsi. Tolak wajib catatan.
-- PDF: barryvdh/laravel-dompdf (view di `resources/views/pdf`), QR lewat `App\Support\KodeQr::dataUri()` (chillerlan/php-qrcode, perlu ekstensi GD). Verifikasi publik `/verifikasi/{kode}`.
+- Seminar/sidang: `App\Services\LayananUjian`, tabel generik `ujian` (jenis sempro|semhas|sidang, `percobaan_ke`), `ujian_dosen` (pu, pp, ketua, anggota + kehadiran, skor rubrik, status revisi), `ujian_berkas`, `kehadiran_audiens`, `revisi_ujian`, `dosen_tidak_tersedia`. Status di enum `StatusUjian`, hasil `HasilUjian`.
+  Alur: daftar di periode `ujian` (awal bulan) → staf verifikasi per berkas → Koord. Skripsi tetapkan ketua (syarat PU) & anggota (syarat PP) → staf jadwal (bentrok dosen/ruang ditolak, tanggal tidak tersedia = peringatan) → hari-H kuorum ≥3 luring → tiap dosen hadir menilai rubrik (`config('simtama.rubrik')`) → ketua mengunci Minor/Major/Ulang → revisi disetujui keempat dosen → tahap berikutnya. Batal kuorum: daftar ulang memakai berkas valid & penguji lama. Belum valid saat periode tutup → gugur (scheduler harian).
+  Syarat berkas = tabel `persyaratan` (diatur di Pengaturan → Syarat, izin `kelola-ujian`), default dari `PersyaratanAwalSeeder`.
+- Akses unduh berkas privat: `Berkas::bolehDilihat()` menurut pemiliknya (Ujian, Skripsi, Mahasiswa, Persyaratan).
+- PDF: barryvdh/laravel-dompdf (view di `resources/views/pdf`), QR lewat `App\Support\KodeQr::dataUri()` (chillerlan/php-qrcode, perlu ekstensi GD). Verifikasi publik `/verifikasi/{kode}` (ACC proposal atau berita acara ujian).
 - Notifikasi: `App\Notifications\Pemberitahuan` (database langsung + email lewat antrean bila ada email). Lonceng di layout, halaman `/notifikasi`.
 - Halaman mahasiswa/dosen tidak memakai role middleware: komponen mengecek `user->mahasiswa`/`user->dosen` (403 bila tidak ada).
 

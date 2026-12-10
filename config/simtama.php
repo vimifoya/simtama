@@ -45,4 +45,16 @@ return [
         'gb' => 'Guru Besar',
     ],
     'pendidikan' => ['s2' => 'S2', 's3' => 'S3'],
+
+    // Rubrik penilaian seminar/sidang (Panduan 2026, Lampiran 25–27 & 29). Bobot dalam persen.
+    'rubrik' => [
+        'sempro' => [
+            ['kode' => 'sistematika', 'nama' => 'Kualitas dan sistematika proposal', 'bobot' => 15],
+            ['kode' => 'materi', 'nama' => 'Penguasaan materi dan landasan teori', 'bobot' => 20],
+            ['kode' => 'metodologi', 'nama' => 'Ketepatan metodologi penelitian', 'bobot' => 25],
+            ['kode' => 'penyampaian', 'nama' => 'Kejelasan penyampaian proposal', 'bobot' => 15],
+            ['kode' => 'menjawab', 'nama' => 'Kemampuan menjawab pertanyaan', 'bobot' => 15],
+            ['kode' => 'etika', 'nama' => 'Sikap dan etika akademik', 'bobot' => 10],
+        ],
+    ],
 ];

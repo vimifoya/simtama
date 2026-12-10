@@ -6,6 +6,7 @@ use App\Enums\Izin;
 use App\Enums\Peran;
 use App\Enums\StatusJudul;
 use App\Enums\StatusKompre;
+use App\Enums\StatusUjian;
 use App\Models\BimbinganLog;
 use App\Models\Dosen;
 use App\Models\KomprePendaftaran;
@@ -14,6 +15,8 @@ use App\Models\PengajuanJudul;
 use App\Models\Pengumuman;
 use App\Models\PermohonanAcc;
 use App\Models\Persetujuan;
+use App\Models\Ujian;
+use App\Models\UjianDosen;
 use App\Models\User;
 use App\Services\BebanBimbingan;
 use App\Support\PeriodePendaftaran;
@@ -60,13 +63,22 @@ class DashboardController extends Controller
             $t[] = ['calendar', 'Peserta Kompre belum dijadwalkan', KomprePendaftaran::where('status', StatusKompre::Peserta)->whereNull('jadwal')->count(), route('kelola.kompre', ['status' => 'peserta', 'periode' => 0])];
             $t[] = ['award', 'Kompre sudah diuji, nilai belum masuk', KomprePendaftaran::where('status', StatusKompre::Peserta)->where('jadwal', '<', now())->count(), route('kelola.kompre', ['status' => 'peserta', 'periode' => 0])];
         }
+        if ($user->can(Izin::KelolaUjian->value)) {
+            $t[] = ['clipboard', 'Berkas seminar perlu diverifikasi', Ujian::where('status', StatusUjian::Diajukan)->count(), route('kelola.ujian', ['status' => StatusUjian::Diajukan->value, 'periode' => 0])];
+            $t[] = ['calendar', 'Seminar siap dijadwalkan', Ujian::where('status', StatusUjian::PengujiDitetapkan)->count(), route('kelola.ujian', ['status' => StatusUjian::PengujiDitetapkan->value, 'periode' => 0])];
+            $t[] = ['users', 'Seminar hari ini', Ujian::where('status', StatusUjian::Dijadwalkan)->whereDate('jadwal_mulai', today())->count(), route('kelola.ujian', ['status' => StatusUjian::Dijadwalkan->value, 'periode' => 0])];
+        }
         if ($user->can(Izin::PutuskanJudul->value)) {
+            $t[] = ['award', 'Seminar menunggu penetapan penguji', Ujian::where('status', StatusUjian::Terverifikasi)->count(), route('koord.penguji')];
             $t[] = ['send', 'Pengajuan judul menunggu keputusan', PengajuanJudul::where('status', StatusJudul::Diajukan)->count(), route('koord.judul')];
             $t[] = ['check-circle', 'ACC proposal menunggu Anda', PermohonanAcc::where('status', 'menunggu')->whereDoesntHave('persetujuan', fn ($p) => $p->where('peran', '!=', 'koord')->where('status', '!=', 'setuju'))->count(), route('koord.acc')];
         }
         if ($dosen = $user->dosen) {
             $t[] = ['book', 'Log bimbingan menunggu persetujuan', BimbinganLog::where('dosen_id', $dosen->id)->where('status', 'menunggu')->count(), route('dosen.persetujuan')];
             $t[] = ['check-circle', 'Permohonan ACC proposal', Persetujuan::where('dosen_id', $dosen->id)->where('status', 'menunggu')->whereHas('permohonan', fn ($q) => $q->where('status', 'menunggu'))->count(), route('dosen.persetujuan')];
+            $t[] = ['award', 'Nilai seminar belum Anda isi', UjianDosen::where('dosen_id', $dosen->id)->whereIn('kehadiran', ['luring', 'daring'])->whereNull('dinilai_at')->whereHas('ujian', fn ($q) => $q->where('status', StatusUjian::Berlangsung))->count(), route('dosen.ujian')];
+            $t[] = ['file', 'Revisi seminar menunggu persetujuan', UjianDosen::where('dosen_id', $dosen->id)->where('revisi_status', 'menunggu')->count(), route('dosen.ujian')];
+            $t[] = ['book', 'Naskah seminar belum dikonfirmasi', UjianDosen::where('dosen_id', $dosen->id)->whereNull('naskah_diterima_at')->whereHas('ujian', fn ($q) => $q->where('status', StatusUjian::Dijadwalkan))->count(), route('dosen.ujian')];
             $t[] = ['user-check', 'Kompre mahasiswa PA menunggu persetujuan', KomprePendaftaran::where('pa_id', $dosen->id)->where('status', StatusKompre::Diajukan)->count(), route('dosen.kompre')];
             $t[] = ['award', 'Jadwal menguji Kompre mendatang', KomprePendaftaran::where('penguji_id', $dosen->id)->where('jadwal', '>=', now())->count(), route('dosen.kompre')];
         }

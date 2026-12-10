@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Livewire\Pengaturan;
+
+use App\Enums\JenisUjian;
+use App\Models\Persyaratan;
+use App\Models\UjianBerkas;
+use App\Services\PenyimpananBerkas;
+use App\Support\Pengaturan;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Livewire\WithFileUploads;
+
+/** Prodi mengatur syarat berkas per jenis ujian & jalur, plus aturan seminar (ruang, durasi, audiens). */
+#[Title('Syarat & aturan seminar')]
+class Syarat extends Component
+{
+    use WithFileUploads;
+
+    #[Url]
+    public string $jenis = 'sempro';
+
+    public bool $form = false;
+
+    public ?int $editId = null;
+
+    public string $nama = '';
+
+    public string $keterangan = '';
+
+    public string $jalur = '';
+
+    public bool $wajib = true;
+
+    public bool $ttdBasah = false;
+
+    public string $tipe = 'pdf';
+
+    public $maksMb = '';
+
+    public $template;
+
+    // Aturan seminar
+    public string $ruang = '';
+
+    public int $durasi = 120;
+
+    public int $minAudiens = 15;
+
+    public int $sksSempro = 132;
+
+    public int $naskahHari = 3;
+
+    public function mount(Pengaturan $p): void
+    {
+        $this->ruang = implode("\n", (array) $p->get('ujian.ruang'));
+        $this->durasi = (int) $p->get('ujian.durasi_menit');
+        $this->minAudiens = (int) $p->get('ujian.min_audiens');
+        $this->sksSempro = (int) $p->get('sempro.sks_min');
+        $this->naskahHari = (int) $p->get('ujian.naskah_hari');
+    }
+
+    public function baru(): void
+    {
+        $this->reset('editId', 'nama', 'keterangan', 'jalur', 'ttdBasah', 'maksMb', 'template');
+        $this->wajib = true;
+        $this->tipe = 'pdf';
+        $this->resetValidation();
+        $this->form = true;
+    }
+
+    public function ubah(int $id): void
+    {
+        $p = Persyaratan::query()->findOrFail($id);
+        $this->resetValidation();
+        $this->editId = $p->id;
+        $this->nama = $p->nama;
+        $this->keterangan = (string) $p->keterangan;
+        $this->jalur = (string) $p->jalur;
+        $this->wajib = $p->wajib;
+        $this->ttdBasah = $p->ttd_basah;
+        $this->tipe = $p->tipe;
+        $this->maksMb = $p->maks_mb ?? '';
+        $this->template = null;
+        $this->form = true;
+    }
+
+    public function simpan(PenyimpananBerkas $penyimpanan): void
+    {
+        $d = $this->validate([
+            'nama' => ['required', 'string', 'max:255'],
+            'keterangan' => ['nullable', 'string', 'max:500'],
+            'jalur' => ['nullable', Rule::in(['', 'reguler', 'publikasi'])],
+            'tipe' => ['required', 'string', 'max:60', 'regex:/^[a-z0-9]+(\s*,\s*[a-z0-9]+)*$/i'],
+            'maksMb' => ['nullable', 'integer', 'between:1,2000'],
+            'template' => ['nullable', 'file', 'max:'.((int) pengaturan('penyimpanan.maks_mb', 20) * 1024)],
+        ], ['tipe.regex' => 'Tulis ekstensi dipisah koma, mis. pdf, docx.'], ['tipe' => 'jenis berkas', 'maksMb' => 'ukuran maksimum']);
+
+        $data = [
+            'untuk' => $this->jenis, 'nama' => $d['nama'], 'keterangan' => $d['keterangan'] ?: null, 'jalur' => $d['jalur'] ?: null,
+            'wajib' => $this->wajib, 'ttd_basah' => $this->ttdBasah, 'tipe' => strtolower(preg_replace('/\s+/', '', $d['tipe'])),
+            'maks_mb' => $this->maksMb === '' ? null : (int) $this->maksMb,
+        ];
+        $p = $this->editId ? Persyaratan::query()->findOrFail($this->editId) : new Persyaratan(['urutan' => (int) Persyaratan::query()->where('untuk', $this->jenis)->max('urutan') + 10]);
+        $p->fill($data)->save();
+        if ($this->template) {
+            $lama = $p->template;
+            $p->update(['template_id' => $penyimpanan->simpan($this->template, 'templat', $p)->id]);
+            if ($lama) {
+                $penyimpanan->hapus($lama);
+            }
+        }
+
+        $this->form = false;
+        session()->flash('status', 'Syarat disimpan.');
+    }
+
+    public function geser(int $id, int $arah): void
+    {
+        $semua = Persyaratan::query()->where('untuk', $this->jenis)->orderBy('urutan')->orderBy('id')->get()->values();
+        $i = $semua->search(fn ($p) => $p->id === $id);
+        $j = $i + $arah;
+        if ($i === false || $j < 0 || $j >= $semua->count()) {
+            return;
+        }
+        $urut = $semua->pluck('id')->all();
+        [$urut[$i], $urut[$j]] = [$urut[$j], $urut[$i]];
+        foreach ($urut as $n => $pid) {
+            Persyaratan::query()->whereKey($pid)->update(['urutan' => ($n + 1) * 10]);
+        }
+    }
+
+    public function alihAktif(int $id): void
+    {
+        $p = Persyaratan::query()->findOrFail($id);
+        $p->update(['aktif' => ! $p->aktif]);
+    }
+
+    public function hapus(int $id, PenyimpananBerkas $penyimpanan): void
+    {
+        $p = Persyaratan::query()->findOrFail($id);
+        if (UjianBerkas::query()->where('persyaratan_id', $id)->exists()) {
+            $p->update(['aktif' => false]);
+            session()->flash('status', 'Syarat sudah dipakai pendaftar, jadi dinonaktifkan (riwayat tetap utuh).');
+
+            return;
+        }
+        if ($p->template) {
+            $penyimpanan->hapus($p->template);
+        }
+        $p->delete();
+    }
+
+    public function simpanAturan(Pengaturan $p): void
+    {
+        $this->validate([
+            'ruang' => ['required', 'string', 'max:2000'],
+            'durasi' => ['required', 'integer', 'between:30,480'],
+            'minAudiens' => ['required', 'integer', 'between:0,100'],
+            'sksSempro' => ['required', 'integer', 'between:0,200'],
+            'naskahHari' => ['required', 'integer', 'between:0,14'],
+        ], [], ['minAudiens' => 'minimal audiens', 'sksSempro' => 'SKS minimal', 'naskahHari' => 'batas naskah']);
+        $p->set([
+            'ujian.ruang' => collect(preg_split('/\R/', $this->ruang))->map(fn ($r) => trim($r))->filter()->unique()->values()->all(),
+            'ujian.durasi_menit' => $this->durasi,
+            'ujian.min_audiens' => $this->minAudiens,
+            'sempro.sks_min' => $this->sksSempro,
+            'ujian.naskah_hari' => $this->naskahHari,
+        ]);
+        session()->flash('status', 'Aturan seminar disimpan.');
+    }
+
+    public function render()
+    {
+        return view('livewire.pengaturan.syarat', [
+            'daftar' => Persyaratan::query()->where('untuk', $this->jenis)->with('template')->orderBy('urutan')->orderBy('id')->get(),
+            'jenisList' => JenisUjian::cases(),
+        ]);
+    }
+}

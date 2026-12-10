@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class UjianDosen extends Model
+{
+    protected $table = 'ujian_dosen';
+
+    protected $guarded = ['id'];
+
+    public const KEHADIRAN = ['luring' => 'Luring', 'daring' => 'Daring', 'tidak' => 'Tidak hadir'];
+
+    protected function casts(): array
+    {
+        return [
+            'skor' => 'array', 'nilai' => 'decimal:2', 'naskah_diterima_at' => 'datetime',
+            'dinilai_at' => 'datetime', 'revisi_at' => 'datetime',
+        ];
+    }
+
+    public function ujian(): BelongsTo
+    {
+        return $this->belongsTo(Ujian::class);
+    }
+
+    public function dosen(): BelongsTo
+    {
+        return $this->belongsTo(Dosen::class);
+    }
+
+    public function peranLabel(): string
+    {
+        return Ujian::PERAN[$this->peran] ?? $this->peran;
+    }
+
+    public function penguji(): bool
+    {
+        return in_array($this->peran, ['ketua', 'anggota'], true);
+    }
+}

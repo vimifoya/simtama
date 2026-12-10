@@ -1,0 +1,90 @@
+@php use App\Enums\StatusUjian as S; $m = $u->skripsi->mahasiswa; $bisaUbah = in_array($u->status, [S::Dijadwalkan, S::Berlangsung], true); @endphp
+<div class="flex flex-col gap-4">
+    <div class="flex flex-wrap items-center gap-2">
+        <a href="{{ route('kelola.ujian', ['periode' => $u->periode_id]) }}" wire:navigate class="btn btn-ghost btn-sm"><x-ikon n="arrow-left" size="14" />Kelola seminar</a>
+        <x-status-chip :status="$u->status" />
+        @if ($u->dikunci_at)<a href="{{ route('ujian.berita-acara', $u) }}" target="_blank" class="btn btn-ghost btn-sm ml-auto"><x-ikon n="file" size="14" />Berita acara</a>@endif
+    </div>
+
+    <section class="card">
+        <div class="flex flex-wrap items-start gap-3">
+            <span class="w-10 h-10 rounded-xl bg-navy text-gold flex items-center justify-center shrink-0"><x-ikon n="award" size="19" /></span>
+            <div class="min-w-0 flex-1">
+                <div class="card-title">{{ $u->judulLengkap() }} · {{ $m->nama }} <span class="font-mono text-slate-400 font-normal">{{ $m->nim }}</span></div>
+                <div class="card-sub">{{ $u->judul }}</div>
+                <div class="text-[12.5px] text-slate-600 mt-1 flex flex-wrap gap-x-3"><span><x-ikon n="clock" size="13" class="inline -mt-0.5" /> {{ $u->jadwal_mulai?->translatedFormat('l, j F Y · H:i') }}</span><span><x-ikon n="map-pin" size="13" class="inline -mt-0.5" /> {{ $u->ruang }}</span></div>
+            </div>
+        </div>
+    </section>
+
+    <div class="grid gap-4 lg:grid-cols-2 items-start">
+        {{-- Kehadiran dosen --}}
+        <section class="card">
+            <div class="card-head">
+                <span class="card-ikon"><x-ikon n="user-check" size="16" /></span>
+                <div><div class="card-title">Kehadiran dosen</div><div class="card-sub">Sah bila minimal 3 dari 4 hadir luring.</div></div>
+                <span @class(['chip ml-auto', 'chip-ok' => $u->jumlahLuring() >= 3, 'chip-warn' => $u->jumlahLuring() < 3])>{{ $u->jumlahLuring() }}/4 luring</span>
+            </div>
+            <ul class="divide-y divide-slate-100">
+                @foreach ($u->dosen as $d)
+                    <li class="py-2 flex flex-wrap items-center gap-2" wire:key="d{{ $d->id }}">
+                        <div class="min-w-0 flex-1 basis-[180px]">
+                            <div class="text-[13px] font-semibold text-slate-800 truncate">{{ $d->dosen->nama_lengkap }}</div>
+                            <div class="text-[11.5px] text-slate-400">{{ $d->peranLabel() }}{{ $d->naskah_diterima_at ? ' · naskah diterima' : '' }}{{ $d->dinilai_at ? ' · sudah menilai' : '' }}</div>
+                        </div>
+                        <div class="flex gap-1">
+                            @foreach (\App\Models\UjianDosen::KEHADIRAN as $k => $l)
+                                <label class="pilihan !py-0.5 !px-2 !text-[12px]"><input type="radio" wire:model="hadir.{{ $d->id }}" value="{{ $k }}" class="sr-only" @disabled(! $bisaUbah)>{{ $l }}</label>
+                            @endforeach
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+            @error('kehadiran')<p class="err">{{ $message }}</p>@enderror
+            @if ($bisaUbah)
+                <div class="flex justify-end mt-3 pt-3 border-t border-slate-100">
+                    <button wire:click="simpanKehadiran" class="btn" @if ($u->status === S::Dijadwalkan) wire:confirm="Simpan kehadiran? Bila luring kurang dari 3, seminar batal dan mahasiswa daftar ulang." @endif><x-ikon n="check" size="15" />Simpan kehadiran</button>
+                </div>
+            @endif
+            @if ($u->status === S::Berlangsung)
+                <div class="mt-3 rounded-lg bg-sky-50 ring-1 ring-inset ring-sky-100 px-3 py-2 text-[12.5px] text-sky-800">
+                    Dosen mengisi nilai di akun masing-masing, lalu Ketua Penguji mengunci keputusan.
+                    @if ($hambatanKunci)<ul class="mt-1">@foreach ($hambatanKunci as $h)<li>• {{ $h }}</li>@endforeach</ul>@endif
+                </div>
+            @endif
+        </section>
+
+        {{-- Audiens --}}
+        <section class="card">
+            <div class="card-head">
+                <span class="card-ikon"><x-ikon n="users" size="16" /></span>
+                <div><div class="card-title">Daftar hadir audiens</div><div class="card-sub">Min. {{ $komposisi['min'] }}: 10 belum Sempro + 5 belum Semhas, atau {{ $komposisi['min'] }} belum keduanya.</div></div>
+                <span @class(['chip ml-auto', 'chip-ok' => $komposisi['memenuhi'], 'chip-warn' => ! $komposisi['memenuhi']])>{{ $komposisi['total'] }} hadir</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mb-3 text-center">
+                @foreach ([['Total', $komposisi['total'], $komposisi['min']], ['Belum Sempro', $komposisi['belum_sempro'], 10], ['Belum Semhas', $komposisi['belum_semhas'], 5]] as [$l, $n, $min])
+                    <div @class(['rounded-lg ring-1 ring-inset py-1.5', 'bg-emerald-50 ring-emerald-100' => $n >= $min, 'bg-slate-50 ring-slate-100' => $n < $min])><div class="text-[18px] font-extrabold tabular-nums text-navy">{{ $n }}<span class="text-[11px] text-slate-400 font-semibold">/{{ $min }}</span></div><div class="text-[11px] text-slate-500">{{ $l }}</div></div>
+                @endforeach
+            </div>
+            @if ($u->status !== S::BatalKuorum && $u->status !== S::RevisiDisetujui)
+                <form wire:submit="tambah" class="flex gap-2" x-on:audiens-ditambah.window="$refs.nim.focus()">
+                    <input x-ref="nim" wire:model="nim" class="field font-mono" placeholder="Ketik NPM lalu Enter" autocomplete="off" inputmode="text">
+                    <button class="btn shrink-0"><x-ikon n="plus" size="15" />Catat</button>
+                </form>
+                @error('nim')<p class="err">{{ $message }}</p>@enderror
+            @endif
+            <ul class="mt-2 divide-y divide-slate-100 max-h-[360px] overflow-y-auto">
+                @forelse ($audiens as $a)
+                    <li class="py-1.5 flex items-center gap-2 text-[13px]" wire:key="a{{ $a->id }}">
+                        <span class="font-mono text-[12px] text-slate-400 w-[92px] shrink-0">{{ $a->mahasiswa->nim }}</span>
+                        <span class="truncate flex-1">{{ $a->mahasiswa->nama }}</span>
+                        <span class="text-[11px] text-slate-400">{{ $a->created_at->format('H:i') }}</span>
+                        @if ($bisaUbah)<button wire:click="hapus({{ $a->id }})" class="btn btn-ghost btn-icon !h-7 !w-7" aria-label="Hapus"><x-ikon n="x" size="13" /></button>@endif
+                    </li>
+                @empty
+                    <li class="muted py-3 text-center">Belum ada audiens tercatat.</li>
+                @endforelse
+            </ul>
+        </section>
+    </div>
+</div>

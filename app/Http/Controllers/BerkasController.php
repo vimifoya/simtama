@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Izin;
 use App\Models\Berkas;
 use App\Models\Unduhan;
 use App\Services\PenyimpananBerkas;
@@ -34,12 +33,7 @@ class BerkasController extends Controller
     public function show(Request $request, Berkas $berkas): StreamedResponse
     {
         $user = $request->user();
-        abort_unless(
-            $berkas->diunggah_oleh === $user->id
-                || $user->can(Izin::KelolaPengumuman->value)
-                || $user->can(Izin::KelolaMaster->value),
-            403,
-        );
+        abort_unless($berkas->bolehDilihat($user), 403);
 
         return $this->penyimpanan->unduh($berkas, $request->boolean('lihat'));
     }
