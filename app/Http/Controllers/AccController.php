@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\Izin;
+use App\Models\PermohonanAcc;
+use App\Support\KodeQr;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
+
+class AccController extends Controller
+{
+    /** Lembar ACC proposal ber-QR (hanya bila sudah disetujui lengkap). */
+    public function pdf(Request $request, PermohonanAcc $permohonan): Response
+    {
+        abort_unless($permohonan->status === 'disetujui', 404);
+        $user = $request->user();
+        $s = $permohonan->skripsi()->with(['mahasiswa', 'pembimbingAktif'])->first();
+        $boleh = $s->mahasiswa->user_id === $user->id
+            || $s->peranDosen($user->dosen)
+            || $user->can(Izin::PutuskanJudul->value)
+            || $user->can(Izin::LihatMaster->value);
+        abort_unless($boleh, 403);
+
+        $permohonan->load(['persetujuan.dosen', 'persetujuan.pemutus', 'skripsi.mahasiswa']);
+        $url = route('verifikasi', $permohonan);
+
+        return Pdf::loadView('pdf.acc-proposal', [
+            'p' => $permohonan,
+            's' => $permohonan->skripsi,
+            'url' => $url,
+            'qr' => KodeQr::dataUri($url),
+        ])->setPaper('a4')->stream('ACC-proposal-'.$s->mahasiswa->nim.'.pdf');
+    }
+
+    /** Halaman publik untuk memeriksa keaslian dokumen dari QR. */
+    public function verifikasi(PermohonanAcc $permohonan): View
+    {
+        $permohonan->load(['persetujuan.dosen', 'persetujuan.pemutus', 'skripsi.mahasiswa']);
+
+        return view('publik.verifikasi', ['p' => $permohonan]);
+    }
+}

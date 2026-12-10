@@ -16,7 +16,7 @@ class Bimbingan extends Component
         $dosen = auth()->user()->dosen()->firstOr(fn () => abort(403, 'Akun ini tidak terhubung ke data dosen.'));
         $rows = Pembimbing::query()->where('dosen_id', $dosen->id)->where('aktif', true)
             ->whereHas('skripsi', fn ($q) => $q->where('aktif', true))
-            ->with(['skripsi.mahasiswa', 'skripsi.pembimbingAktif.dosen'])->latest()->get();
+            ->with(['skripsi.mahasiswa', 'skripsi.pembimbingAktif.dosen', 'skripsi.log:id,skripsi_id,fase,status,dosen_id'])->latest()->get();
 
         return view('livewire.dosen.bimbingan', [
             'dosen' => $dosen,
@@ -24,6 +24,7 @@ class Bimbingan extends Component
             'kuota' => $beban->kuota(),
             'jumlah' => $beban->jumlah($dosen),
             'penuh' => $beban->penuh($dosen),
+            'minLog' => (int) pengaturan('bimbingan.min_log'),
         ]);
     }
 }

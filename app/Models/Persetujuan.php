@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Persetujuan extends Model
+{
+    public const PERAN = ['pu' => 'Pembimbing Utama', 'pp' => 'Pembimbing Pendamping', 'koord' => 'Koordinator Skripsi'];
+
+    protected $table = 'persetujuan';
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['diputuskan_at' => 'datetime'];
+    }
+
+    public function permohonan(): BelongsTo
+    {
+        return $this->belongsTo(PermohonanAcc::class, 'permohonan_acc_id');
+    }
+
+    public function dosen(): BelongsTo
+    {
+        return $this->belongsTo(Dosen::class);
+    }
+
+    public function pemutus(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+}

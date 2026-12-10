@@ -26,14 +26,15 @@
                     </div>
                 @endforeach
             </div>
-            <section class="card">
-                <div class="card-head !mb-2"><span class="card-ikon"><x-ikon n="route" size="16" /></span><div><div class="card-title">Langkah berikutnya</div><div class="card-sub">Log bimbingan dan pendaftaran Sempro hadir di fase berikutnya</div></div></div>
-                <ol class="space-y-1.5 text-[13px] text-slate-700 list-decimal pl-5">
-                    <li>Bimbingan proposal dengan PU dan PP, minimal 10 kali tercatat.</li>
-                    <li>Proposal di-ACC PU, PP, dan Koordinator Skripsi.</li>
-                    <li>Daftar Seminar Proposal pada 5 hari kerja awal bulan.</li>
-                </ol>
-            </section>
+            <a href="{{ route('mahasiswa.bimbingan') }}" wire:navigate class="card group flex items-center gap-3 hover:ring-navy-200">
+                <span class="card-ikon"><x-ikon n="layers" size="16" /></span>
+                <div class="min-w-0 flex-1">
+                    <div class="card-title">Bimbingan & ACC proposal</div>
+                    <div class="card-sub">Log {{ strtolower($skripsi->faseBimbingan()->label()) }} disetujui {{ $logDisetujui }} dari minimal {{ $minLog }}{{ $accStatus ? ' · ACC: '.strtolower($accStatus) : '' }}</div>
+                    <div class="mt-2 h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full {{ $logDisetujui >= $minLog ? 'bg-emerald-500' : 'bg-gold' }}" style="width: {{ min(100, $minLog ? round($logDisetujui / $minLog * 100) : 100) }}%"></div></div>
+                </div>
+                <x-ikon n="chevron-right" size="18" class="text-slate-300 group-hover:text-navy-600" />
+            </a>
         @else
             <section class="card">
                 <div class="flex flex-wrap items-start gap-3">
