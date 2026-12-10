@@ -55,6 +55,11 @@ class Skripsi extends Model
         return $this->hasMany(BimbinganLog::class);
     }
 
+    public function artikel(): HasMany
+    {
+        return $this->hasMany(Artikel::class)->latest('id');
+    }
+
     public function berkasAkhir(): HasMany
     {
         return $this->hasMany(BerkasAkhir::class);
@@ -81,6 +86,8 @@ class Skripsi extends Model
         return match ($this->tahap) {
             TahapSkripsi::Proposal, TahapSkripsi::Sempro => FaseBimbingan::Proposal,
             TahapSkripsi::Penelitian, TahapSkripsi::Semhas, TahapSkripsi::Artikel => $this->jalur === Jalur::Publikasi ? FaseBimbingan::Artikel : FaseBimbingan::Hasil,
+            // Jalur publikasi: bimbingan setelah Sempro sampai rekomendasi sidang dihitung satu fase (artikel).
+            TahapSkripsi::Sidang => $this->jalur === Jalur::Publikasi ? FaseBimbingan::Artikel : FaseBimbingan::PraSidang,
             default => FaseBimbingan::PraSidang,
         };
     }

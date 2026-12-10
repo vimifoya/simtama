@@ -61,7 +61,7 @@ class PersyaratanAwalSeeder extends Seeder
             ['Naskah skripsi', 'Naskah yang sudah disetujui PU, PP, dan diketahui Koordinator Program Studi.', 'pdf', false, null],
             ['Formulir pendaftaran Sidang Skripsi', null, 'pdf', true, null],
             ['Surat keterangan telah melengkapi syarat ujian skripsi', 'Dari Koordinator Program Studi (Lampiran 19).', 'pdf', true, null],
-            $lewatBatas('Sidang lebih dari 3 bulan setelah Seminar Hasil'),
+            $lewatBatas('Sidang melewati batas waktu (reguler 3 bulan setelah Semhas, publikasi 6 bulan setelah Sempro)'),
             ['Bukti pembayaran UKT terakhir (asli)', null, 'pdf,jpg,jpeg,png', true, null],
             ['Surat bebas pinjam alat Laboratorium Komputer Informatika', null, 'pdf', true, null],
             ['KRS terakhir', 'Ditandatangani mahasiswa, Dosen PA, dan Wakil Dekan Akademik.', 'pdf', true, null],

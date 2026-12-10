@@ -94,6 +94,19 @@
                                     @error('skor.'.$r['kode'])<p class="err text-right -mt-1">{{ $message }}</p>@enderror
                                 @endforeach
                             </div>
+                            @if ($rubrikArtikel)
+                                <div class="eyebrow mt-3 mb-1.5 flex flex-wrap items-center gap-1.5">Publikasi ilmiah (Lamp. 30)
+                                    @if ($artikel)<span class="normal-case tracking-normal font-normal text-slate-500">· {{ $artikel->venue }}, {{ $artikel->peringkatLabel() }}@if ($artikel->loa) · <a href="{{ route('berkas.show', [$artikel->loa, 'lihat' => 1]) }}" target="_blank" class="link">LoA</a>@endif</span>@endif</div>
+                                <div class="grid gap-1.5">
+                                    @foreach ($rubrikArtikel as $r)
+                                        <label class="flex items-center gap-2 text-[12.5px]">
+                                            <span class="flex-1">{{ $r['nama'] }} <span class="text-slate-400">({{ $r['bobot'] }}%)</span></span>
+                                            <input type="number" min="1" max="100" step="0.5" wire:model="skor.{{ $r['kode'] }}" class="field !w-20 !h-8 text-right tabular-nums">
+                                        </label>
+                                        @error('skor.'.$r['kode'])<p class="err text-right -mt-1">{{ $message }}</p>@enderror
+                                    @endforeach
+                                </div>
+                            @endif
                             <textarea wire:model="catatan" rows="2" class="field mt-2" placeholder="Catatan / bagian yang perlu direvisi (opsional)"></textarea>
                             <div class="flex gap-2 mt-2 justify-end"><button type="button" wire:click="tutup" class="btn btn-ghost btn-sm">Batal</button><button class="btn btn-sm"><x-ikon n="check" size="14" />Simpan nilai</button></div>
                         </form>

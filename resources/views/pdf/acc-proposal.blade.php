@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 @php
     [$judulDok, $subDok, $kalimat] = match ($p->jenis) {
+        'acc_artikel' => ['Lembar Persetujuan Artikel Ilmiah', 'untuk Disubmit ke Jurnal/Prosiding', 'menyetujui artikel ilmiah mahasiswa berikut untuk dikirim ke jurnal/prosiding sesuai ketentuan jalur publikasi ilmiah.'],
         'rekomendasi_semhas' => ['Lembar Rekomendasi Seminar Hasil', 'Persetujuan Pembimbing', 'menyetujui laporan hasil penelitian mahasiswa berikut dan merekomendasikannya untuk mendaftar Seminar Hasil.'],
         'rekomendasi_sidang' => ['Lembar Persetujuan Naskah Skripsi', 'dan Rekomendasi Mengikuti Sidang Skripsi', 'menyetujui naskah skripsi mahasiswa berikut dan merekomendasikannya untuk mendaftar Sidang Skripsi.'],
         default => ['Lembar Persetujuan Proposal Skripsi', 'dan Rekomendasi Mengikuti Seminar Proposal', 'menyetujui proposal skripsi mahasiswa berikut untuk diajukan pada Seminar Proposal.'],

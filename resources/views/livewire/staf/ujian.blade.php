@@ -41,6 +41,14 @@
             </div>
 
             @if ($aksi === 'periksa')
+                @if ($terpilih->jenis === \App\Enums\JenisUjian::Sidang)
+                    @php $loaS = $terpilih->jalur === \App\Enums\Jalur::Publikasi ? app(\App\Services\LayananArtikel::class)->diterima($terpilih->skripsi)?->load('loa') : null; @endphp
+                    <div class="mb-2 flex flex-wrap gap-1.5 text-[12px]">
+                        <span class="chip chip-neutral">TOEFL {{ $terpilih->skor_toefl ?? '—' }}</span>
+                        <span class="chip chip-neutral">Turnitin {{ $terpilih->persen_turnitin !== null ? rtrim(rtrim(number_format((float) $terpilih->persen_turnitin, 2, ',', ''), '0'), ',').'%' : '—' }}</span>
+                        @if ($loaS)<span class="chip chip-ok">LoA · {{ $loaS->venue }} ({{ $loaS->peringkatLabel() }})</span>@if ($loaS->loa)<a href="{{ route('berkas.show', [$loaS->loa, 'lihat' => 1]) }}" target="_blank" class="link self-center">lihat LoA</a>@endif @endif
+                    </div>
+                @endif
                 <ul class="divide-y divide-slate-100 rounded-lg ring-1 ring-slate-200">
                     @foreach ($terpilih->berkas->sortBy(fn ($b) => [$b->persyaratan->urutan, $b->persyaratan_id]) as $b)
                         <li wire:key="b{{ $b->id }}" class="px-3 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1" x-data="{ tolak: {{ $b->status === 'ditolak' || $errors->has('catatan.'.$b->id) ? 'true' : 'false' }} }">

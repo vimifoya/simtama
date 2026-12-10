@@ -77,6 +77,29 @@ return [
     ],
 
     /*
+    | Lampiran 30: penilaian publikasi ilmiah (jalur publikasi), diisi tiap dosen saat sidang bersama rubrik sidang.
+    | Kode berawalan "a_" agar tidak bentrok dengan kode rubrik sidang.
+    */
+    'rubrik_artikel' => [
+        ['kode' => 'a_kualitas', 'nama' => 'Kualitas dan kesesuaian artikel ilmiah', 'bobot' => 15],
+        ['kode' => 'a_hasil', 'nama' => 'Kesesuaian artikel dengan hasil penelitian', 'bobot' => 20],
+        ['kode' => 'a_metodologi', 'nama' => 'Kualitas metodologi dan pembahasan dalam artikel', 'bobot' => 15],
+        ['kode' => 'a_template', 'nama' => 'Kesesuaian dengan templat & ketentuan jurnal/prosiding', 'bobot' => 10],
+        ['kode' => 'a_korespondensi', 'nama' => 'Kelengkapan proses dan korespondensi publikasi', 'bobot' => 15],
+        ['kode' => 'a_status', 'nama' => 'Status publikasi/LoA atau bukti penerbitan', 'bobot' => 10],
+        ['kode' => 'a_peringkat', 'nama' => 'Peringkat jurnal / prosiding internasional', 'bobot' => 15],
+    ],
+
+    /*
+    | Peringkat venue publikasi. Skor = isian awal indikator peringkat (Lamp. 30); null = dosen menilai sendiri.
+    */
+    'peringkat_publikasi' => [
+        'sinta1' => ['Sinta 1', 100], 'sinta2' => ['Sinta 2', 100], 'sinta3' => ['Sinta 3', 74],
+        'sinta4' => ['Sinta 4', null],
+        'scopus' => ['Prosiding internasional terindeks Scopus', 100], 'non_scopus' => ['Prosiding internasional non-Scopus', 74],
+    ],
+
+    /*
     | Nilai akhir skripsi (Panduan 2026 §2.7). Komponen = nilai ujian (rata-rata dosen) yang lulus,
     | durasi = lama dari Seminar Proposal sampai Sidang. Skor durasi: bulan ≤ batas → skor.
     */

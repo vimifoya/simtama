@@ -74,7 +74,8 @@ class LayananUjian
     }
 
     /**
-     * Batas waktu antar-tahap (Panduan §2.4): Semhas ≤ 12 bulan setelah Sempro, Sidang ≤ 3 bulan setelah Semhas.
+     * Batas waktu antar-tahap (Panduan §2.3–2.4): Semhas ≤ 12 bulan setelah Sempro, Sidang reguler ≤ 3 bulan setelah Semhas,
+     * Sidang publikasi ≤ 6 bulan setelah Sempro.
      * Lewat batas → syarat berkondisi "lewat_batas" (surat keterangan PU & PP) menjadi wajib.
      *
      * @return array{dari: string, tanggal: CarbonImmutable, batas: CarbonImmutable, lewat: bool}|null
@@ -83,7 +84,7 @@ class LayananUjian
     {
         [$sebelum, $kunci] = match ($jenis) {
             JenisUjian::Semhas => [JenisUjian::Sempro, 'semhas.maks_bulan'],
-            JenisUjian::Sidang => $s->jalur === Jalur::Reguler ? [JenisUjian::Semhas, 'sidang.maks_bulan'] : [null, null],
+            JenisUjian::Sidang => $s->jalur === Jalur::Reguler ? [JenisUjian::Semhas, 'sidang.maks_bulan'] : [JenisUjian::Sempro, 'sidang.publikasi_maks_bulan'],
             default => [null, null],
         };
         $u = $sebelum ? $this->lulus($s, $sebelum) : null;
@@ -119,6 +120,15 @@ class LayananUjian
         } elseif ($jenis === JenisUjian::Semhas) {
             $cek[] = ['Revisi Seminar Proposal disetujui', (bool) $this->lulus($s, JenisUjian::Sempro, true), null];
             $cek[] = ['Rekomendasi PU & PP', (bool) $bimbingan->disetujui($s, 'rekomendasi_semhas'), null];
+        } elseif ($s->jalur === Jalur::Publikasi) {
+            $sempro = $this->lulus($s, JenisUjian::Sempro, true);
+            $min = (int) $this->pengaturan->get('sidang.publikasi_min_bulan');
+            $boleh = $sempro?->jadwal_mulai ? CarbonImmutable::parse($sempro->jadwal_mulai)->startOfDay()->addMonthsNoOverflow($min) : null;
+            $loa = app(LayananArtikel::class)->diterima($s);
+            $cek[] = ['Revisi Seminar Proposal disetujui', (bool) $sempro, null];
+            $cek[] = ['Artikel diterima (LoA)', (bool) $loa, $loa?->venue];
+            $cek[] = ["Minimal {$min} bulan sejak Sempro", $boleh !== null && ! today()->lt($boleh), $boleh ? 'mulai '.$boleh->translatedFormat('j M Y') : null];
+            $cek[] = ['Rekomendasi PU, PP & Koordinator Prodi', (bool) $bimbingan->disetujui($s, 'rekomendasi_sidang'), null];
         } else {
             $cek[] = ['Revisi Seminar Hasil disetujui', (bool) $this->lulus($s, JenisUjian::Semhas, true), null];
             $cek[] = ['Rekomendasi PU, PP & Koordinator Prodi', (bool) $bimbingan->disetujui($s, 'rekomendasi_sidang'), null];
@@ -146,9 +156,6 @@ class LayananUjian
         };
         if ($jenis === JenisUjian::Semhas && $s->jalur !== Jalur::Reguler) {
             return ['Seminar Hasil hanya untuk jalur reguler.'];
-        }
-        if ($jenis === JenisUjian::Sidang && $s->jalur === Jalur::Publikasi) {
-            return ['Pendaftaran Sidang jalur publikasi (dengan LoA) belum tersedia di sistem.'];
         }
         if (! in_array($s->tahap, $tahapBoleh, true)) {
             $alasan[] = "Tahap skripsi saat ini: {$s->tahap->label()}.";
@@ -611,14 +618,18 @@ class LayananUjian
         return config("simtama.rubrik.{$jenis->value}", []);
     }
 
-    /** @param array<string, numeric> $skor */
-    public function nilai(UjianDosen $d, array $skor, ?string $catatan): void
+    /** Rubrik publikasi ilmiah (Lamp. 30), dinilai bersama rubrik sidang pada sidang jalur publikasi. */
+    public function rubrikArtikel(Ujian $u): array
     {
-        $u = $d->ujian;
-        abort_unless($u->status === StatusUjian::Berlangsung, 422);
-        abort_if($d->kehadiran === 'tidak' || $d->kehadiran === null, 403);
+        return $u->jenis === JenisUjian::Sidang && $u->jalur === Jalur::Publikasi ? config('simtama.rubrik_artikel', []) : [];
+    }
 
-        $rubrik = $this->rubrik($u->jenis);
+    /**
+     * @param  list<array{kode: string, bobot: int}>  $rubrik
+     * @return array{0: array<string, float>, 1: float}
+     */
+    protected function hitungRubrik(array $rubrik, array $skor): array
+    {
         $bersih = [];
         $total = 0.0;
         // Bobot dinormalisasi terhadap jumlahnya (Lamp. 26 & 27 berjumlah 95).
@@ -631,7 +642,24 @@ class LayananUjian
             $bersih[$r['kode']] = (float) $v;
             $total += $v * $r['bobot'] / $jumlahBobot;
         }
-        $d->update(['skor' => $bersih, 'nilai' => round($total, 2), 'catatan' => $catatan ?: null, 'dinilai_at' => now()]);
+
+        return [$bersih, round($total, 2)];
+    }
+
+    /** @param array<string, numeric> $skor */
+    public function nilai(UjianDosen $d, array $skor, ?string $catatan): void
+    {
+        $u = $d->ujian;
+        abort_unless($u->status === StatusUjian::Berlangsung, 422);
+        abort_if($d->kehadiran === 'tidak' || $d->kehadiran === null, 403);
+
+        [$bersih, $total] = $this->hitungRubrik($this->rubrik($u->jenis), $skor);
+        $artikel = null;
+        if ($ra = $this->rubrikArtikel($u)) {
+            [$skorArtikel, $artikel] = $this->hitungRubrik($ra, $skor);
+            $bersih += $skorArtikel;
+        }
+        $d->update(['skor' => $bersih, 'nilai' => $total, 'nilai_artikel' => $artikel, 'catatan' => $catatan ?: null, 'dinilai_at' => now()]);
     }
 
     /** @return list<string> */
@@ -652,11 +680,12 @@ class LayananUjian
             throw ValidationException::withMessages(['hasil' => $h]);
         }
         $nilai = round((float) $u->dosen->whereNotNull('nilai')->avg('nilai'), 2);
+        $artikel = $this->rubrikArtikel($u) ? round((float) $u->dosen->whereNotNull('nilai_artikel')->avg('nilai_artikel'), 2) : null;
         $batas = $this->kalender->batasRevisi($hasil->value, today());
 
-        DB::transaction(function () use ($u, $hasil, $catatan, $nilai, $batas) {
+        DB::transaction(function () use ($u, $hasil, $catatan, $nilai, $artikel, $batas) {
             $u->update([
-                'status' => StatusUjian::Selesai, 'hasil' => $hasil, 'nilai' => $nilai, 'catatan' => $catatan ?: null,
+                'status' => StatusUjian::Selesai, 'hasil' => $hasil, 'nilai' => $nilai, 'nilai_artikel' => $artikel, 'catatan' => $catatan ?: null,
                 'batas_revisi' => $batas, 'dikunci_at' => now(),
             ]);
         });

@@ -44,6 +44,7 @@ Route::middleware('auth')->group(function () {
         Route::livewire('/skripsi', Livewire\Mahasiswa\Skripsi::class)->name('skripsi');
         Route::livewire('/bimbingan', Livewire\Mahasiswa\Bimbingan::class)->name('bimbingan');
         Route::livewire('/seminar', Livewire\Mahasiswa\Ujian::class)->name('ujian');
+        Route::livewire('/artikel', Livewire\Mahasiswa\Artikel::class)->name('artikel');
     });
 
     // Dosen (peran kontekstual: PA, PU/PP, penguji)

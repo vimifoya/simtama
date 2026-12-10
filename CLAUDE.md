@@ -31,6 +31,10 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   `LayananUjian::hambatan/cek(m, jenis)` untuk Sempro/Semhas/Sidang; `jenisUntuk(skripsi)` menentukan ujian di halaman mahasiswa; batas waktu antar-tahap
   (`batasWaktu`) membuat syarat `persyaratan.kondisi = lewat_batas` wajib. Sidang menyimpan `skor_toefl`/`persen_turnitin`. Rubrik dinormalisasi terhadap jumlah bobot.
   Tahap: Sempro ok → Penelitian → (daftar) Semhas → ok → Sidang → ok → RevisiAkhir (administrasi akhir) → Lulus.
+- Fase 5 (jalur publikasi): Sempro ok → tahap Artikel. Permohonan `acc_artikel` (PU+PP, log fase artikel) → mahasiswa mencatat pengiriman di `/mahasiswa/artikel`
+  (`App\Services\LayananArtikel`, tabel `artikel` + `artikel_riwayat`; peringkat di `config('simtama.peringkat_publikasi')`). Status diterima wajib LoA → tahap Sidang.
+  Sidang publikasi: ≥ `sidang.publikasi_min_bulan` (3) setelah Sempro, lewat `sidang.publikasi_maks_bulan` (6) → syarat lewat_batas; rekomendasi sidang memakai log fase artikel.
+  Dosen menilai rubrik sidang + `config('simtama.rubrik_artikel')` (Lamp. 30, kode `a_*`) → `ujian.nilai_artikel` = komponen "artikel" nilai akhir (20/25/25/30).
 - Kelulusan: `App\Services\LayananKelulusan` (berkas syarat `untuk = akhir` di tabel `berkas_akhir`, staf periksa, sahkan → nilai akhir dari `config('simtama.nilai_akhir')`
   + huruf `SkalaNilai`, `skripsi.kode_lulus` untuk QR lembar nilai, mahasiswa.status = lulus). Halaman staf `/kelola/kelulusan` (izin `kelola-kelulusan`).
 - Akses unduh berkas privat: `Berkas::bolehDilihat()` menurut pemiliknya (Ujian, Skripsi, Mahasiswa, Persyaratan).

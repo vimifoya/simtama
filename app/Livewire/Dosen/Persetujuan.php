@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Dosen;
 
+use App\Models\Artikel;
 use App\Models\BimbinganLog;
 use App\Models\Dosen;
 use App\Models\Persetujuan as PersetujuanModel;
@@ -74,6 +75,7 @@ class Persetujuan extends Component
             'accMenunggu' => PersetujuanModel::query()->with(['permohonan.skripsi.mahasiswa', 'permohonan.berkas', 'permohonan.persetujuan.dosen'])
                 ->where('dosen_id', $d->id)->where('status', 'menunggu')->whereHas('permohonan', fn ($q) => $q->where('status', 'menunggu'))
                 ->when($this->skripsi, fn ($q) => $q->whereHas('permohonan', fn ($p) => $p->where('skripsi_id', $this->skripsi)))->get(),
+            'artikel' => $this->skripsi ? Artikel::query()->where('skripsi_id', $this->skripsi)->with(['riwayat', 'loa', 'naskah'])->latest('id')->get() : collect(),
             'detail' => $this->skripsi ? Skripsi::with(['mahasiswa', 'pembimbingAktif.dosen', 'log' => fn ($q) => $q->with('dosen')->orderByDesc('tanggal')])->find($this->skripsi) : null,
         ]);
     }
