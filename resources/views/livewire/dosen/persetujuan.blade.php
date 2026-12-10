@@ -12,7 +12,7 @@
 
     @if ($accMenunggu->isNotEmpty())
         <section>
-            <x-kepala judul="Permohonan ACC proposal" :sub="$accMenunggu->count().' menunggu Anda'" class="mb-2" />
+            <x-kepala judul="Permohonan ACC & rekomendasi" :sub="$accMenunggu->count().' menunggu Anda'" class="mb-2" />
             <div class="grid gap-3 lg:grid-cols-2">
                 @foreach ($accMenunggu as $ps)
                     @php $p = $ps->permohonan; $s = $p->skripsi; @endphp
@@ -20,7 +20,7 @@
                         <div class="flex items-start gap-2.5">
                             <span class="w-9 h-9 rounded-lg bg-navy text-gold flex items-center justify-center shrink-0 text-[12px] font-extrabold">{{ strtoupper($ps->peran) }}</span>
                             <div class="min-w-0 flex-1">
-                                <div class="font-bold text-slate-800 leading-tight">{{ $s->mahasiswa->nama }}</div>
+                                <div class="font-bold text-slate-800 leading-tight">{{ $s->mahasiswa->nama }} <span class="chip chip-navy ml-1 align-middle">{{ $p->aturan()['judul'] }}</span></div>
                                 <div class="text-[12.5px] text-slate-600 leading-snug mt-0.5 line-clamp-2">{{ $s->judul }}</div>
                             </div>
                         </div>
@@ -33,7 +33,7 @@
                             <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-slate-100">
                                 @if ($p->berkas)<a href="{{ route('berkas.show', $p->berkas) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />Naskah</a>@endif
                                 <button wire:click="$set('accId', {{ $ps->id }})" class="btn btn-ghost btn-sm ml-auto">Perlu perbaikan</button>
-                                <button wire:click="putuskanAcc({{ $ps->id }}, true)" wire:confirm="ACC proposal ini?" class="btn btn-sm"><x-ikon n="check" size="14" />ACC</button>
+                                <button wire:click="putuskanAcc({{ $ps->id }}, true)" wire:confirm="Setujui {{ lcfirst($p->aturan()['judul']) }} ini?" class="btn btn-sm"><x-ikon n="check" size="14" />Setujui</button>
                             </div>
                         @endif
                     </article>

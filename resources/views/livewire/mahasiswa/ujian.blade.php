@@ -18,7 +18,7 @@
         ['Verifikasi', $st === S::Perbaikan ? 'gagal' : $k(0), $kini?->diverifikasi_at?->translatedFormat('j M')],
         ['Penguji', $k(1), null],
         ['Jadwal', $k(2), $kini?->jadwal_mulai?->translatedFormat('j M')],
-        ['Seminar', $st === S::BatalKuorum || $kini?->hasil === H::Ulang ? 'gagal' : $k(3), $kini?->hasil?->label()],
+        [$jenis->singkat(), $st === S::BatalKuorum || $kini?->hasil === H::Ulang ? 'gagal' : $k(3), $kini?->hasil?->label()],
         ['Revisi', $k(5), $kini?->revisi_selesai_at?->translatedFormat('j M')],
     ];
     $kotak = 'rounded-lg bg-slate-50 ring-1 ring-inset ring-slate-100 px-3 py-2';
@@ -29,7 +29,7 @@
             <div class="flex flex-wrap items-start gap-3 mb-4">
                 <span class="w-10 h-10 rounded-xl bg-navy text-gold flex items-center justify-center shrink-0"><x-ikon n="award" size="19" /></span>
                 <div class="min-w-0 flex-1">
-                    <div class="card-title">{{ $kini ? $kini->judulLengkap().' · '.$kini->periode->label() : 'Seminar Proposal' }}</div>
+                    <div class="card-title">{{ $kini ? $kini->judulLengkap().' · '.$kini->periode->label() : $jenis->label() }}</div>
                     <div class="card-sub line-clamp-2">{{ $s?->judul ?? 'Ajukan judul dan dapatkan ACC proposal terlebih dahulu.' }}</div>
                 </div>
                 @if ($kini)<x-status-chip :status="$kini->status" />@endif
@@ -112,8 +112,8 @@
             @if ($bisaDaftar && ! $form)
                 <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
                     <span class="chip chip-ok"><span class="dot"></span>Dibuka sampai {{ $dibuka->tutup->translatedFormat('j M') }}</span>
-                    @if ($st === S::Diajukan)<button wire:click="batalkan" wire:confirm="Batalkan pendaftaran Seminar Proposal?" class="btn btn-ghost btn-sm !text-rose-700">Batalkan</button>@endif
-                    <button wire:click="buka" class="btn btn-gold ml-auto"><x-ikon n="{{ $kini && in_array($st, [S::Diajukan, S::Perbaikan]) ? 'pencil' : 'plus' }}" size="16" />{{ $bisaPerbaiki ? 'Perbaiki berkas' : ($st === S::Diajukan ? 'Ubah berkas' : 'Daftar Seminar Proposal') }}</button>
+                    @if ($st === S::Diajukan)<button wire:click="batalkan" wire:confirm="Batalkan pendaftaran {{ $jenis->label() }}?" class="btn btn-ghost btn-sm !text-rose-700">Batalkan</button>@endif
+                    <button wire:click="buka" class="btn btn-gold ml-auto"><x-ikon n="{{ $kini && in_array($st, [S::Diajukan, S::Perbaikan]) ? 'pencil' : 'plus' }}" size="16" />{{ $bisaPerbaiki ? 'Perbaiki berkas' : ($st === S::Diajukan ? 'Ubah berkas' : 'Daftar '.$jenis->label()) }}</button>
                 </div>
             @elseif (! $kini?->status?->berjalan() && ! $kini?->dalamRevisi() && $hambatan && $st !== S::RevisiDisetujui)
                 <ul class="mt-4 pt-3 border-t border-slate-100 space-y-1">
@@ -124,8 +124,17 @@
 
         {{-- Formulir syarat --}}
         @if ($form)
-            <x-form-panel wire:submit="kirim" judul="Berkas pendaftaran Seminar Proposal" ikon="upload">
+            <x-form-panel wire:submit="kirim" :judul="'Berkas pendaftaran '.$jenis->label()" ikon="upload">
                 @error('form')<p class="err mb-2">{{ $message }}</p>@enderror
+                @if ($batasWaktu && $batasWaktu['lewat'])
+                    <p class="mb-2 rounded-lg bg-amber-50 ring-1 ring-inset ring-amber-200 px-3 py-2 text-[12.5px] text-amber-900">Melewati batas {{ $batasWaktu['batas']->translatedFormat('j M Y') }} sejak {{ $batasWaktu['dari'] }}: surat keterangan PU & PP wajib dilampirkan.</p>
+                @endif
+                @if ($jenis === \App\Enums\JenisUjian::Sidang)
+                    <div class="grid grid-cols-2 gap-3 mb-2">
+                        <div><label class="label">Skor TOEFL</label><input wire:model="toefl" type="number" class="field" placeholder="min. {{ pengaturan('sidang.toefl_min') }}">@error('toefl')<p class="err">{{ $message }}</p>@enderror</div>
+                        <div><label class="label">Similaritas Turnitin (%)</label><input wire:model="turnitin" type="number" step="0.01" class="field" placeholder="maks. {{ pengaturan('sidang.turnitin_maks') }}">@error('turnitin')<p class="err">{{ $message }}</p>@enderror</div>
+                    </div>
+                @endif
                 @php $ada = $kini && in_array($st, [S::Diajukan, S::Perbaikan]) ? $kini->berkas->keyBy('persyaratan_id') : collect(); @endphp
                 <ul class="divide-y divide-slate-100 -mx-1">
                     @foreach ($syarat as $p)
@@ -156,12 +165,16 @@
                         </li>
                     @endforeach
                 </ul>
-                <p class="text-[12px] text-slate-500 mt-2 flex gap-1.5"><x-ikon n="info" size="14" class="mt-0.5 shrink-0" />Surat rekomendasi (ACC) dan kartu bimbingan tidak perlu diunggah: sudah tercatat di SIMTAMA. Dokumen bertanda <strong>TTD basah</strong> tetap dibawa aslinya ke staf prodi.</p>
+                <p class="text-[12px] text-slate-500 mt-2 flex gap-1.5"><x-ikon n="info" size="14" class="mt-0.5 shrink-0" />Surat rekomendasi/ACC, kartu bimbingan, dan berita acara seminar sebelumnya tidak perlu diunggah: sudah tercatat di SIMTAMA. Dokumen bertanda <strong>TTD basah</strong> tetap dibawa aslinya ke staf prodi.</p>
                 <div class="flex gap-2 mt-4 pt-3 border-t border-slate-100">
                     <button class="btn" wire:loading.attr="disabled" wire:target="berkas,kirim"><x-ikon n="send" size="15" />Kirim ke staf prodi</button>
                     <button type="button" wire:click="$set('form', false)" class="btn btn-ghost">Batal</button>
                 </div>
             </x-form-panel>
+        @endif
+
+        @if ($tahapAkhir)
+            @include('livewire.mahasiswa.partials.kelulusan')
         @endif
 
         {{-- Revisi --}}
@@ -218,6 +231,13 @@
                     <li class="muted">Belum ada skripsi aktif.</li>
                 @endforelse
             </ul>
+            @if ($batasWaktu)
+                <div @class(['mt-3 rounded-lg px-2.5 py-2 text-[12.5px] ring-1 ring-inset', 'bg-amber-50 ring-amber-200 text-amber-900' => $batasWaktu['lewat'], 'bg-slate-50 ring-slate-100 text-slate-600' => ! $batasWaktu['lewat']])>
+                    <span class="font-semibold">Batas waktu:</span> {{ $batasWaktu['batas']->translatedFormat('j M Y') }} ({{ $batasWaktu['dari'] }} {{ $batasWaktu['tanggal']->translatedFormat('j M Y') }}).
+                    {{ $batasWaktu['lewat'] ? 'Sudah lewat: wajib surat keterangan PU & PP.' : '' }}
+                </div>
+            @endif
+            @unless ($tahapAkhir)
             <div class="mt-3 pt-3 border-t border-slate-100 text-[12.5px] text-slate-600">
                 <div class="eyebrow">Periode pendaftaran</div>
                 @if ($berikutnya)
@@ -225,13 +245,14 @@
                     <div class="text-slate-400">{{ $dibuka ? 'Sedang dibuka' : 'Belum dibuka' }}. Jadwal disusun staf setelah periode ditutup.</div>
                 @endif
             </div>
+            @endunless
         </section>
-        @if ($riwayat->count() > 1)
+        @if ($riwayat->count() > 1 || $riwayat->pluck('jenis')->unique()->count() > 1)
             <section class="card">
                 <div class="card-title mb-2">Riwayat</div>
                 <ul class="space-y-1.5">
                     @foreach ($riwayat as $r)
-                        <li class="flex items-center gap-2 text-[12.5px]"><span class="flex-1">{{ $r->periode->label() }}{{ $r->percobaan_ke > 1 ? ' · ke-'.$r->percobaan_ke : '' }}</span><x-status-chip :status="$r->status" /></li>
+                        <li class="flex items-center gap-2 text-[12.5px]"><span class="flex-1"><strong class="text-slate-700">{{ $r->jenis->singkat() }}</strong> · {{ $r->periode->label() }}{{ $r->percobaan_ke > 1 ? ' · ke-'.$r->percobaan_ke : '' }}@if ($r->nilai !== null) · {{ number_format((float) $r->nilai, 1, ',', '.') }}@endif</span><x-status-chip :status="$r->status" /></li>
                     @endforeach
                 </ul>
             </section>

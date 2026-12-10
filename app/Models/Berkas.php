@@ -62,7 +62,7 @@ class Berkas extends Model
                 || $user->can(Izin::KelolaUjian->value) || $user->can(Izin::PutuskanJudul->value),
             $p instanceof Skripsi => $p->mahasiswa->user_id === $user->id
                 || ($dosen && $p->peranDosen($dosen) !== null)
-                || $user->can(Izin::PutuskanJudul->value),
+                || $user->can(Izin::PutuskanJudul->value) || $user->can(Izin::SetujuiSidang->value) || $user->can(Izin::KelolaKelulusan->value),
             $p instanceof Mahasiswa => $p->user_id === $user->id
                 || ($dosen && $p->dosen_pa_id === $dosen->id)
                 || ($dosen && $p->skripsiAktif?->peranDosen($dosen) !== null)

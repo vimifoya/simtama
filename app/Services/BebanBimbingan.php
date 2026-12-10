@@ -38,7 +38,7 @@ class BebanBimbingan
     public function bebanPerDosen(): Collection
     {
         return $this->beban ??= Pembimbing::query()
-            ->where('aktif', true)->whereHas('skripsi', fn ($q) => $q->where('aktif', true))
+            ->where('aktif', true)->whereHas('skripsi', fn ($q) => $q->where('aktif', true)->where('tahap', '!=', 'lulus'))
             ->selectRaw("dosen_id, sum(case when peran = 'pu' then 1 else 0 end) as pu, sum(case when peran = 'pp' then 1 else 0 end) as pp")
             ->groupBy('dosen_id')->get()
             ->mapWithKeys(fn ($r) => [$r->dosen_id => ['pu' => (int) $r->pu, 'pp' => (int) $r->pp]]);

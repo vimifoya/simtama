@@ -2,7 +2,14 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>Lembar ACC Proposal {{ $s->mahasiswa->nim }}</title>
+@php
+    [$judulDok, $subDok, $kalimat] = match ($p->jenis) {
+        'rekomendasi_semhas' => ['Lembar Rekomendasi Seminar Hasil', 'Persetujuan Pembimbing', 'menyetujui laporan hasil penelitian mahasiswa berikut dan merekomendasikannya untuk mendaftar Seminar Hasil.'],
+        'rekomendasi_sidang' => ['Lembar Persetujuan Naskah Skripsi', 'dan Rekomendasi Mengikuti Sidang Skripsi', 'menyetujui naskah skripsi mahasiswa berikut dan merekomendasikannya untuk mendaftar Sidang Skripsi.'],
+        default => ['Lembar Persetujuan Proposal Skripsi', 'dan Rekomendasi Mengikuti Seminar Proposal', 'menyetujui proposal skripsi mahasiswa berikut untuk diajukan pada Seminar Proposal.'],
+    };
+@endphp
+<title>{{ $judulDok }} {{ $s->mahasiswa->nim }}</title>
 <style>
     @page { margin: 2.2cm 2.2cm 2cm; }
     body { font-family: DejaVu Sans, sans-serif; font-size: 10.5pt; color: #1e293b; line-height: 1.45; }
@@ -28,10 +35,10 @@
     <div class="prodi">Program Studi {{ pengaturan('prodi.nama') }}</div>
 </div>
 
-<h1>Lembar Persetujuan Proposal Skripsi</h1>
-<div class="sub">dan Rekomendasi Mengikuti Seminar Proposal</div>
+<h1>{{ $judulDok }}</h1>
+<div class="sub">{{ $subDok }}</div>
 
-<p>Yang bertanda tangan di bawah ini menyetujui proposal skripsi mahasiswa berikut untuk diajukan pada Seminar Proposal.</p>
+<p>Yang bertanda tangan di bawah ini {{ $kalimat }}</p>
 
 <table class="data">
     <tr><td class="k">Nama</td><td>: {{ $s->mahasiswa->nama }}</td></tr>

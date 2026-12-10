@@ -23,7 +23,7 @@ enum TahapSkripsi: string
             self::Semhas => 'Seminar Hasil',
             self::Artikel => 'Artikel & LoA',
             self::Sidang => 'Sidang',
-            self::RevisiAkhir => 'Revisi akhir',
+            self::RevisiAkhir => 'Administrasi akhir',
             self::Lulus => 'Lulus',
         };
     }

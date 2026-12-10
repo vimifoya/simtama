@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\HasilUjian;
 use App\Enums\JenisUjian;
 use App\Enums\Peran;
 use App\Enums\StatusJudul;
@@ -21,6 +22,7 @@ use App\Services\LayananJudul;
 use App\Services\LayananUjian;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /** Data contoh untuk pengembangan lokal. Semua kata sandi: "password". */
@@ -82,6 +84,7 @@ class DemoSeeder extends Seeder
         $this->contohTugasAkhir($dosen, $koord);
         $this->contohBimbingan($koord);
         $this->contohSempro();
+        $this->contohReguler($koord, $kaprodi);
 
         Pengumuman::query()->firstOrCreate(['slug' => 'selamat-datang-di-simtama'], [
             'judul' => 'Selamat datang di SIMTAMA',
@@ -199,6 +202,95 @@ class DemoSeeder extends Seeder
             $berkas = $layanan->syarat(JenisUjian::Sempro, $s->jalur)
                 ->mapWithKeys(fn ($p) => [$p->id => UploadedFile::fake()->create(Str::slug($p->nama).'.'.$p->ekstensi()[0], 40)])->all();
             $layanan->daftar($s->fresh(), JenisUjian::Sempro, $periode, $berkas);
+        }
+    }
+
+    /**
+     * Jalur reguler (fase 4), dijalankan dengan waktu mundur:
+     * mahasiswa ke-5 sampai administrasi akhir (siap diperiksa staf),
+     * mahasiswa ke-6 sudah Semhas dan rekomendasi sidangnya menunggu Koordinator Prodi.
+     */
+    protected function contohReguler(User $koord, User $kaprodi): void
+    {
+        $skripsi = Skripsi::query()->with(['mahasiswa', 'pembimbingAktif.dosen.user'])->where('jalur', 'reguler')->orderBy('id')->get()->slice(2, 2)->values();
+        if ($skripsi->count() < 2 || Ujian::query()->where('jenis', '!=', 'sempro')->exists()) {
+            return;
+        }
+        $ujian = app(LayananUjian::class);
+        $bimbingan = app(LayananBimbingan::class);
+        $staf = User::role(Peran::Staf->value)->first();
+        $mulai = today()->startOfMonth();
+
+        $waktu = fn (\DateTimeInterface $t) => Carbon::setTestNow($t);
+        $rekomendasi = function (Skripsi $s, string $fase, int $jarak) use ($bimbingan) {
+            for ($k = 0; $k < 10; $k++) {
+                $s->log()->create(['fase' => $fase, 'dosen_id' => $s->pembimbingAktif[$k % 2]->dosen_id, 'tanggal' => today()->subDays((10 - $k) * $jarak),
+                    'topik' => 'Bimbingan '.($k + 1), 'status' => 'disetujui', 'diputuskan_at' => now()]);
+            }
+            $p = $bimbingan->ajukanAcc($s->fresh(), null, null);
+            foreach ($p->persetujuan()->whereIn('peran', ['pu', 'pp'])->with('dosen.user')->get() as $ps) {
+                $bimbingan->putuskanAcc($ps, $ps->dosen->user, true, null);
+            }
+
+            return $p->fresh();
+        };
+        $jalani = function (Skripsi $s, JenisUjian $j, \DateTimeInterface $bulan, int $skor, array $data = []) use ($ujian, $staf, $koord, $waktu) {
+            $waktu(Carbon::parse($bulan)->addDay());
+            $p = Periode::untuk('ujian', $bulan->format('Y'), (int) $bulan->format('n'));
+            $waktu($p->buka->setTime(9, 0));
+            $berkas = $ujian->syarat($j, $s->jalur, $s->fresh())
+                ->mapWithKeys(fn ($syarat) => [$syarat->id => UploadedFile::fake()->create(Str::slug($syarat->nama).'.'.$syarat->ekstensi()[0], 40)])->all();
+            $u = $ujian->daftar($s->fresh(), $j, $p, $berkas, $data);
+            foreach ($u->berkas as $b) {
+                $ujian->periksaBerkas($b, 'valid', null, $staf);
+            }
+            $ujian->selesaiVerifikasi($u->fresh(), $staf);
+            $pembimbing = $s->pembimbingAktif->pluck('dosen_id');
+            $calon = Dosen::query()->where('homebase', true)->whereNotIn('id', $pembimbing)->orderBy('id')->get();
+            $ketua = $calon->first(fn ($d) => ! $d->alasanTidakMemenuhi('pu'));
+            $anggota = $calon->first(fn ($d) => $d->id !== $ketua->id && ! $d->alasanTidakMemenuhi('pp'));
+            $ujian->tetapkanPenguji($u->fresh(), $ketua, $anggota, $koord);
+            $waktu($p->tutup->addDays(3)->setTime(8, 0));
+            $hari = now()->addDays(5)->next('Wednesday')->setTime(9, 0);
+            $ujian->jadwalkan($u->fresh(), $hari, pengaturan('ujian.ruang')[0], null, true);
+            $waktu($hari->copy()->setTime(9, 30));
+            $u = $u->fresh('dosen');
+            $ujian->catatKehadiran($u, $u->dosen->mapWithKeys(fn ($d) => [$d->id => 'luring'])->all());
+            $kode = array_column($ujian->rubrik($j), 'kode');
+            foreach ($u->fresh()->dosen as $i => $d) {
+                $ujian->nilai($d, array_fill_keys($kode, $skor - $i), null);
+            }
+            $ujian->kunci($u->fresh(), HasilUjian::Minor, 'Perbaiki sesuai catatan penguji.');
+            $waktu(now()->addDays(14));
+            $ujian->unggahRevisi($u->fresh(), UploadedFile::fake()->create('revisi.pdf', 60, 'application/pdf'), null);
+            foreach ($u->fresh()->dosen as $d) {
+                $ujian->putuskanRevisi($d, true, null);
+            }
+        };
+
+        try {
+            foreach ($skripsi as $n => $s) {
+                $s->mahasiswa->update(['sks_lulus' => 144]);
+                $waktu($mulai->copy()->subMonths(9));
+                if (! $ujian->accProposal($s)) {
+                    $s->log()->where('fase', 'proposal')->delete();
+                    $p = $rekomendasi($s, 'proposal', 6);
+                    $bimbingan->putuskanAcc($p->persetujuan()->where('peran', 'koord')->first(), $koord, true, null);
+                }
+                $jalani($s, JenisUjian::Sempro, $mulai->copy()->subMonths(8), 82);
+                $waktu($mulai->copy()->subMonths(3)->addDays(2));
+                $rekomendasi($s->fresh(), 'hasil', 6);
+                $jalani($s, JenisUjian::Semhas, $mulai->copy()->subMonths(2), 84);
+                $waktu($mulai->copy()->subMonth()->addDays(2));
+                $p = $rekomendasi($s->fresh(), 'pra_sidang', 1);
+                if ($n === 1) {
+                    continue; // menunggu Koordinator Prodi
+                }
+                $bimbingan->putuskanAcc($p->persetujuan()->where('peran', 'kaprodi')->first(), $kaprodi, true, null);
+                $jalani($s, JenisUjian::Sidang, $mulai->copy()->subMonth(), 88, ['skor_toefl' => 467, 'persen_turnitin' => 14]);
+            }
+        } finally {
+            Carbon::setTestNow();
         }
     }
 }

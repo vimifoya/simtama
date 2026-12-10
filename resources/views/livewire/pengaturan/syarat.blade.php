@@ -1,8 +1,8 @@
 <div class="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] items-start">
     <div class="flex flex-col gap-3 min-w-0">
         <div class="flex flex-wrap items-center gap-1.5">
-            @foreach ($jenisList as $j)
-                <button wire:click="$set('jenis', '{{ $j->value }}')" @class(['tab', 'tab-on' => $jenis === $j->value])>{{ $j->label() }}</button>
+            @foreach ($jenisList as $k => $v)
+                <button wire:click="$set('jenis', '{{ $k }}')" @class(['tab', 'tab-on' => $jenis === $k])>{{ $v }}</button>
             @endforeach
             <button wire:click="baru" class="btn btn-sm ml-auto"><x-ikon n="plus" size="14" />Tambah syarat</button>
         </div>
@@ -20,6 +20,7 @@
                     <div class="sm:col-span-2 flex flex-wrap gap-2">
                         <label class="pilihan"><input type="checkbox" wire:model="wajib" class="cek">Wajib</label>
                         <label class="pilihan"><input type="checkbox" wire:model="ttdBasah" class="cek">Perlu TTD basah (asli dibawa ke staf)</label>
+                        @if (in_array($jenis, ['semhas', 'sidang'], true))<label class="pilihan"><input type="checkbox" wire:model="lewatBatas" class="cek">Hanya bila lewat batas waktu ({{ $jenis === 'semhas' ? $maksSemhas.' bln setelah Sempro' : $maksSidang.' bln setelah Semhas' }})</label>@endif
                     </div>
                     <div class="sm:col-span-2">
                         <label class="label">Templat yang bisa diunduh mahasiswa (opsional)</label>
@@ -42,6 +43,7 @@
                             <div class="font-semibold text-slate-800 flex flex-wrap items-center gap-1.5">{{ $p->nama }}
                                 @unless ($p->wajib)<span class="chip chip-neutral">opsional</span>@endunless
                                 @if ($p->ttd_basah)<span class="chip chip-warn">TTD basah</span>@endif
+                                @if ($p->kondisi === 'lewat_batas')<span class="chip chip-navy">bila lewat batas</span>@endif
                                 @unless ($p->aktif)<span class="chip chip-neutral">nonaktif</span>@endunless</div>
                             @if ($p->keterangan)<div class="text-[12px] text-slate-400">{{ $p->keterangan }}</div>@endif
                         </td>
@@ -60,16 +62,24 @@
                 </tbody>
             </table>
         </div>
-        <p class="muted flex gap-1.5"><x-ikon n="info" size="14" class="mt-0.5 shrink-0" />ACC proposal, log bimbingan, lulus Kompre, dan SKS dicek otomatis oleh sistem, jadi tidak perlu dijadikan syarat unggah.</p>
+        <p class="muted flex gap-1.5"><x-ikon n="info" size="14" class="mt-0.5 shrink-0" />ACC & rekomendasi pembimbing, log bimbingan, berita acara seminar sebelumnya, lulus Kompre, dan SKS dicek otomatis oleh sistem, jadi tidak perlu dijadikan syarat unggah.</p>
     </div>
 
     <form wire:submit="simpanAturan" class="card">
         <div class="card-head">
             <span class="card-ikon"><x-ikon n="sliders" size="16" /></span>
-            <div><div class="card-title">Aturan seminar</div><div class="card-sub">Berlaku untuk Sempro, Semhas, dan Sidang.</div></div>
+            <div><div class="card-title">Aturan seminar & sidang</div><div class="card-sub">Berlaku untuk Sempro, Semhas, dan Sidang.</div></div>
         </div>
-        <div class="grid gap-3 grid-cols-2">
-            <div><label class="label">SKS minimal Sempro</label><input wire:model="sksSempro" type="number" class="field">@error('sksSempro')<p class="err">{{ $message }}</p>@enderror</div>
+        <div class="grid gap-3 grid-cols-3">
+            <div><label class="label">SKS Sempro</label><input wire:model="sksSempro" type="number" class="field">@error('sksSempro')<p class="err">{{ $message }}</p>@enderror</div>
+            <div><label class="label">SKS Semhas</label><input wire:model="sksSemhas" type="number" class="field">@error('sksSemhas')<p class="err">{{ $message }}</p>@enderror</div>
+            <div><label class="label">SKS Sidang</label><input wire:model="sksSidang" type="number" class="field">@error('sksSidang')<p class="err">{{ $message }}</p>@enderror</div>
+        </div>
+        <div class="grid gap-3 grid-cols-2 mt-3">
+            <div><label class="label">Semhas maks. (bln setelah Sempro)</label><input wire:model="maksSemhas" type="number" class="field">@error('maksSemhas')<p class="err">{{ $message }}</p>@enderror</div>
+            <div><label class="label">Sidang maks. (bln setelah Semhas)</label><input wire:model="maksSidang" type="number" class="field">@error('maksSidang')<p class="err">{{ $message }}</p>@enderror</div>
+            <div><label class="label">TOEFL minimal</label><input wire:model="toefl" type="number" class="field">@error('toefl')<p class="err">{{ $message }}</p>@enderror</div>
+            <div><label class="label">Turnitin maks. (%)</label><input wire:model="turnitin" type="number" step="0.1" class="field">@error('turnitin')<p class="err">{{ $message }}</p>@enderror</div>
             <div><label class="label">Minimal audiens</label><input wire:model="minAudiens" type="number" class="field">@error('minAudiens')<p class="err">{{ $message }}</p>@enderror</div>
             <div><label class="label">Durasi (menit)</label><input wire:model="durasi" type="number" class="field">@error('durasi')<p class="err">{{ $message }}</p>@enderror</div>
             <div><label class="label">Naskah fisik H-</label><input wire:model="naskahHari" type="number" class="field"><p class="text-[11px] text-slate-400 mt-0.5">hari kerja dosen</p>@error('naskahHari')<p class="err">{{ $message }}</p>@enderror</div>

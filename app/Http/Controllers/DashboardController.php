@@ -15,6 +15,7 @@ use App\Models\PengajuanJudul;
 use App\Models\Pengumuman;
 use App\Models\PermohonanAcc;
 use App\Models\Persetujuan;
+use App\Models\Skripsi;
 use App\Models\Ujian;
 use App\Models\UjianDosen;
 use App\Models\User;
@@ -71,11 +72,17 @@ class DashboardController extends Controller
         if ($user->can(Izin::PutuskanJudul->value)) {
             $t[] = ['award', 'Seminar menunggu penetapan penguji', Ujian::where('status', StatusUjian::Terverifikasi)->count(), route('koord.penguji')];
             $t[] = ['send', 'Pengajuan judul menunggu keputusan', PengajuanJudul::where('status', StatusJudul::Diajukan)->count(), route('koord.judul')];
-            $t[] = ['check-circle', 'ACC proposal menunggu Anda', PermohonanAcc::where('status', 'menunggu')->whereDoesntHave('persetujuan', fn ($p) => $p->where('peran', '!=', 'koord')->where('status', '!=', 'setuju'))->count(), route('koord.acc')];
+            $t[] = ['check-circle', 'ACC proposal menunggu Anda', PermohonanAcc::whereIn('jenis', PermohonanAcc::jenisUntukAkhir('koord'))->where('status', 'menunggu')->whereDoesntHave('persetujuan', fn ($p) => $p->whereIn('peran', ['pu', 'pp'])->where('status', '!=', 'setuju'))->count(), route('koord.acc')];
+        }
+        if ($user->can(Izin::SetujuiSidang->value)) {
+            $t[] = ['check-circle', 'Rekomendasi sidang menunggu Anda', PermohonanAcc::whereIn('jenis', PermohonanAcc::jenisUntukAkhir('kaprodi'))->where('status', 'menunggu')->whereDoesntHave('persetujuan', fn ($p) => $p->whereIn('peran', ['pu', 'pp'])->where('status', '!=', 'setuju'))->count(), route('kaprodi.sidang')];
+        }
+        if ($user->can(Izin::KelolaKelulusan->value)) {
+            $t[] = ['award', 'Administrasi akhir perlu diperiksa', Skripsi::where('aktif', true)->where('akhir_status', 'diajukan')->count(), route('kelola.kelulusan')];
         }
         if ($dosen = $user->dosen) {
             $t[] = ['book', 'Log bimbingan menunggu persetujuan', BimbinganLog::where('dosen_id', $dosen->id)->where('status', 'menunggu')->count(), route('dosen.persetujuan')];
-            $t[] = ['check-circle', 'Permohonan ACC proposal', Persetujuan::where('dosen_id', $dosen->id)->where('status', 'menunggu')->whereHas('permohonan', fn ($q) => $q->where('status', 'menunggu'))->count(), route('dosen.persetujuan')];
+            $t[] = ['check-circle', 'Permohonan ACC / rekomendasi', Persetujuan::where('dosen_id', $dosen->id)->where('status', 'menunggu')->whereHas('permohonan', fn ($q) => $q->where('status', 'menunggu'))->count(), route('dosen.persetujuan')];
             $t[] = ['award', 'Nilai seminar belum Anda isi', UjianDosen::where('dosen_id', $dosen->id)->whereIn('kehadiran', ['luring', 'daring'])->whereNull('dinilai_at')->whereHas('ujian', fn ($q) => $q->where('status', StatusUjian::Berlangsung))->count(), route('dosen.ujian')];
             $t[] = ['file', 'Revisi seminar menunggu persetujuan', UjianDosen::where('dosen_id', $dosen->id)->where('revisi_status', 'menunggu')->count(), route('dosen.ujian')];
             $t[] = ['book', 'Naskah seminar belum dikonfirmasi', UjianDosen::where('dosen_id', $dosen->id)->whereNull('naskah_diterima_at')->whereHas('ujian', fn ($q) => $q->where('status', StatusUjian::Dijadwalkan))->count(), route('dosen.ujian')];

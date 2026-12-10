@@ -38,7 +38,7 @@
     <tr><td class="k">Judul</td><td>: <strong>{{ $u->judul }}</strong></td></tr>
     <tr><td class="k">Waktu</td><td>: {{ $u->jadwal_mulai?->translatedFormat('l, j F Y, H:i') }} WIB</td></tr>
     <tr><td class="k">Tempat</td><td>: {{ $u->ruang }}</td></tr>
-    <tr><td class="k">Audiens</td><td>: {{ $audiens['total'] }} orang ({{ $audiens['belum_sempro'] }} belum Sempro, {{ $audiens['belum_semhas'] }} belum Semhas)</td></tr>
+    @if ($u->jenis !== \App\Enums\JenisUjian::Sidang)<tr><td class="k">Audiens</td><td>: {{ $audiens['total'] }} orang ({{ $audiens['belum_sempro'] }} belum Sempro, {{ $audiens['belum_semhas'] }} belum Semhas)</td></tr>@endif
 </table>
 
 <table class="g">

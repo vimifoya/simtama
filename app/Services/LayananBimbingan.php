@@ -3,7 +3,10 @@
 namespace App\Services;
 
 use App\Enums\FaseBimbingan;
+use App\Enums\Jalur;
+use App\Enums\JenisUjian;
 use App\Enums\Peran;
+use App\Enums\TahapSkripsi;
 use App\Models\BimbinganLog;
 use App\Models\Dosen;
 use App\Models\PermohonanAcc;
@@ -18,8 +21,10 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Log bimbingan (disetujui PU/PP dengan klik) dan ACC proposal berjenjang:
- * PU dan PP (urutan bebas), lalu Koordinator Skripsi. Hasilnya lembar ACC PDF ber-QR.
+ * Log bimbingan (disetujui PU/PP dengan klik) dan persetujuan berjenjang per tahap
+ * (lihat PermohonanAcc::ATURAN): ACC proposal (PU, PP → Koordinator Skripsi),
+ * rekomendasi Semhas (PU & PP), rekomendasi Sidang (PU, PP → Koordinator Program Studi).
+ * Hasilnya lembar persetujuan PDF ber-QR.
  */
 class LayananBimbingan
 {
@@ -57,17 +62,40 @@ class LayananBimbingan
             route('mahasiswa.bimbingan'), 'book'));
     }
 
-    /** @return list<string> */
-    public function hambatanAcc(Skripsi $s): array
+    /** Jenis permohonan persetujuan yang berlaku pada tahap skripsi saat ini (null = tidak ada). */
+    public function jenisAcc(Skripsi $s): ?string
     {
-        $alasan = [];
-        $jumlah = $this->jumlahDisetujui($s, FaseBimbingan::Proposal);
-        if ($jumlah < $this->minLog()) {
-            $alasan[] = "Log bimbingan proposal disetujui {$jumlah} dari minimal {$this->minLog()}.";
+        return match ($s->tahap) {
+            TahapSkripsi::Proposal => 'acc_proposal',
+            TahapSkripsi::Penelitian, TahapSkripsi::Semhas => $s->jalur === Jalur::Reguler ? 'rekomendasi_semhas' : null,
+            TahapSkripsi::Sidang => 'rekomendasi_sidang',
+            default => null,
+        };
+    }
+
+    /** Permohonan terakhir yang sudah disetujui lengkap untuk jenis ini. */
+    public function disetujui(Skripsi $s, string $jenis): ?PermohonanAcc
+    {
+        return $s->permohonanAcc()->where('jenis', $jenis)->where('status', 'disetujui')->latest('id')->first();
+    }
+
+    /** @return list<string> */
+    public function hambatanAcc(Skripsi $s, ?string $jenis = null): array
+    {
+        $jenis ??= $this->jenisAcc($s);
+        if (! $jenis) {
+            return ['Tidak ada persetujuan pembimbing yang perlu diminta pada tahap '.strtolower($s->tahap->label()).'.'];
         }
-        $ada = $s->permohonanAcc()->where('jenis', 'acc_proposal')->whereIn('status', ['menunggu', 'disetujui'])->first();
+        $aturan = PermohonanAcc::ATURAN[$jenis];
+        $alasan = [];
+        $fase = FaseBimbingan::from($aturan['fase']);
+        $jumlah = $this->jumlahDisetujui($s, $fase);
+        if ($jumlah < $this->minLog()) {
+            $alasan[] = 'Log bimbingan '.strtolower($fase->label())." disetujui {$jumlah} dari minimal {$this->minLog()}.";
+        }
+        $ada = $s->permohonanAcc()->where('jenis', $jenis)->whereIn('status', ['menunggu', 'disetujui'])->first();
         if ($ada) {
-            $alasan[] = $ada->status === 'disetujui' ? 'Proposal sudah di-ACC.' : 'Permohonan ACC sedang diproses.';
+            $alasan[] = $ada->status === 'disetujui' ? $aturan['judul'].' sudah disetujui.' : 'Permohonan '.lcfirst($aturan['judul']).' sedang diproses.';
         }
         if ($s->pembimbingAktif()->count() < 2) {
             $alasan[] = 'PU dan PP belum lengkap.';
@@ -78,39 +106,45 @@ class LayananBimbingan
 
     public function ajukanAcc(Skripsi $s, ?int $berkasId, ?string $catatan): PermohonanAcc
     {
-        if ($h = $this->hambatanAcc($s)) {
+        $jenis = $this->jenisAcc($s);
+        if ($h = $this->hambatanAcc($s, $jenis)) {
             throw ValidationException::withMessages(['acc' => implode(' ', $h)]);
         }
+        $aturan = PermohonanAcc::ATURAN[$jenis];
 
-        $p = DB::transaction(function () use ($s, $berkasId, $catatan) {
-            $p = $s->permohonanAcc()->create(['kode' => (string) Str::uuid(), 'jenis' => 'acc_proposal', 'berkas_id' => $berkasId, 'catatan' => $catatan ?: null]);
+        $p = DB::transaction(function () use ($s, $berkasId, $catatan, $jenis, $aturan) {
+            $p = $s->permohonanAcc()->create(['kode' => (string) Str::uuid(), 'jenis' => $jenis, 'berkas_id' => $berkasId, 'catatan' => $catatan ?: null]);
             foreach ($s->pembimbingAktif as $pb) {
                 $p->persetujuan()->create(['peran' => $pb->peran, 'dosen_id' => $pb->dosen_id]);
             }
-            $p->persetujuan()->create(['peran' => 'koord']);
+            if ($aturan['akhir']) {
+                $p->persetujuan()->create(['peran' => $aturan['akhir']]);
+            }
 
             return $p;
         });
 
         $m = $s->mahasiswa;
         foreach ($s->pembimbingAktif()->with('dosen.user')->get() as $pb) {
-            $pb->dosen->user?->notify(new Pemberitahuan('Permohonan ACC proposal', "{$m->nama} ({$m->nim}) meminta ACC proposal: \"{$s->judul}\".", route('dosen.persetujuan'), 'check-circle'));
+            $pb->dosen->user?->notify(new Pemberitahuan('Permohonan '.lcfirst($aturan['judul']), "{$m->nama} ({$m->nim}) meminta ".lcfirst($aturan['judul']).": \"{$s->judul}\".", route('dosen.persetujuan'), 'check-circle'));
         }
 
         return $p;
     }
 
     /**
-     * Putuskan satu baris persetujuan. PU/PP oleh dosen bersangkutan; baris
-     * Koordinator Skripsi baru bisa diputuskan setelah PU dan PP setuju.
+     * Putuskan satu baris persetujuan. PU/PP oleh dosen bersangkutan; baris pemutus akhir
+     * (Koordinator Skripsi / Koordinator Program Studi) baru bisa diputuskan setelah PU dan PP setuju.
      */
     public function putuskanAcc(Persetujuan $ps, User $user, bool $setuju, ?string $catatan): void
     {
         $p = $ps->permohonan;
+        $aturan = $p->aturan();
+        $akhir = $aturan['akhir'] !== null && $ps->peran === $aturan['akhir'];
         abort_unless($p->status === 'menunggu' && $ps->status === 'menunggu', 422);
-        if ($ps->peran === 'koord') {
-            abort_unless($user->can('putuskan-judul'), 403);
-            abort_if($p->persetujuan()->where('peran', '!=', 'koord')->where('status', '!=', 'setuju')->exists(), 422, 'Menunggu PU dan PP.');
+        if ($akhir) {
+            abort_unless($user->can($aturan['izin']), 403);
+            abort_if($this->pembimbingBelumSetuju($p), 422, 'Menunggu PU dan PP.');
         } else {
             abort_unless($user->dosen && $user->dosen->id === $ps->dosen_id, 403);
         }
@@ -122,7 +156,7 @@ class LayananBimbingan
             $ps->update(['status' => $setuju ? 'setuju' : 'tolak', 'user_id' => $user->id, 'catatan' => $catatan ?: null, 'diputuskan_at' => now()]);
             if (! $setuju) {
                 $p->update(['status' => 'ditolak', 'selesai_at' => now()]);
-            } elseif ($ps->peran === 'koord') {
+            } elseif (! $p->persetujuan()->where('status', '!=', 'setuju')->exists()) {
                 $p->update(['status' => 'disetujui', 'selesai_at' => now()]);
             }
         });
@@ -130,13 +164,22 @@ class LayananBimbingan
         $s = $p->skripsi;
         $m = $s->mahasiswa;
         $label = Persetujuan::PERAN[$ps->peran];
+        $judul = $aturan['judul'];
+        $p->refresh();
         if (! $setuju) {
-            $m->user?->notify(new Pemberitahuan('ACC proposal dikembalikan', "{$label}: {$catatan}", route('mahasiswa.bimbingan'), 'x-circle'));
-        } elseif ($ps->peran === 'koord') {
-            $m->user?->notify(new Pemberitahuan('Proposal di-ACC', 'Proposal Anda disetujui PU, PP, dan Koordinator Skripsi. Lembar ACC ber-QR bisa diunduh.', route('mahasiswa.bimbingan'), 'check-circle'));
-        } elseif (! $p->persetujuan()->where('peran', '!=', 'koord')->where('status', '!=', 'setuju')->exists()) {
-            $koord = User::role(Peran::KoordinatorSkripsi->value)->where('is_active', true)->get();
-            Notification::send($koord, new Pemberitahuan('ACC proposal menunggu Anda', "PU dan PP sudah menyetujui proposal {$m->nama} ({$m->nim}).", route('koord.acc'), 'check-circle'));
+            $m->user?->notify(new Pemberitahuan($judul.' dikembalikan', "{$label}: {$catatan}", route('mahasiswa.bimbingan'), 'x-circle'));
+        } elseif ($p->status === 'disetujui') {
+            $ujian = JenisUjian::from($aturan['ujian'])->label();
+            $m->user?->notify(new Pemberitahuan($judul.' disetujui', "Semua pihak menyetujui. Anda bisa mendaftar {$ujian} saat periode dibuka. Lembar persetujuan ber-QR bisa diunduh.", route('mahasiswa.bimbingan'), 'check-circle'));
+        } elseif ($aturan['akhir'] && ! $this->pembimbingBelumSetuju($p)) {
+            $peran = $aturan['akhir'] === 'koord' ? Peran::KoordinatorSkripsi : Peran::KoordinatorProdi;
+            $tujuan = User::role($peran->value)->where('is_active', true)->get();
+            Notification::send($tujuan, new Pemberitahuan($judul.' menunggu Anda', "PU dan PP sudah menyetujui {$m->nama} ({$m->nim}).", route($aturan['rute']), 'check-circle'));
         }
+    }
+
+    public function pembimbingBelumSetuju(PermohonanAcc $p): bool
+    {
+        return $p->persetujuan()->whereIn('peran', ['pu', 'pp'])->where('status', '!=', 'setuju')->exists();
     }
 }

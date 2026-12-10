@@ -98,14 +98,14 @@
         <section class="card">
             <div class="card-head !mb-2.5">
                 <span class="card-ikon"><x-ikon n="check-circle" size="16" /></span>
-                <div class="min-w-0 flex-1"><div class="card-title">ACC proposal</div><div class="card-sub">Rekomendasi Seminar Proposal: PU, PP, lalu Koordinator Skripsi</div></div>
+                <div class="min-w-0 flex-1"><div class="card-title">{{ $aturanAcc['judul'] }}</div><div class="card-sub">{{ $aturanAcc['akhir'] ? 'PU, PP, lalu '.\App\Models\Persetujuan::PERAN[$aturanAcc['akhir']] : 'Disetujui PU dan PP' }}</div></div>
                 @if ($acc)<span class="chip {{ \App\Models\PermohonanAcc::STATUS[$acc->status][1] }}">{{ \App\Models\PermohonanAcc::STATUS[$acc->status][0] }}</span>@endif
             </div>
             @if ($acc)
                 <x-acc-status :p="$acc" />
                 <div class="flex flex-wrap gap-2 mt-3">
                     @if ($acc->berkas)<a href="{{ route('berkas.show', $acc->berkas) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />Naskah</a>@endif
-                    @if ($acc->status === 'disetujui')<a href="{{ route('acc.pdf', $acc) }}" target="_blank" class="btn btn-gold btn-sm ml-auto"><x-ikon n="download" size="14" />Lembar ACC ber-QR</a>@endif
+                    @if ($acc->status === 'disetujui')<a href="{{ route('acc.pdf', $acc) }}" target="_blank" class="btn btn-gold btn-sm ml-auto"><x-ikon n="download" size="14" />Lembar ber-QR</a>@endif
                 </div>
             @endif
 
@@ -114,15 +114,15 @@
                     <form wire:submit="ajukanAcc" class="mt-3 pt-3 border-t border-slate-100 animate-muncul">
                         <label class="flex items-center gap-3 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 cursor-pointer hover:border-navy-300">
                             <span class="w-8 h-8 rounded-lg bg-white ring-1 ring-slate-200 text-navy-300 flex items-center justify-center"><x-ikon n="upload" size="16" /></span>
-                            <span class="min-w-0"><span class="block text-[13px] font-semibold text-navy truncate">{{ $naskah ? $naskah->getClientOriginalName() : 'Naskah proposal final (PDF)' }}</span><span class="block text-[11.5px] text-slate-400">maks {{ $maksMb }} MB</span></span>
+                            <span class="min-w-0"><span class="block text-[13px] font-semibold text-navy truncate">{{ $naskah ? $naskah->getClientOriginalName() : $aturanAcc['naskah'].' (PDF)' }}</span><span class="block text-[11.5px] text-slate-400">maks {{ $maksMb }} MB</span></span>
                             <input type="file" wire:model="naskah" accept="application/pdf" class="sr-only">
                         </label>@error('naskah')<p class="err">{{ $message }}</p>@enderror
                         <input wire:model="catatanAcc" class="field mt-2" placeholder="Catatan untuk pembimbing (opsional)">
                         @error('acc')<p class="err">{{ $message }}</p>@enderror
-                        <div class="flex gap-2 mt-2"><button class="btn btn-sm" wire:loading.attr="disabled" wire:target="naskah,ajukanAcc"><x-ikon n="send" size="14" />Minta ACC</button><button type="button" wire:click="$set('formAcc', false)" class="btn btn-ghost btn-sm">Batal</button></div>
+                        <div class="flex gap-2 mt-2"><button class="btn btn-sm" wire:loading.attr="disabled" wire:target="naskah,ajukanAcc"><x-ikon n="send" size="14" />Kirim permohonan</button><button type="button" wire:click="$set('formAcc', false)" class="btn btn-ghost btn-sm">Batal</button></div>
                     </form>
                 @else
-                    <button wire:click="$set('formAcc', true)" class="btn btn-gold w-full mt-3"><x-ikon n="send" size="15" />{{ $acc?->status === 'ditolak' ? 'Ajukan ulang ACC' : 'Minta ACC proposal' }}</button>
+                    <button wire:click="$set('formAcc', true)" class="btn btn-gold w-full mt-3"><x-ikon n="send" size="15" />{{ $acc?->status === 'ditolak' ? 'Ajukan ulang' : 'Minta '.lcfirst($aturanAcc['judul']) }}</button>
                 @endif
             @elseif (! $acc || $acc->status === 'ditolak')
                 <ul class="mt-3 pt-3 border-t border-slate-100 space-y-1">

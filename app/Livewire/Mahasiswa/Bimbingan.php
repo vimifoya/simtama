@@ -4,6 +4,7 @@ namespace App\Livewire\Mahasiswa;
 
 use App\Enums\FaseBimbingan;
 use App\Models\Dosen;
+use App\Models\PermohonanAcc;
 use App\Models\Skripsi;
 use App\Services\LayananBimbingan;
 use App\Services\PenyimpananBerkas;
@@ -91,11 +92,11 @@ class Bimbingan extends Component
     {
         $s = $this->skripsi();
         $maks = (int) pengaturan('penyimpanan.maks_mb', 20) * 1024;
-        $this->validate(['naskah' => ['required', 'file', 'mimes:pdf', 'max:'.$maks], 'catatanAcc' => ['nullable', 'string', 'max:500']], [], ['naskah' => 'naskah proposal']);
+        $this->validate(['naskah' => ['required', 'file', 'mimes:pdf', 'max:'.$maks], 'catatanAcc' => ['nullable', 'string', 'max:500']], [], ['naskah' => 'naskah']);
         $berkas = $penyimpanan->simpan($this->naskah, 'acc/'.$s->mahasiswa->nim, $s);
-        $layanan->ajukanAcc($s, $berkas->id, $this->catatanAcc);
+        $p = $layanan->ajukanAcc($s, $berkas->id, $this->catatanAcc);
         $this->reset('formAcc', 'naskah', 'catatanAcc');
-        session()->flash('status', 'Permohonan ACC proposal terkirim ke PU dan PP.');
+        session()->flash('status', 'Permohonan '.lcfirst($p->aturan()['judul']).' terkirim ke PU dan PP.');
     }
 
     public function render(LayananBimbingan $layanan)
@@ -105,7 +106,9 @@ class Bimbingan extends Component
         $fase = FaseBimbingan::tryFrom($this->fase) ?? $faseAktif;
 
         $logs = $s->log()->with(['dosen', 'berkas'])->where('fase', $fase->value)->orderByDesc('tanggal')->orderByDesc('id')->get();
-        $acc = $s->permohonanAcc()->with(['persetujuan.dosen', 'berkas'])->where('jenis', 'acc_proposal')->latest()->get();
+        // Kartu persetujuan mengikuti tahap; bila tahap ini tidak butuh persetujuan, tampilkan yang terakhir.
+        $jenis = $layanan->jenisAcc($s) ?? $s->permohonanAcc()->latest('id')->value('jenis') ?? 'acc_proposal';
+        $acc = $s->permohonanAcc()->with(['persetujuan.dosen', 'persetujuan.pemutus', 'berkas'])->where('jenis', $jenis)->latest()->get();
 
         return view('livewire.mahasiswa.bimbingan', [
             's' => $s,
@@ -117,7 +120,8 @@ class Bimbingan extends Component
             'min' => $layanan->minLog(),
             'acc' => $acc->first(),
             'riwayatAcc' => $acc->skip(1),
-            'hambatanAcc' => $layanan->hambatanAcc($s),
+            'hambatanAcc' => $layanan->hambatanAcc($s, $jenis),
+            'aturanAcc' => PermohonanAcc::ATURAN[$jenis],
             'maksMb' => (int) pengaturan('penyimpanan.maks_mb', 20),
         ]);
     }
