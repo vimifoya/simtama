@@ -8,7 +8,34 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PermohonanAcc extends Model
 {
-    public const JENIS = ['acc_proposal' => 'ACC proposal & rekomendasi Seminar Proposal'];
+    /** Label lengkap (dokumen & halaman verifikasi). */
+    public const JENIS = [
+        'acc_proposal' => 'ACC proposal & rekomendasi Seminar Proposal',
+        'rekomendasi_semhas' => 'Rekomendasi pendaftaran Seminar Hasil',
+        'rekomendasi_sidang' => 'Persetujuan naskah & rekomendasi Sidang Skripsi',
+    ];
+
+    /**
+     * Aturan tiap jenis: judul singkat, fase bimbingan yang dihitung, ujian yang direkomendasikan,
+     * dan peran pemutus akhir setelah PU & PP (null = cukup PU & PP) beserta izinnya.
+     */
+    public const ATURAN = [
+        'acc_proposal' => ['judul' => 'ACC proposal', 'naskah' => 'Naskah proposal final', 'fase' => 'proposal', 'ujian' => 'sempro', 'akhir' => 'koord', 'izin' => 'putuskan-judul', 'rute' => 'koord.acc'],
+        'rekomendasi_semhas' => ['judul' => 'Rekomendasi Seminar Hasil', 'naskah' => 'Naskah hasil penelitian', 'fase' => 'hasil', 'ujian' => 'semhas', 'akhir' => null, 'izin' => null, 'rute' => null],
+        'rekomendasi_sidang' => ['judul' => 'Rekomendasi Sidang', 'naskah' => 'Naskah skripsi lengkap', 'fase' => 'pra_sidang', 'ujian' => 'sidang', 'akhir' => 'kaprodi', 'izin' => 'setujui-sidang', 'rute' => 'kaprodi.sidang'],
+    ];
+
+    /** @return array{judul: string, naskah: string, fase: string, ujian: string, akhir: ?string, izin: ?string, rute: ?string} */
+    public function aturan(): array
+    {
+        return self::ATURAN[$this->jenis];
+    }
+
+    /** Jenis permohonan yang diputuskan akhir oleh peran ini (koord/kaprodi). */
+    public static function jenisUntukAkhir(string $peran): array
+    {
+        return array_keys(array_filter(self::ATURAN, fn ($a) => $a['akhir'] === $peran));
+    }
 
     public const STATUS = ['menunggu' => ['Menunggu persetujuan', 'chip-warn'], 'disetujui' => ['Disetujui', 'chip-ok'], 'ditolak' => ['Dikembalikan', 'chip-bad']];
 

@@ -54,7 +54,8 @@
             @endif
         </section>
 
-        {{-- Audiens --}}
+        {{-- Audiens (Sempro & Semhas; Sidang tanpa syarat audiens) --}}
+        @if ($ujian->jenis !== \App\Enums\JenisUjian::Sidang)
         <section class="card">
             <div class="card-head">
                 <span class="card-ikon"><x-ikon n="users" size="16" /></span>
@@ -86,5 +87,6 @@
                 @endforelse
             </ul>
         </section>
+        @endif
     </div>
 </div>

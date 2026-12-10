@@ -56,5 +56,35 @@ return [
             ['kode' => 'menjawab', 'nama' => 'Kemampuan menjawab pertanyaan', 'bobot' => 15],
             ['kode' => 'etika', 'nama' => 'Sikap dan etika akademik', 'bobot' => 10],
         ],
+        // Lampiran 26 (bobot berjumlah 95; nilai dinormalisasi terhadap jumlah bobot).
+        'semhas' => [
+            ['kode' => 'sistematika', 'nama' => 'Kualitas dan sistematika laporan hasil', 'bobot' => 10],
+            ['kode' => 'metodologi', 'nama' => 'Penguasaan materi dan metodologi', 'bobot' => 20],
+            ['kode' => 'hasil', 'nama' => 'Hasil penelitian dan pembahasan', 'bobot' => 25],
+            ['kode' => 'penyampaian', 'nama' => 'Kejelasan penyampaian hasil', 'bobot' => 15],
+            ['kode' => 'menjawab', 'nama' => 'Kemampuan menjawab dan mempertahankan hasil', 'bobot' => 15],
+            ['kode' => 'etika', 'nama' => 'Sikap dan etika akademik', 'bobot' => 10],
+        ],
+        // Lampiran 27 (bobot berjumlah 95; dinormalisasi).
+        'sidang' => [
+            ['kode' => 'naskah', 'nama' => 'Kualitas naskah skripsi', 'bobot' => 10],
+            ['kode' => 'metodologi', 'nama' => 'Penguasaan materi dan metodologi', 'bobot' => 20],
+            ['kode' => 'implementasi', 'nama' => 'Kualitas coding / implementasi sistem', 'bobot' => 25],
+            ['kode' => 'tanggung_jawab', 'nama' => 'Kemampuan mempertanggungjawabkan hasil', 'bobot' => 15],
+            ['kode' => 'presentasi', 'nama' => 'Presentasi dan kemampuan menjawab', 'bobot' => 15],
+            ['kode' => 'etika', 'nama' => 'Sikap dan etika akademik', 'bobot' => 10],
+        ],
+    ],
+
+    /*
+    | Nilai akhir skripsi (Panduan 2026 §2.7). Komponen = nilai ujian (rata-rata dosen) yang lulus,
+    | durasi = lama dari Seminar Proposal sampai Sidang. Skor durasi: bulan ≤ batas → skor.
+    */
+    'nilai_akhir' => [
+        'bobot' => [
+            'reguler' => ['sempro' => 20, 'semhas' => 20, 'sidang' => 30, 'durasi' => 30],
+            'publikasi' => ['sempro' => 20, 'artikel' => 25, 'sidang' => 25, 'durasi' => 30],
+        ],
+        'durasi' => [[6, 100], [12, 74], [18, 59], [null, 40]],
     ],
 ];

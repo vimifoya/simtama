@@ -26,6 +26,13 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
 - Seminar/sidang: `App\Services\LayananUjian`, tabel generik `ujian` (jenis sempro|semhas|sidang, `percobaan_ke`), `ujian_dosen` (pu, pp, ketua, anggota + kehadiran, skor rubrik, status revisi), `ujian_berkas`, `kehadiran_audiens`, `revisi_ujian`, `dosen_tidak_tersedia`. Status di enum `StatusUjian`, hasil `HasilUjian`.
   Alur: daftar di periode `ujian` (awal bulan) → staf verifikasi per berkas → Koord. Skripsi tetapkan ketua (syarat PU) & anggota (syarat PP) → staf jadwal (bentrok dosen/ruang ditolak, tanggal tidak tersedia = peringatan) → hari-H kuorum ≥3 luring → tiap dosen hadir menilai rubrik (`config('simtama.rubrik')`) → ketua mengunci Minor/Major/Ulang → revisi disetujui keempat dosen → tahap berikutnya. Batal kuorum: daftar ulang memakai berkas valid & penguji lama. Belum valid saat periode tutup → gugur (scheduler harian).
   Syarat berkas = tabel `persyaratan` (diatur di Pengaturan → Syarat, izin `kelola-ujian`), default dari `PersyaratanAwalSeeder`.
+- Fase 4 (jalur reguler): persetujuan berjenjang umum di `PermohonanAcc::ATURAN` (acc_proposal → Koord. Skripsi; rekomendasi_semhas cukup PU+PP;
+  rekomendasi_sidang → Koordinator Prodi, izin `setujui-sidang`, halaman `KoordinatorProdi\RekomendasiSidang`). Jenis dipilih dari tahap (`LayananBimbingan::jenisAcc`).
+  `LayananUjian::hambatan/cek(m, jenis)` untuk Sempro/Semhas/Sidang; `jenisUntuk(skripsi)` menentukan ujian di halaman mahasiswa; batas waktu antar-tahap
+  (`batasWaktu`) membuat syarat `persyaratan.kondisi = lewat_batas` wajib. Sidang menyimpan `skor_toefl`/`persen_turnitin`. Rubrik dinormalisasi terhadap jumlah bobot.
+  Tahap: Sempro ok → Penelitian → (daftar) Semhas → ok → Sidang → ok → RevisiAkhir (administrasi akhir) → Lulus.
+- Kelulusan: `App\Services\LayananKelulusan` (berkas syarat `untuk = akhir` di tabel `berkas_akhir`, staf periksa, sahkan → nilai akhir dari `config('simtama.nilai_akhir')`
+  + huruf `SkalaNilai`, `skripsi.kode_lulus` untuk QR lembar nilai, mahasiswa.status = lulus). Halaman staf `/kelola/kelulusan` (izin `kelola-kelulusan`).
 - Akses unduh berkas privat: `Berkas::bolehDilihat()` menurut pemiliknya (Ujian, Skripsi, Mahasiswa, Persyaratan).
 - PDF: barryvdh/laravel-dompdf (view di `resources/views/pdf`), QR lewat `App\Support\KodeQr::dataUri()` (chillerlan/php-qrcode, perlu ekstensi GD). Verifikasi publik `/verifikasi/{kode}` (ACC proposal atau berita acara ujian).
 - Notifikasi: `App\Notifications\Pemberitahuan` (database langsung + email lewat antrean bila ada email). Lonceng di layout, halaman `/notifikasi`.

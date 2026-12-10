@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\Izin;
 use App\Models\PermohonanAcc;
+use App\Models\Skripsi;
 use App\Models\Ujian;
 use App\Support\KodeQr;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -22,6 +23,7 @@ class AccController extends Controller
         $boleh = $s->mahasiswa->user_id === $user->id
             || $s->peranDosen($user->dosen)
             || $user->can(Izin::PutuskanJudul->value)
+            || $user->can(Izin::SetujuiSidang->value)
             || $user->can(Izin::LihatMaster->value);
         abort_unless($boleh, 403);
 
@@ -33,13 +35,16 @@ class AccController extends Controller
             's' => $permohonan->skripsi,
             'url' => $url,
             'qr' => KodeQr::dataUri($url),
-        ])->setPaper('a4')->stream('ACC-proposal-'.$s->mahasiswa->nim.'.pdf');
+        ])->setPaper('a4')->stream(str_replace('_', '-', $permohonan->jenis).'-'.$s->mahasiswa->nim.'.pdf');
     }
 
     /** Halaman publik untuk memeriksa keaslian dokumen dari QR. */
     public function verifikasi(string $kode): View
     {
         $permohonan = PermohonanAcc::query()->where('kode', $kode)->first();
+        if (! $permohonan && ($lulus = Skripsi::query()->where('kode_lulus', $kode)->with(['mahasiswa', 'pembimbingAktif.dosen'])->first())) {
+            return view('publik.verifikasi-lulus', ['s' => $lulus]);
+        }
         if (! $permohonan) {
             $ujian = Ujian::query()->where('kode', $kode)->whereNotNull('dikunci_at')->with(['skripsi.mahasiswa', 'dosen.dosen'])->firstOrFail();
 

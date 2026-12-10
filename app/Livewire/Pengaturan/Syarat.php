@@ -36,6 +36,9 @@ class Syarat extends Component
 
     public bool $ttdBasah = false;
 
+    /** Hanya wajib bila lewat batas waktu antar-tahap. */
+    public bool $lewatBatas = false;
+
     public string $tipe = 'pdf';
 
     public $maksMb = '';
@@ -53,6 +56,18 @@ class Syarat extends Component
 
     public int $naskahHari = 3;
 
+    public int $sksSemhas = 138;
+
+    public int $sksSidang = 138;
+
+    public int $maksSemhas = 12;
+
+    public int $maksSidang = 3;
+
+    public int $toefl = 430;
+
+    public $turnitin = 20;
+
     public function mount(Pengaturan $p): void
     {
         $this->ruang = implode("\n", (array) $p->get('ujian.ruang'));
@@ -60,11 +75,23 @@ class Syarat extends Component
         $this->minAudiens = (int) $p->get('ujian.min_audiens');
         $this->sksSempro = (int) $p->get('sempro.sks_min');
         $this->naskahHari = (int) $p->get('ujian.naskah_hari');
+        $this->sksSemhas = (int) $p->get('semhas.sks_min');
+        $this->sksSidang = (int) $p->get('sidang.sks_min');
+        $this->maksSemhas = (int) $p->get('semhas.maks_bulan');
+        $this->maksSidang = (int) $p->get('sidang.maks_bulan');
+        $this->toefl = (int) $p->get('sidang.toefl_min');
+        $this->turnitin = (float) $p->get('sidang.turnitin_maks');
+    }
+
+    /** Tab: jenis ujian + administrasi akhir. @return array<string, string> */
+    public static function jenisList(): array
+    {
+        return collect(JenisUjian::cases())->mapWithKeys(fn ($j) => [$j->value => $j->label()])->all() + ['akhir' => 'Administrasi akhir'];
     }
 
     public function baru(): void
     {
-        $this->reset('editId', 'nama', 'keterangan', 'jalur', 'ttdBasah', 'maksMb', 'template');
+        $this->reset('editId', 'nama', 'keterangan', 'jalur', 'ttdBasah', 'lewatBatas', 'maksMb', 'template');
         $this->wajib = true;
         $this->tipe = 'pdf';
         $this->resetValidation();
@@ -81,6 +108,7 @@ class Syarat extends Component
         $this->jalur = (string) $p->jalur;
         $this->wajib = $p->wajib;
         $this->ttdBasah = $p->ttd_basah;
+        $this->lewatBatas = $p->kondisi === 'lewat_batas';
         $this->tipe = $p->tipe;
         $this->maksMb = $p->maks_mb ?? '';
         $this->template = null;
@@ -89,6 +117,7 @@ class Syarat extends Component
 
     public function simpan(PenyimpananBerkas $penyimpanan): void
     {
+        abort_unless(array_key_exists($this->jenis, self::jenisList()), 422);
         $d = $this->validate([
             'nama' => ['required', 'string', 'max:255'],
             'keterangan' => ['nullable', 'string', 'max:500'],
@@ -100,7 +129,8 @@ class Syarat extends Component
 
         $data = [
             'untuk' => $this->jenis, 'nama' => $d['nama'], 'keterangan' => $d['keterangan'] ?: null, 'jalur' => $d['jalur'] ?: null,
-            'wajib' => $this->wajib, 'ttd_basah' => $this->ttdBasah, 'tipe' => strtolower(preg_replace('/\s+/', '', $d['tipe'])),
+            'wajib' => $this->wajib, 'ttd_basah' => $this->ttdBasah,
+            'kondisi' => $this->lewatBatas && in_array($this->jenis, ['semhas', 'sidang'], true) ? 'lewat_batas' : null, 'tipe' => strtolower(preg_replace('/\s+/', '', $d['tipe'])),
             'maks_mb' => $this->maksMb === '' ? null : (int) $this->maksMb,
         ];
         $p = $this->editId ? Persyaratan::query()->findOrFail($this->editId) : new Persyaratan(['urutan' => (int) Persyaratan::query()->where('untuk', $this->jenis)->max('urutan') + 10]);
@@ -161,13 +191,25 @@ class Syarat extends Component
             'minAudiens' => ['required', 'integer', 'between:0,100'],
             'sksSempro' => ['required', 'integer', 'between:0,200'],
             'naskahHari' => ['required', 'integer', 'between:0,14'],
-        ], [], ['minAudiens' => 'minimal audiens', 'sksSempro' => 'SKS minimal', 'naskahHari' => 'batas naskah']);
+            'sksSemhas' => ['required', 'integer', 'between:0,200'],
+            'sksSidang' => ['required', 'integer', 'between:0,200'],
+            'maksSemhas' => ['required', 'integer', 'between:1,60'],
+            'maksSidang' => ['required', 'integer', 'between:1,60'],
+            'toefl' => ['required', 'integer', 'between:0,700'],
+            'turnitin' => ['required', 'numeric', 'between:0,100'],
+        ], [], ['minAudiens' => 'minimal audiens', 'sksSempro' => 'SKS minimal', 'sksSemhas' => 'SKS minimal', 'sksSidang' => 'SKS minimal', 'naskahHari' => 'batas naskah', 'maksSemhas' => 'batas bulan', 'maksSidang' => 'batas bulan']);
         $p->set([
             'ujian.ruang' => collect(preg_split('/\R/', $this->ruang))->map(fn ($r) => trim($r))->filter()->unique()->values()->all(),
             'ujian.durasi_menit' => $this->durasi,
             'ujian.min_audiens' => $this->minAudiens,
             'sempro.sks_min' => $this->sksSempro,
             'ujian.naskah_hari' => $this->naskahHari,
+            'semhas.sks_min' => $this->sksSemhas,
+            'sidang.sks_min' => $this->sksSidang,
+            'semhas.maks_bulan' => $this->maksSemhas,
+            'sidang.maks_bulan' => $this->maksSidang,
+            'sidang.toefl_min' => $this->toefl,
+            'sidang.turnitin_maks' => (float) $this->turnitin,
         ]);
         session()->flash('status', 'Aturan seminar disimpan.');
     }
@@ -176,7 +218,7 @@ class Syarat extends Component
     {
         return view('livewire.pengaturan.syarat', [
             'daftar' => Persyaratan::query()->where('untuk', $this->jenis)->with('template')->orderBy('urutan')->orderBy('id')->get(),
-            'jenisList' => JenisUjian::cases(),
+            'jenisList' => self::jenisList(),
         ]);
     }
 }

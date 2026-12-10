@@ -49,6 +49,12 @@ class Pengaturan
         'ujian.durasi_menit' => 120,
         'ujian.naskah_hari' => 3, // naskah fisik paling lambat H-n (hari kerja dosen)
         'ujian.ruang' => ['Ruang Seminar Informatika', 'Ruang Sidang Fakultas Teknik'],
+        'semhas.sks_min' => 138,
+        'semhas.maks_bulan' => 12, // Semhas ≤ n bulan setelah Sempro, lewat → surat keterangan PU & PP
+        'sidang.sks_min' => 138,
+        'sidang.maks_bulan' => 3, // Sidang reguler ≤ n bulan setelah Semhas
+        'sidang.toefl_min' => 430,
+        'sidang.turnitin_maks' => 20,
 
         // Penyimpanan berkas.
         'penyimpanan.disk_aktif' => null, // null = pakai env BERKAS_DISK

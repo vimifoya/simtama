@@ -19,7 +19,10 @@ class Skripsi extends Model
 
     protected function casts(): array
     {
-        return ['jalur' => Jalur::class, 'tahap' => TahapSkripsi::class, 'aktif' => 'boolean', 'tgl_mulai' => 'date'];
+        return [
+            'jalur' => Jalur::class, 'tahap' => TahapSkripsi::class, 'aktif' => 'boolean', 'tgl_mulai' => 'date',
+            'akhir_diajukan_at' => 'datetime', 'nilai_akhir' => 'float', 'rincian_nilai' => 'array', 'tgl_lulus' => 'date', 'disahkan_at' => 'datetime',
+        ];
     }
 
     public function mahasiswa(): BelongsTo
@@ -50,6 +53,16 @@ class Skripsi extends Model
     public function log(): HasMany
     {
         return $this->hasMany(BimbinganLog::class);
+    }
+
+    public function berkasAkhir(): HasMany
+    {
+        return $this->hasMany(BerkasAkhir::class);
+    }
+
+    public function pengesah(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'disahkan_oleh');
     }
 
     public function ujian(): HasMany

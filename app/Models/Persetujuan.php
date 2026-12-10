@@ -7,7 +7,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Persetujuan extends Model
 {
-    public const PERAN = ['pu' => 'Pembimbing Utama', 'pp' => 'Pembimbing Pendamping', 'koord' => 'Koordinator Skripsi'];
+    public const PERAN = ['pu' => 'Pembimbing Utama', 'pp' => 'Pembimbing Pendamping', 'koord' => 'Koordinator Skripsi', 'kaprodi' => 'Koordinator Program Studi'];
+
+    /** Singkatan untuk lencana. */
+    public const SINGKAT = ['pu' => 'PU', 'pp' => 'PP', 'koord' => 'KS', 'kaprodi' => 'KP'];
 
     protected $table = 'persetujuan';
 

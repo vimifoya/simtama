@@ -11,7 +11,7 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-/** PU/PP: menyetujui log bimbingan dan ACC proposal; riwayat per mahasiswa. */
+/** PU/PP: menyetujui log bimbingan, ACC proposal & rekomendasi Semhas/Sidang; riwayat per mahasiswa. */
 #[Title('Persetujuan bimbingan')]
 class Persetujuan extends Component
 {
@@ -61,7 +61,7 @@ class Persetujuan extends Component
         $ps = PersetujuanModel::query()->with('permohonan.skripsi.mahasiswa')->findOrFail($id);
         $layanan->putuskanAcc($ps, auth()->user(), $setuju, $this->accId === $id ? $this->catatan : null);
         $this->reset('accId', 'catatan');
-        session()->flash('status', $setuju ? 'Proposal di-ACC.' : 'Permohonan ACC dikembalikan.');
+        session()->flash('status', $setuju ? 'Persetujuan tersimpan.' : 'Permohonan dikembalikan ke mahasiswa.');
     }
 
     public function render()

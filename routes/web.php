@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccController;
 use App\Http\Controllers\BerkasController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\KelulusanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Publik\BerandaController;
 use App\Http\Controllers\UjianController;
@@ -75,6 +76,9 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::livewire('/kelola/kompre', Livewire\Staf\Kompre::class)->middleware('permission:kelola-kompre')->name('kelola.kompre');
+    Route::livewire('/koordinator-prodi/rekomendasi-sidang', Livewire\KoordinatorProdi\RekomendasiSidang::class)->middleware('permission:setujui-sidang')->name('kaprodi.sidang');
+    Route::livewire('/kelola/kelulusan', Livewire\Staf\Kelulusan::class)->middleware('permission:kelola-kelulusan|setujui-sidang')->name('kelola.kelulusan');
+    Route::get('/kelulusan/{skripsi}/lembar-nilai', [KelulusanController::class, 'lembarNilai'])->name('kelulusan.pdf');
     Route::middleware('permission:kelola-ujian')->group(function () {
         Route::livewire('/kelola/seminar', Livewire\Staf\Ujian::class)->name('kelola.ujian');
         Route::livewire('/kelola/seminar/{ujian}', Livewire\Staf\HariH::class)->name('kelola.ujian.hari');
