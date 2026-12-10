@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Support\KredensialPenyimpanan;
 use Google\Client as GoogleClient;
 use Google\Service\Drive;
 use Illuminate\Filesystem\FilesystemAdapter;
@@ -16,6 +17,12 @@ use Masbug\Flysystem\GoogleDriveAdapter;
  */
 class PenyimpananServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // Satu instans per request: kredensial dari pengaturan diterapkan sekali saat berkas pertama diakses.
+        $this->app->scoped(KredensialPenyimpanan::class);
+    }
+
     public function boot(): void
     {
         Storage::extend('google', function ($app, array $config) {
