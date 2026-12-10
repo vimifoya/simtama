@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\JenisUjian;
 use App\Enums\Peran;
 use App\Enums\StatusJudul;
 use App\Enums\StatusKompre;
@@ -13,10 +14,13 @@ use App\Models\PengajuanJudul;
 use App\Models\Pengumuman;
 use App\Models\Periode;
 use App\Models\Skripsi;
+use App\Models\Ujian;
 use App\Models\User;
 use App\Services\LayananBimbingan;
 use App\Services\LayananJudul;
+use App\Services\LayananUjian;
 use Illuminate\Database\Seeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 
 /** Data contoh untuk pengembangan lokal. Semua kata sandi: "password". */
@@ -77,6 +81,7 @@ class DemoSeeder extends Seeder
 
         $this->contohTugasAkhir($dosen, $koord);
         $this->contohBimbingan($koord);
+        $this->contohSempro();
 
         Pengumuman::query()->firstOrCreate(['slug' => 'selamat-datang-di-simtama'], [
             'judul' => 'Selamat datang di SIMTAMA',
@@ -175,6 +180,25 @@ class DemoSeeder extends Seeder
                     $layanan->putuskanAcc($p->persetujuan()->where('peran', 'koord')->first(), $koord, true, null);
                 }
             }
+        }
+    }
+
+    /** Mahasiswa yang ACC-nya lengkap mendaftar Sempro periode bulan ini, menunggu verifikasi staf. */
+    protected function contohSempro(): void
+    {
+        if (Ujian::query()->exists()) {
+            return;
+        }
+        $layanan = app(LayananUjian::class);
+        $periode = Periode::untuk('ujian', today()->year, today()->month) ?? Periode::ujianBerikutnya();
+        foreach (Skripsi::query()->with('mahasiswa')->orderBy('id')->get() as $s) {
+            if (! $layanan->accProposal($s) || ! $s->mahasiswa->lulusKompre()) {
+                continue;
+            }
+            $s->mahasiswa->update(['sks_lulus' => max(136, (int) $s->mahasiswa->sks_lulus)]);
+            $berkas = $layanan->syarat(JenisUjian::Sempro, $s->jalur)
+                ->mapWithKeys(fn ($p) => [$p->id => UploadedFile::fake()->create(Str::slug($p->nama).'.'.$p->ekstensi()[0], 40)])->all();
+            $layanan->daftar($s->fresh(), JenisUjian::Sempro, $periode, $berkas);
         }
     }
 }

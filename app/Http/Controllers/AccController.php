@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\Izin;
 use App\Models\PermohonanAcc;
+use App\Models\Ujian;
 use App\Support\KodeQr;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -36,8 +37,14 @@ class AccController extends Controller
     }
 
     /** Halaman publik untuk memeriksa keaslian dokumen dari QR. */
-    public function verifikasi(PermohonanAcc $permohonan): View
+    public function verifikasi(string $kode): View
     {
+        $permohonan = PermohonanAcc::query()->where('kode', $kode)->first();
+        if (! $permohonan) {
+            $ujian = Ujian::query()->where('kode', $kode)->whereNotNull('dikunci_at')->with(['skripsi.mahasiswa', 'dosen.dosen'])->firstOrFail();
+
+            return view('publik.verifikasi-ujian', ['u' => $ujian]);
+        }
         $permohonan->load(['persetujuan.dosen', 'persetujuan.pemutus', 'skripsi.mahasiswa']);
 
         return view('publik.verifikasi', ['p' => $permohonan]);

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Izin;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -43,6 +44,31 @@ class Berkas extends Model
     public function storage(): Filesystem
     {
         return Storage::disk($this->disk);
+    }
+
+    /** Siapa boleh mengunduh berkas privat ini (pengunggah, pengelola, dan pihak terkait pemiliknya). */
+    public function bolehDilihat(User $user): bool
+    {
+        if ($this->diunggah_oleh === $user->id || $user->can(Izin::KelolaPengumuman->value) || $user->can(Izin::KelolaMaster->value)) {
+            return true;
+        }
+        $p = $this->pemilik;
+        $dosen = $user->dosen;
+
+        return match (true) {
+            $p instanceof Persyaratan => true, // template syarat
+            $p instanceof Ujian => $p->skripsi->mahasiswa->user_id === $user->id
+                || ($dosen && $p->dosen()->where('dosen_id', $dosen->id)->exists())
+                || $user->can(Izin::KelolaUjian->value) || $user->can(Izin::PutuskanJudul->value),
+            $p instanceof Skripsi => $p->mahasiswa->user_id === $user->id
+                || ($dosen && $p->peranDosen($dosen) !== null)
+                || $user->can(Izin::PutuskanJudul->value),
+            $p instanceof Mahasiswa => $p->user_id === $user->id
+                || ($dosen && $p->dosen_pa_id === $dosen->id)
+                || ($dosen && $p->skripsiAktif?->peranDosen($dosen) !== null)
+                || $user->can(Izin::PutuskanJudul->value) || $user->can(Izin::KelolaKompre->value),
+            default => false,
+        };
     }
 
     public function ukuranTerbaca(): string

@@ -61,6 +61,7 @@
     .field-cari > .field { @apply pl-8; }
     .label { @apply block text-[12px] font-semibold text-slate-600 mb-1; }
     .err { @apply text-[12px] text-rose-600 mt-1; }
+    .link { @apply text-navy-600 font-semibold underline decoration-navy-100 underline-offset-2 hover:decoration-navy-600; }
     .cek { @apply rounded border-slate-300 text-navy focus:ring-navy-600 focus:ring-offset-0; }
     .pilihan { @apply inline-flex items-center gap-1.5 min-h-8 py-1 px-2.5 rounded-lg text-[13px] ring-1 ring-inset ring-slate-200 bg-white cursor-pointer hover:ring-navy-100 has-[:checked]:bg-navy-50 has-[:checked]:ring-navy-600/40 has-[:checked]:text-navy has-[:checked]:font-semibold; }
 

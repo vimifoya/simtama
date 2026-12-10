@@ -47,6 +47,33 @@ class Periode extends Model
         ]);
     }
 
+    /** Periode Sempro/Semhas/Sidang (awal bulan) yang sedang dibuka hari ini, atau null. */
+    public static function ujianDibuka(?CarbonInterface $hariIni = null): ?self
+    {
+        $t = CarbonImmutable::parse($hariIni ?? today())->startOfDay();
+        $p = static::untuk('ujian', $t->year, $t->month);
+
+        return $p && $p->dibuka($t) ? $p : null;
+    }
+
+    /** Periode ujian berikutnya (bulan ini bila belum lewat, atau bulan depan). */
+    public static function ujianBerikutnya(?CarbonInterface $hariIni = null): ?self
+    {
+        $t = CarbonImmutable::parse($hariIni ?? today())->startOfDay();
+        $p = static::untuk('ujian', $t->year, $t->month);
+        if ($p && $t->lte($p->tutup)) {
+            return $p;
+        }
+        $d = $t->startOfMonth()->addMonth();
+
+        return static::untuk('ujian', $d->year, $d->month);
+    }
+
+    public function ujian(): HasMany
+    {
+        return $this->hasMany(Ujian::class);
+    }
+
     /** Periode Kompre yang sedang dibuka hari ini, atau null. */
     public static function kompreDibuka(?CarbonInterface $hariIni = null): ?self
     {

@@ -29,10 +29,10 @@ class Pengaturan
         'periode.ujian.hari_awal_bulan' => 5,
         'periode.kompre.hari_akhir_bulan' => 5,
 
-        // Batas revisi hasil seminar/sidang.
+        // Batas revisi hasil seminar/sidang (Panduan 2026, Lamp. 25–27: Minor ≤ 1 bulan, Major ≤ 2 bulan).
         'revisi.satuan' => 'kalender', // kalender | kerja_dosen
-        'revisi.minor_hari' => 14,
-        'revisi.major_hari' => 30,
+        'revisi.minor_hari' => 30,
+        'revisi.major_hari' => 60,
 
         // Syarat Kompre & pengajuan judul (Panduan Skripsi 2026).
         'kompre.sks_min' => 120,
@@ -42,6 +42,13 @@ class Pengaturan
 
         // Bimbingan: jumlah log disetujui minimal per fase (pengganti 10 ttd kartu bimbingan).
         'bimbingan.min_log' => 10,
+
+        // Seminar/sidang.
+        'sempro.sks_min' => 132,
+        'ujian.min_audiens' => 15,
+        'ujian.durasi_menit' => 120,
+        'ujian.naskah_hari' => 3, // naskah fisik paling lambat H-n (hari kerja dosen)
+        'ujian.ruang' => ['Ruang Seminar Informatika', 'Ruang Sidang Fakultas Teknik'],
 
         // Penyimpanan berkas.
         'penyimpanan.disk_aktif' => null, // null = pakai env BERKAS_DISK
