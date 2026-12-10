@@ -6,7 +6,9 @@ use App\Enums\Jalur;
 use App\Enums\StatusJudul;
 use App\Models\Dosen;
 use App\Models\Mahasiswa;
+use App\Models\PermohonanAcc;
 use App\Services\BebanBimbingan;
+use App\Services\LayananBimbingan;
 use App\Services\LayananJudul;
 use App\Services\PenyimpananBerkas;
 use Illuminate\Validation\Rule;
@@ -123,6 +125,9 @@ class Skripsi extends Component
             'bolehRevisi' => $terakhir?->status === StatusJudul::Revisi,
             'pilihanDosen' => $pilihanDosen,
             'kuota' => $beban->kuota(),
+            'logDisetujui' => $skripsi ? app(LayananBimbingan::class)->jumlahDisetujui($skripsi) : 0,
+            'minLog' => app(LayananBimbingan::class)->minLog(),
+            'accStatus' => $skripsi ? (PermohonanAcc::STATUS[$skripsi->permohonanAcc()->latest()->value('status')][0] ?? null) : null,
             'maksMb' => (int) pengaturan('penyimpanan.maks_mb', 20),
         ]);
     }

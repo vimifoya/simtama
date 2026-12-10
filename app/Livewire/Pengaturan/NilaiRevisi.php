@@ -30,6 +30,8 @@ class NilaiRevisi extends Component
 
     public bool $wajibKompre = true;
 
+    public int $minLog = 10;
+
     public function mount(Pengaturan $p): void
     {
         $this->satuan = (string) $p->get('revisi.satuan');
@@ -39,6 +41,7 @@ class NilaiRevisi extends Component
         $this->kompreIpk = (float) $p->get('kompre.ipk_min');
         $this->kompreLulus = (float) $p->get('kompre.nilai_lulus');
         $this->wajibKompre = (bool) $p->get('judul.wajib_lulus_kompre');
+        $this->minLog = (int) $p->get('bimbingan.min_log');
         $this->skala = SkalaNilai::query()->orderByDesc('nilai_min')->get(['huruf', 'nilai_min', 'bobot', 'lulus'])->toArray();
     }
 
@@ -60,10 +63,12 @@ class NilaiRevisi extends Component
             'kompreIpk' => ['required', 'numeric', 'between:0,4'],
             'kompreLulus' => ['required', 'numeric', 'between:0,100'],
             'wajibKompre' => ['boolean'],
-        ], [], ['kompreSks' => 'SKS minimum', 'kompreIpk' => 'IPK minimum', 'kompreLulus' => 'nilai lulus']);
+            'minLog' => ['required', 'integer', 'between:1,50'],
+        ], [], ['minLog' => 'log bimbingan minimal', 'kompreSks' => 'SKS minimum', 'kompreIpk' => 'IPK minimum', 'kompreLulus' => 'nilai lulus']);
         $p->set([
             'kompre.sks_min' => $this->kompreSks, 'kompre.ipk_min' => (float) $this->kompreIpk,
             'kompre.nilai_lulus' => (float) $this->kompreLulus, 'judul.wajib_lulus_kompre' => $this->wajibKompre,
+            'bimbingan.min_log' => $this->minLog,
         ]);
         session()->flash('status', 'Syarat Kompre & judul disimpan.');
     }

@@ -13,6 +13,7 @@ class Menu
     {
         $mhs = fn (User $u) => $u->mahasiswa()->exists();
         $dsn = fn (User $u) => $u->dosen()->exists();
+        $punyaSkripsi = fn (User $u) => $u->mahasiswa?->skripsiAktif()->exists() ?? false;
 
         $grup = [
             ['grup' => 'Utama', 'item' => [
@@ -21,13 +22,16 @@ class Menu
             ['grup' => 'Tugas akhir', 'item' => [
                 ['label' => 'Ujian Kompre', 'ikon' => 'clipboard', 'route' => 'mahasiswa.kompre', 'aktif' => 'mahasiswa.kompre', 'izin' => $mhs],
                 ['label' => 'Skripsi saya', 'ikon' => 'book', 'route' => 'mahasiswa.skripsi', 'aktif' => 'mahasiswa.skripsi', 'izin' => $mhs],
+                ['label' => 'Bimbingan', 'ikon' => 'layers', 'route' => 'mahasiswa.bimbingan', 'aktif' => 'mahasiswa.bimbingan', 'izin' => $punyaSkripsi],
             ]],
             ['grup' => 'Dosen', 'item' => [
                 ['label' => 'Mahasiswa bimbingan', 'ikon' => 'users', 'route' => 'dosen.bimbingan', 'aktif' => 'dosen.bimbingan', 'izin' => $dsn],
+                ['label' => 'Persetujuan', 'ikon' => 'check-circle', 'route' => 'dosen.persetujuan', 'aktif' => 'dosen.persetujuan', 'izin' => $dsn],
                 ['label' => 'Kompre (PA & penguji)', 'ikon' => 'clipboard', 'route' => 'dosen.kompre', 'aktif' => 'dosen.kompre', 'izin' => $dsn],
             ]],
             ['grup' => 'Koordinator Skripsi', 'item' => [
                 ['label' => 'Pengajuan judul', 'ikon' => 'send', 'route' => 'koord.judul', 'aktif' => 'koord.judul', 'izin' => Izin::PutuskanJudul],
+                ['label' => 'ACC proposal', 'ikon' => 'check-circle', 'route' => 'koord.acc', 'aktif' => 'koord.acc', 'izin' => Izin::PutuskanJudul],
                 ['label' => 'Pembimbing & beban', 'ikon' => 'gauge', 'route' => 'koord.pembimbing', 'aktif' => 'koord.pembimbing', 'izin' => Izin::PutuskanJudul],
             ]],
             ['grup' => 'Layanan prodi', 'item' => [

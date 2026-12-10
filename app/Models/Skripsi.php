@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\FaseBimbingan;
 use App\Enums\Jalur;
 use App\Enums\TahapSkripsi;
 use Illuminate\Database\Eloquent\Builder;
@@ -44,6 +45,32 @@ class Skripsi extends Model
     public function pp(): HasOne
     {
         return $this->hasOne(Pembimbing::class)->where('aktif', true)->where('peran', 'pp');
+    }
+
+    public function log(): HasMany
+    {
+        return $this->hasMany(BimbinganLog::class);
+    }
+
+    public function permohonanAcc(): HasMany
+    {
+        return $this->hasMany(PermohonanAcc::class);
+    }
+
+    /** Fase bimbingan yang sedang berjalan menurut tahap dan jalur. */
+    public function faseBimbingan(): FaseBimbingan
+    {
+        return match ($this->tahap) {
+            TahapSkripsi::Proposal, TahapSkripsi::Sempro => FaseBimbingan::Proposal,
+            TahapSkripsi::Penelitian, TahapSkripsi::Semhas, TahapSkripsi::Artikel => $this->jalur === Jalur::Publikasi ? FaseBimbingan::Artikel : FaseBimbingan::Hasil,
+            default => FaseBimbingan::PraSidang,
+        };
+    }
+
+    /** Dosen ini pembimbing aktif skripsi ini? Mengembalikan peran (pu/pp) atau null. */
+    public function peranDosen(?Dosen $dosen): ?string
+    {
+        return $dosen ? $this->pembimbingAktif->firstWhere('dosen_id', $dosen->id)?->peran : null;
     }
 
     public function scopeAktif(Builder $q): void

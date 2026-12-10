@@ -40,6 +40,9 @@ class Pengaturan
         'kompre.nilai_lulus' => 70,
         'judul.wajib_lulus_kompre' => true,
 
+        // Bimbingan: jumlah log disetujui minimal per fase (pengganti 10 ttd kartu bimbingan).
+        'bimbingan.min_log' => 10,
+
         // Penyimpanan berkas.
         'penyimpanan.disk_aktif' => null, // null = pakai env BERKAS_DISK
         'penyimpanan.maks_mb' => 20,

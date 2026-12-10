@@ -5,13 +5,16 @@ namespace Database\Seeders;
 use App\Enums\Peran;
 use App\Enums\StatusJudul;
 use App\Enums\StatusKompre;
+use App\Models\BimbinganLog;
 use App\Models\Dosen;
 use App\Models\KomprePendaftaran;
 use App\Models\Mahasiswa;
 use App\Models\PengajuanJudul;
 use App\Models\Pengumuman;
 use App\Models\Periode;
+use App\Models\Skripsi;
 use App\Models\User;
+use App\Services\LayananBimbingan;
 use App\Services\LayananJudul;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
@@ -73,6 +76,7 @@ class DemoSeeder extends Seeder
         }
 
         $this->contohTugasAkhir($dosen, $koord);
+        $this->contohBimbingan($koord);
 
         Pengumuman::query()->firstOrCreate(['slug' => 'selamat-datang-di-simtama'], [
             'judul' => 'Selamat datang di SIMTAMA',
@@ -135,6 +139,41 @@ class DemoSeeder extends Seeder
                 $pu = $bisaPu[$i % $bisaPu->count()];
                 $pp = $homebase->reject(fn ($d) => $d->id === $pu->id)->values()[($i + 3) % ($homebase->count() - 1)];
                 $layanan->setujui($p, $pu, $pp, $koord);
+            }
+        }
+    }
+
+    /** Log bimbingan & ACC proposal contoh. */
+    protected function contohBimbingan(User $koord): void
+    {
+        if (BimbinganLog::query()->exists()) {
+            return;
+        }
+        $layanan = app(LayananBimbingan::class);
+        $topik = ['Diskusi topik & rumusan masalah', 'Bab 1 latar belakang', 'Revisi rumusan masalah', 'Bab 2 tinjauan pustaka', 'Penelitian terkait',
+            'Bab 3 metodologi', 'Rancangan eksperimen', 'Dataset & praproses', 'Revisi Bab 3', 'Finalisasi proposal', 'Persiapan slide Sempro'];
+
+        foreach (Skripsi::query()->with(['pembimbingAktif.dosen.user', 'mahasiswa'])->orderBy('id')->get() as $i => $s) {
+            $jumlah = [11, 10, 10, 8, 5, 3, 1, 0][$i] ?? 0;
+            for ($k = 0; $k < $jumlah; $k++) {
+                $pb = $s->pembimbingAktif[$k % 2];
+                $s->log()->create([
+                    'fase' => 'proposal', 'dosen_id' => $pb->dosen_id, 'tanggal' => today()->subDays(($jumlah - $k) * 6),
+                    'topik' => $topik[$k], 'uraian' => 'Catatan bimbingan contoh.',
+                    'status' => $k >= $jumlah - ($i === 3 ? 2 : 0) ? 'menunggu' : 'disetujui',
+                    'tanggapan' => $k % 3 === 0 ? 'Lanjutkan, perbaiki sitasi.' : null, 'diputuskan_at' => now(),
+                ]);
+            }
+            if ($i < 3) {
+                $p = $layanan->ajukanAcc($s, null, null);
+                foreach ($p->persetujuan()->where('peran', '!=', 'koord')->get() as $k => $ps) {
+                    if ($i < 2 || $k === 0) {
+                        $layanan->putuskanAcc($ps, $ps->dosen->user, true, null);
+                    }
+                }
+                if ($i === 0) {
+                    $layanan->putuskanAcc($p->persetujuan()->where('peran', 'koord')->first(), $koord, true, null);
+                }
             }
         }
     }

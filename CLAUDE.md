@@ -21,6 +21,9 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
 - Periode bulanan disimpan di tabel `periode` saat pertama dibutuhkan (`Periode::untuk()`), dihitung dari `PeriodePendaftaran`.
 - Kompre: `App\Services\LayananKompre` (daftar → Dosen PA → verifikasi staf → penguji/jadwal → nilai 50/50, lulus ≥ pengaturan). Status di enum `StatusKompre`.
 - Judul & pembimbing: `App\Services\LayananJudul` (ajukan/revisi/tolak/setujui + tetapkan PU/PP, ganti pembimbing). Tabel `pengajuan_judul`, `skripsi` (enum `TahapSkripsi`), `pembimbing` (riwayat, `aktif`).
+- Bimbingan & ACC: `App\Services\LayananBimbingan`. Log per fase (enum `FaseBimbingan`, `Skripsi::faseBimbingan()`), disetujui dosen yang dicatat; ACC butuh log disetujui ≥ `bimbingan.min_log` (gabungan PU+PP).
+  ACC berjenjang di `permohonan_acc` + `persetujuan` (peran pu, pp, koord): PU & PP dulu, lalu Koordinator Skripsi. Tolak wajib catatan.
+- PDF: barryvdh/laravel-dompdf (view di `resources/views/pdf`), QR lewat `App\Support\KodeQr::dataUri()` (chillerlan/php-qrcode, perlu ekstensi GD). Verifikasi publik `/verifikasi/{kode}`.
 - Notifikasi: `App\Notifications\Pemberitahuan` (database langsung + email lewat antrean bila ada email). Lonceng di layout, halaman `/notifikasi`.
 - Halaman mahasiswa/dosen tidak memakai role middleware: komponen mengecek `user->mahasiswa`/`user->dosen` (403 bila tidak ada).
 
