@@ -165,6 +165,7 @@ class Ujian extends Component
         $tahapAkhir = $s && in_array($s->tahap, [TahapSkripsi::RevisiAkhir, TahapSkripsi::Lulus], true);
         $bisaPerbaiki = $kini?->status === StatusUjian::Perbaikan && $dibuka && $kini->periode_id === $dibuka->id;
         $sedangDaftar = $kini && in_array($kini->status, [StatusUjian::Diajukan, StatusUjian::Perbaikan], true);
+        $syarat = $s ? $layanan->syarat($jenis, $s->jalur, $s) : collect();
 
         return view('livewire.mahasiswa.ujian', [
             'm' => $m,
@@ -176,7 +177,8 @@ class Ujian extends Component
             'bisaDaftar' => ! $hambatan && (! $sedangDaftar || $bisaPerbaiki),
             'bisaPerbaiki' => $bisaPerbaiki,
             'jenis' => $jenis,
-            'syarat' => $s ? $layanan->syarat($jenis, $s->jalur, $s) : collect(),
+            'syarat' => $syarat,
+            'tersimpan' => $this->form ? $layanan->berkasTersimpan($m, $syarat, $kini) : collect(),
             'cek' => $layanan->cek($m, $jenis),
             'batasWaktu' => $s && ! $layanan->lulus($s, $jenis) ? $layanan->batasWaktu($s, $jenis) : null,
             'batasNaskah' => $kini?->jadwal_mulai ? $layanan->batasNaskah($kini) : null,

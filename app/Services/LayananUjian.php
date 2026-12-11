@@ -232,6 +232,8 @@ class LayananUjian
             $ada = $u->berkas()->get()->keyBy('persyaratan_id');
             // Daftar ulang setelah batal kuorum: berkas yang sudah valid tidak perlu diperiksa ulang.
             $lama = $baru && $sebelum ? $sebelum->berkas->where('status', 'valid')->keyBy('persyaratan_id') : collect();
+            // Berkas yang sama (mis. laporan PPL/KP) cukup diunggah sekali: dipakai dari tahap sebelumnya.
+            $tersimpan = $this->berkasTersimpan($m, $syarat, $u);
 
             $kurang = [];
             foreach ($syarat as $p) {
@@ -244,6 +246,8 @@ class LayananUjian
                     ]);
                 } elseif (! $row && ($l = $lama[$p->id] ?? null)) {
                     $u->berkas()->create($l->only(['persyaratan_id', 'berkas_id', 'status', 'diperiksa_oleh', 'diperiksa_at']));
+                } elseif (! $row && ($l = $tersimpan[$p->id] ?? null)) {
+                    $u->berkas()->create(['persyaratan_id' => $p->id] + $l->only(['berkas_id', 'status', 'diperiksa_oleh', 'diperiksa_at']));
                 } elseif ($p->wajib && (! $row || ! $row->berkas_id || $row->status === 'ditolak')) {
                     $kurang[$p->id] = $row?->status === 'ditolak' ? 'Unggah perbaikan berkas ini.' : 'Berkas wajib diunggah.';
                 }
@@ -280,6 +284,32 @@ class LayananUjian
 
             return $u->fresh();
         });
+    }
+
+    /**
+     * Berkas valid dari pendaftaran lain milik mahasiswa yang sama untuk syarat berkunci sama
+     * (persyaratan.kunci), sehingga tidak perlu diunggah ulang. Hanya untuk syarat yang belum terisi di ujian ini.
+     *
+     * @param  Collection<int, Persyaratan>  $syarat
+     * @return Collection<int, UjianBerkas> persyaratan_id => sumber
+     */
+    public function berkasTersimpan(Mahasiswa $m, Collection $syarat, ?Ujian $kini = null): Collection
+    {
+        $berkunci = $syarat->filter(fn (Persyaratan $p) => filled($p->kunci));
+        if ($berkunci->isEmpty()) {
+            return collect();
+        }
+        $sumber = UjianBerkas::query()
+            ->with(['persyaratan', 'berkas', 'ujian'])
+            ->where('status', 'valid')->whereNotNull('berkas_id')
+            ->whereHas('persyaratan', fn ($q) => $q->whereIn('kunci', $berkunci->pluck('kunci')))
+            ->whereHas('ujian.skripsi', fn ($q) => $q->where('mahasiswa_id', $m->id))
+            ->when($kini, fn ($q) => $q->where('ujian_id', '!=', $kini->id))
+            ->latest('id')->get()
+            ->unique(fn (UjianBerkas $b) => $b->persyaratan->kunci)
+            ->keyBy(fn (UjianBerkas $b) => $b->persyaratan->kunci);
+
+        return $berkunci->mapWithKeys(fn (Persyaratan $p) => [$p->id => $sumber[$p->kunci] ?? null])->filter();
     }
 
     /** Ujian terakhir yang sudah dilaksanakan (selain jenis ini) sebagai sumber penguji default Semhas/Sidang. */

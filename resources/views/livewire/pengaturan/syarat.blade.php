@@ -20,6 +20,7 @@
                     <div class="sm:col-span-2 flex flex-wrap gap-2">
                         <label class="pilihan"><input type="checkbox" wire:model="wajib" class="cek">Wajib</label>
                         <label class="pilihan"><input type="checkbox" wire:model="ttdBasah" class="cek">Perlu TTD basah (asli dibawa ke staf)</label>
+                        @if ($jenis !== 'akhir')<label class="pilihan" title="Syarat bernama sama di Sempro, Semhas, dan Sidang memakai berkas yang sudah valid"><input type="checkbox" wire:model="sekali" class="cek">Cukup unggah sekali</label>@endif
                         @if (in_array($jenis, ['semhas', 'sidang'], true))<label class="pilihan"><input type="checkbox" wire:model="lewatBatas" class="cek">Hanya bila lewat batas waktu ({{ $jenis === 'semhas' ? $maksSemhas.' bln setelah Sempro' : $maksSidang.' bln setelah Semhas' }})</label>@endif
                     </div>
                     <div class="sm:col-span-2">
@@ -44,6 +45,7 @@
                                 @unless ($p->wajib)<span class="chip chip-neutral">opsional</span>@endunless
                                 @if ($p->ttd_basah)<span class="chip chip-warn">TTD basah</span>@endif
                                 @if ($p->kondisi === 'lewat_batas')<span class="chip chip-navy">bila lewat batas</span>@endif
+                                @if ($p->kunci)<span class="chip chip-ok">unggah sekali</span>@endif
                                 @unless ($p->aktif)<span class="chip chip-neutral">nonaktif</span>@endunless</div>
                             @if ($p->keterangan)<div class="text-[12px] text-slate-400">{{ $p->keterangan }}</div>@endif
                         </td>

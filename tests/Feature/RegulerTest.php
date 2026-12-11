@@ -7,8 +7,10 @@ use App\Enums\StatusUjian;
 use App\Enums\TahapSkripsi;
 use App\Livewire\KoordinatorProdi\RekomendasiSidang;
 use App\Livewire\Mahasiswa\Ujian as MhsUjian;
+use App\Livewire\Pengaturan\Syarat;
 use App\Livewire\Staf\Kelulusan;
 use App\Models\Mahasiswa;
+use App\Models\Persyaratan;
 use App\Services\BebanBimbingan;
 use App\Services\LayananBimbingan;
 use App\Services\LayananKelulusan;
@@ -155,5 +157,50 @@ class RegulerTest extends TestCase
         $baru = $this->dosen();
         $l->tetapkanPenguji($u, $this->ketua, $baru, $this->koord);
         $this->assertSame($baru->id, $u->fresh('dosen')->dosen->firstWhere('peran', 'anggota')->dosen_id);
+    }
+
+    public function test_laporan_ppl_kp_cukup_diunggah_sekali(): void
+    {
+        $l = app(LayananUjian::class);
+        $sempro = $this->jalani(JenisUjian::Sempro, 0, 80);
+        $this->rekomendasi('hasil');
+        $p = $this->keBulan(5);
+
+        $syarat = $l->syarat(JenisUjian::Semhas, $this->s->jalur, $this->s->fresh());
+        $sekali = $syarat->filter(fn ($x) => filled($x->kunci));
+        $this->assertCount(5, $sekali);
+        $berkas = collect($this->berkas(JenisUjian::Semhas))->except($sekali->pluck('id'))->all();
+
+        $m = $this->s->mahasiswa->fresh();
+        $this->actingAs($m->user);
+        Livewire::test(MhsUjian::class)->call('buka')->assertSee('Dari Sempro');
+
+        $u = $l->daftar($this->s->fresh(), JenisUjian::Semhas, $p, $berkas);
+        $lama = $sempro->berkas()->with('persyaratan')->get()->keyBy(fn ($b) => $b->persyaratan->kunci);
+        foreach ($sekali as $x) {
+            $row = $u->berkas()->where('persyaratan_id', $x->id)->first();
+            $this->assertSame('valid', $row->status);
+            $this->assertSame($lama[$x->kunci]->berkas_id, $row->berkas_id);
+        }
+        $this->assertSame(StatusUjian::Diajukan, $u->fresh()->status);
+
+        // Penguji Semhas yang bukan penguji Sempro tetap bisa membuka berkas yang dipakai ulang.
+        $baru = $this->dosen();
+        $u->dosen()->where('peran', 'anggota')->update(['dosen_id' => $baru->id]);
+        $this->actingAs($baru->user)->get(route('berkas.show', $lama[$sekali->first()->kunci]->berkas))->assertOk();
+    }
+
+    public function test_pengaturan_syarat_cukup_unggah_sekali(): void
+    {
+        $this->actingAs($this->staf);
+        foreach (['sempro', 'semhas'] as $j) {
+            Livewire::test(Syarat::class)->set('jenis', $j)->call('baru')
+                ->set('nama', 'Sertifikat pelatihan')->set('tipe', 'pdf')->set('sekali', true)->call('simpan')->assertHasNoErrors();
+        }
+        $this->assertSame(['sertifikat-pelatihan'], Persyaratan::query()->where('nama', 'Sertifikat pelatihan')->pluck('kunci')->unique()->values()->all());
+
+        $p = Persyaratan::query()->where('nama', 'Sertifikat pelatihan')->where('untuk', 'semhas')->first();
+        Livewire::test(Syarat::class)->set('jenis', 'semhas')->call('ubah', $p->id)->assertSet('sekali', true)->set('sekali', false)->call('simpan');
+        $this->assertNull($p->fresh()->kunci);
     }
 }

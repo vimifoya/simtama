@@ -153,8 +153,17 @@
                                 @if ($b?->status === 'ditolak')<div class="text-[12px] text-rose-700">{{ $b->catatan }}</div>@endif
                                 @error('berkas.'.$p->id)<p class="err">{{ $message }}</p>@enderror
                             </div>
-                            @if ($b?->status === 'valid')
-                                <span class="text-[12px] text-emerald-700 flex items-center gap-1"><x-ikon n="check-circle" size="14" />Sudah valid</span>
+                            @php $t = $b ? null : ($tersimpan[$p->id] ?? null); @endphp
+                            @if ($t)
+                                <span class="flex items-center gap-1.5 shrink-0">
+                                    <a href="{{ route('berkas.show', [$t->berkas, 'lihat' => 1]) }}" class="btn btn-ghost btn-sm"><x-ikon n="eye" size="14" />Lihat</a>
+                                    <span class="btn btn-ghost btn-sm opacity-50 cursor-not-allowed" title="Sudah diunggah saat {{ $t->ujian->jenis->singkat() }}"><x-ikon n="check-circle" size="14" class="text-emerald-600" />Dari {{ $t->ujian->jenis->singkat() }}</span>
+                                </span>
+                            @elseif ($b?->status === 'valid')
+                                <span class="flex items-center gap-1.5 shrink-0">
+                                    @if ($b->berkas)<a href="{{ route('berkas.show', [$b->berkas, 'lihat' => 1]) }}" class="btn btn-ghost btn-sm"><x-ikon n="eye" size="14" />Lihat</a>@endif
+                                    <span class="btn btn-ghost btn-sm opacity-50 cursor-not-allowed"><x-ikon n="check-circle" size="14" class="text-emerald-600" />Sudah valid</span>
+                                </span>
                             @else
                                 <label class="btn btn-ghost btn-sm cursor-pointer max-w-full">
                                     <x-ikon n="upload" size="14" wire:loading.class="animate-pulse" wire:target="berkas.{{ $p->id }}" />

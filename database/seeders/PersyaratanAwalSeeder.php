@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Persyaratan;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 /**
  * Syarat administrasi awal per jenis (Panduan Skripsi 2026 §2.3–2.4).
@@ -16,6 +17,15 @@ use Illuminate\Support\Facades\Schema;
  */
 class PersyaratanAwalSeeder extends Seeder
 {
+    /** Berkas yang sama di Sempro, Semhas, dan Sidang: cukup diunggah sekali (kolom `kunci`). */
+    public const SEKALI = [
+        'Laporan PPL (Capstone Project) — PDF',
+        'Laporan PPL (Capstone Project) — Word',
+        'Laporan KP — PDF',
+        'Laporan KP — Word',
+        'Sistem/aplikasi PPL & KP (ZIP)',
+    ];
+
     public function run(): void
     {
         if (! Schema::hasColumn('persyaratan', 'kondisi')) {
@@ -90,9 +100,10 @@ class PersyaratanAwalSeeder extends Seeder
         if (Persyaratan::query()->where('untuk', $untuk)->exists()) {
             return;
         }
+        $kunci = Schema::hasColumn('persyaratan', 'kunci');
         foreach ($baris as $i => $b) {
             [$nama, $ket, $tipe, $ttd, $maks] = $b;
-            Persyaratan::query()->create([
+            Persyaratan::query()->create(($kunci && $untuk !== 'akhir' && in_array($nama, self::SEKALI, true) ? ['kunci' => Str::slug($nama)] : []) + [
                 'untuk' => $untuk, 'jalur' => $b[5] ?? null, 'kondisi' => $b[6] ?? null, 'nama' => $nama, 'keterangan' => $ket,
                 'tipe' => $tipe, 'ttd_basah' => $ttd, 'maks_mb' => $maks, 'wajib' => $b[7] ?? true, 'urutan' => ($i + 1) * 10,
             ]);

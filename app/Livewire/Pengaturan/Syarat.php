@@ -8,6 +8,7 @@ use App\Models\UjianBerkas;
 use App\Services\PenyimpananBerkas;
 use App\Support\BatasUnggah;
 use App\Support\Pengaturan;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -39,6 +40,9 @@ class Syarat extends Component
 
     /** Hanya wajib bila lewat batas waktu antar-tahap. */
     public bool $lewatBatas = false;
+
+    /** Berkas sama di Sempro/Semhas/Sidang: cukup diunggah sekali (persyaratan.kunci). */
+    public bool $sekali = false;
 
     public string $tipe = 'pdf';
 
@@ -98,7 +102,7 @@ class Syarat extends Component
 
     public function baru(): void
     {
-        $this->reset('editId', 'nama', 'keterangan', 'jalur', 'ttdBasah', 'lewatBatas', 'maksMb', 'template');
+        $this->reset('editId', 'nama', 'keterangan', 'jalur', 'ttdBasah', 'lewatBatas', 'sekali', 'maksMb', 'template');
         $this->wajib = true;
         $this->tipe = 'pdf';
         $this->resetValidation();
@@ -116,6 +120,7 @@ class Syarat extends Component
         $this->wajib = $p->wajib;
         $this->ttdBasah = $p->ttd_basah;
         $this->lewatBatas = $p->kondisi === 'lewat_batas';
+        $this->sekali = filled($p->kunci);
         $this->tipe = $p->tipe;
         $this->maksMb = $p->maks_mb ?? '';
         $this->template = null;
@@ -141,7 +146,10 @@ class Syarat extends Component
             'maks_mb' => $this->maksMb === '' ? null : (int) $this->maksMb,
         ];
         $p = $this->editId ? Persyaratan::query()->findOrFail($this->editId) : new Persyaratan(['urutan' => (int) Persyaratan::query()->where('untuk', $this->jenis)->max('urutan') + 10]);
-        $p->fill($data)->save();
+        $data['kunci'] = $this->sekali && $this->jenis !== 'akhir'
+            ? ($p->kunci ?: Persyaratan::query()->where('nama', $d['nama'])->whereNotNull('kunci')->value('kunci') ?: Str::slug($d['nama']))
+            : null;
+        $p->forceFill($data)->save(); // forceFill: daftar kolom guarded bisa ter-cache sebelum kolom kunci ada (migrasi + seeder satu proses)
         if ($this->template) {
             $lama = $p->template;
             $p->update(['template_id' => $penyimpanan->simpan($this->template, 'templat', $p)->id]);
