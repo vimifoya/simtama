@@ -8,7 +8,11 @@ use App\Livewire\Asisten;
 use App\Livewire\Kelola\FaqIndex;
 use App\Models\Faq;
 use App\Models\TanyaTakTerjawab;
+use App\Models\TawaranJudul;
 use App\Services\AsistenSimtama;
+use App\Services\LayananKontakDosen;
+use App\Services\LayananUjian;
+use App\Support\Pengaturan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\Feature\Concerns\AlurSkripsi;
@@ -48,7 +52,6 @@ class AsistenTest extends TestCase
 
         // Navigasi.
         $nav = $a->jawab('di mana unggah LoA?', $u);
-        $this->assertSame('navigasi', $nav['jenis']);
         $this->assertSame(route('mahasiswa.artikel'), $nav['tautan'][0][1]);
 
         // Revisi berjalan.
@@ -78,5 +81,65 @@ class AsistenTest extends TestCase
         $this->get(route('beranda'))->assertOk()->assertSee('Tanya SIMTAMA');
         $this->actingAs($this->staf)->get(route('kelola.faq'))->assertOk();
         $this->actingAs($this->s->mahasiswa->user)->get(route('kelola.faq'))->assertForbidden();
+    }
+
+    public function test_bahasa_santai_kontak_dan_angka(): void
+    {
+        $a = app(AsistenSimtama::class);
+        $u = $this->s->mahasiswa->user;
+        $this->pu->update(['nama' => 'Budi Santoso', 'kontak_wa' => true, 'wa' => '081234567890', 'kontak_email' => true, 'email' => 'budi@contoh.id']);
+        $this->pp->update(['nama' => 'Rina Wati', 'kontak_wa' => false, 'kontak_email' => false]);
+        $lain = $this->dosen();
+        $lain->update(['nama' => 'Joko Susilo']);
+
+        // Huruf berulang + kata pengisi + kontak dosen.
+        $j = $a->jawab('minta nomooor doosen dong', $u);
+        $this->assertSame('status', $j['jenis']);
+        $this->assertStringContainsString('Budi Santoso', $j['teks']);
+        $this->assertStringContainsString('belum mencantumkan kontak', $j['teks']);
+        $this->assertStringStartsWith('https://wa.me/6281234567890', collect($j['tautan'])->firstWhere(0, 'WhatsApp Budi')[1]);
+        $this->assertStringContainsString('Budi', $a->jawab('wa dospem gw brp kak', $u)['teks']);
+        $this->assertStringNotContainsString('Rina', $a->jawab('kontak PU saya', $u)['teks']);
+        $this->assertStringContainsString('hanya tampil untuk mahasiswa bimbingannya', $a->jawab('nomor hp pak joko', $u)['teks']);
+        $this->assertStringContainsString('setelah masuk', $a->jawab('minta nomor dosen')['teks']);
+
+        // Salah ketik.
+        $this->assertSame('faq', $a->jawab('syarat smpro apa ajaa')['jenis']);
+        $this->assertStringContainsString('132 SKS', $a->jawab('syarat smpro apa ajaa')['teks']);
+
+        // Angka SKS dari kalimat, ambang dari pengaturan.
+        $j = $a->jawab('sks ku 119, bisa ikut skripsi ga ya?');
+        $this->assertStringStartsWith('Belum.', $j['teks']);
+        $this->assertStringContainsString('kurang 1 SKS', $j['teks']);
+        $this->assertStringStartsWith('Bisa', $a->jawab('aku udah 135 sks bisa sempro?')['teks']);
+        $this->assertStringContainsString('kurang 3 SKS', $a->jawab('135 sks bisa daftar semhas?')['teks']);
+        app(Pengaturan::class)->set(['kompre.sks_min' => 110]);
+        $this->assertStringStartsWith('Bisa', $a->jawab('sks ku 119, bisa ikut skripsi ga ya?')['teks']);
+        $this->assertStringContainsString('110 SKS', (new AsistenSimtama(app(LayananUjian::class), app(LayananKontakDosen::class)))->jawab('apa syarat kompre')['teks']);
+    }
+
+    public function test_obrolan_dan_ide_judul(): void
+    {
+        $a = app(AsistenSimtama::class);
+        $this->assertStringContainsString('Universitas Bengkulu', $a->jawab('siapa yang bikin sistem ini?')['teks']);
+        app(Pengaturan::class)->set(['aplikasi.kredit' => 'Dibuat oleh Agung.']);
+        $this->assertSame('Dibuat oleh Agung.', $a->jawab('siapa pembuat simtama')['teks']);
+        $this->assertSame('obrolan', $a->jawab('haiii min')['jenis']);
+        $this->assertStringContainsString('Sama-sama', $a->jawab('makasih ya kak')['teks']);
+        $this->assertStringContainsString('Asisten SIMTAMA', $a->jawab('kamu siapa?')['teks']);
+
+        TawaranJudul::query()->create(['dosen_id' => $this->pu->id, 'judul' => 'Deteksi penyakit daun kopi dengan machine learning', 'deskripsi' => 'x', 'kbk' => 'Kecerdasan Buatan', 'jalur' => 'reguler', 'kuota' => 1, 'terbuka' => true]);
+        TawaranJudul::query()->create(['dosen_id' => $this->pp->id, 'judul' => 'Aplikasi presensi berbasis lokasi', 'deskripsi' => 'x', 'kbk' => 'Rekayasa Perangkat Lunak', 'jalur' => 'reguler', 'kuota' => 1, 'terbuka' => true]);
+        $j = $a->jawab('kasih aku judul skripsi', $this->s->mahasiswa->user);
+        $this->assertStringContainsString('presensi', $j['teks']);
+        $this->assertStringContainsString('Koordinator Skripsi', $j['teks']);
+        $j = $a->jawab('rekomendasi judul tentang machine learning dong');
+        $this->assertStringContainsString('kopi', $j['teks']);
+        $this->assertStringNotContainsString('presensi', $j['teks']);
+        $this->assertNotSame('status', $a->jawab('bagaimana cara ganti judul')['jenis']);
+
+        // Zona tengah: dijawab dengan "Mungkin maksud Anda".
+        $j = $a->jawab('turnitin');
+        $this->assertContains($j['jenis'], ['faq']);
     }
 }

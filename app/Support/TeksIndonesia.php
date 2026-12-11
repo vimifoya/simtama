@@ -43,6 +43,26 @@ class TeksIndonesia
         return self::$buang;
     }
 
+    /** @var array<string, true>|null kamus kata dasar Sastrawi */
+    protected static ?array $kamus = null;
+
+    /** Kata dasar satu kata (huruf kecil). */
+    public static function dasar(string $kata): string
+    {
+        return self::$cache[$kata] ??= self::stemmer()->stem($kata) ?: $kata;
+    }
+
+    /** Kata (atau kata dasarnya) ada di kamus bahasa Indonesia Sastrawi. */
+    public static function diKamus(string $kata): bool
+    {
+        if (self::$kamus === null) {
+            $berkas = dirname((new \ReflectionClass(StemmerFactory::class))->getFileName(), 4).'/data/kata-dasar.txt';
+            self::$kamus = is_file($berkas) ? array_fill_keys(preg_split('/\R/', trim((string) file_get_contents($berkas))) ?: [], true) : [];
+        }
+
+        return isset(self::$kamus[$kata]) || isset(self::$kamus[self::dasar($kata)]);
+    }
+
     /**
      * Kata dasar penting dari sebuah teks (boleh berulang, untuk frekuensi).
      *

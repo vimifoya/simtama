@@ -11,6 +11,7 @@
                 <div class="col-span-2 sm:col-span-1"><label class="label">Universitas</label><input wire:model="prodiUniversitas" class="field"></div>
                 <div class="col-span-2"><label class="label">Email prodi</label><div class="field-cari"><x-ikon n="mail" size="15" /><input wire:model="prodiEmail" class="field"></div>@error('prodiEmail')<p class="err">{{ $message }}</p>@enderror</div>
                 <div class="col-span-2 sm:col-span-1"><label class="label">Telepon / WA</label><div class="field-cari"><x-ikon n="phone" size="15" /><input wire:model="prodiTelepon" class="field"></div></div>
+                <div class="col-span-2 sm:col-span-3"><label class="label">Pengembang sistem (jawaban asisten untuk "siapa yang membuat SIMTAMA?")</label><textarea wire:model="aplikasiKredit" rows="2" class="field" placeholder="SIMTAMA dikembangkan untuk Program Studi Informatika, Universitas Bengkulu."></textarea>@error('aplikasiKredit')<p class="err">{{ $message }}</p>@enderror</div>
             </div>
             <div class="mt-3"><label class="label">Batas email undangan akun per jam</label><div class="flex items-center gap-2"><input wire:model="undanganPerJam" type="number" min="1" max="1000" class="field !w-24"><span class="muted">email/jam · sesuaikan dengan batas kirim email hosting (undangan dikirim bertahap oleh cron)</span></div>@error('undanganPerJam')<p class="err">{{ $message }}</p>@enderror</div>
             <div class="eyebrow mt-4 mb-1.5">Kop & tanda tangan berita acara</div>

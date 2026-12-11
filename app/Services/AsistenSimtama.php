@@ -5,12 +5,16 @@ namespace App\Services;
 use App\Enums\HasilUjian;
 use App\Enums\JenisUjian;
 use App\Enums\StatusUjian;
+use App\Http\Controllers\Publik\ArsipController;
+use App\Models\Dosen;
 use App\Models\Faq;
 use App\Models\Mahasiswa;
 use App\Models\Periode;
 use App\Models\TanyaTakTerjawab;
+use App\Models\TawaranJudul;
 use App\Models\Ujian;
 use App\Models\User;
+use App\Support\RapikanTanya;
 use App\Support\TeksIndonesia;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
@@ -27,7 +31,24 @@ class AsistenSimtama
     /** Skor FAQ minimal (cosine) agar dianggap menjawab. */
     public const COCOK = 0.45;
 
+    /** Di antara ini dan COCOK: dijawab dengan awalan "Mungkin maksud Anda". */
+    public const MUNGKIN_JAWAB = 0.3;
+
     public const MUNGKIN = 0.2;
+
+    /** Kata yang dipakai aturan asisten (ikut jadi kosakata koreksi salah ketik). */
+    public const KOSAKATA = [
+        'saya', 'kurang', 'belum', 'sudah', 'bisa', 'boleh', 'syarat', 'daftar', 'ujian', 'seminar', 'sempro', 'proposal', 'semhas', 'hasil', 'sidang', 'revisi',
+        'batas', 'kapan', 'sampai', 'tahap', 'posisi', 'progres', 'status', 'bimbingan', 'pembimbing', 'jadwal', 'siapa', 'kontak', 'hubungi', 'temu', 'periode',
+        'buka', 'tutup', 'kompre', 'komprehensif', 'nilai', 'lulus', 'nomor', 'dosen', 'telepon', 'email', 'whatsapp', 'skripsi', 'ikut', 'mulai', 'sks', 'ipk',
+        'koordinator', 'kaprodi', 'dimana', 'halaman', 'menu', 'unggah', 'lihat', 'ganti', 'ubah', 'cara', 'transkrip', 'artikel', 'jurnal', 'judul', 'tawaran',
+        'berkas', 'naskah', 'foto', 'sandi', 'password', 'profil', 'notifikasi', 'akademik', 'topik', 'tema', 'rekomendasi', 'saran', 'contoh', 'kasih', 'berikan',
+        'tentang', 'bidang', 'berapa', 'bagaimana', 'apa', 'publikasi', 'reguler', 'jalur', 'penguji', 'audiens', 'toefl', 'turnitin', 'minor', 'major', 'ulang',
+    ];
+
+    /** Kata yang bukan topik saat mencari ide judul. */
+    protected const BUKAN_TOPIK = ['judul', 'skripsi', 'topik', 'tema', 'ide', 'rekomendasi', 'saran', 'contoh', 'kasih', 'beri', 'cari', 'butuh', 'bingung', 'usul',
+        'bagus', 'menarik', 'baru', 'ambil', 'pilih', 'bidang', 'tentang', 'mengenai', 'soal', 'tolong', 'minta', 'apa', 'mau', 'ingin', 'dong', 'bikin', 'buat'];
 
     /** Saran cepat untuk mahasiswa. */
     public const SARAN_MAHASISWA = ['Aku kurang apa untuk daftar ujian?', 'Tahap skripsi saya', 'Jadwal pembimbing saya', 'Kapan periode pendaftaran berikutnya?', 'Batas revisi saya'];
@@ -54,23 +75,42 @@ class AsistenSimtama
     public function jawab(string $tanya, ?User $user = null, bool $catat = true): array
     {
         $tanya = trim(Str::limit($tanya, 300, ''));
-        $kata = preg_split('/[^a-z0-9]+/', Str::lower(Str::ascii($tanya)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $dasar = TeksIndonesia::token($tanya);
-        $semua = array_unique(array_merge($kata, $dasar));
         $mhs = $user?->mahasiswa;
+        if ($j = $this->obrolan($tanya, $user)) {
+            return $j + ['jenis' => 'obrolan', 'tautan' => []];
+        }
+
+        $this->tanyaAsli = $tanya;
+        $rapi = RapikanTanya::rapikan($tanya, $this->kosakata());
+        $kata = preg_split('/\s+/', $rapi, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $dasar = TeksIndonesia::token($rapi);
+        $semua = array_values(array_unique(array_merge($kata, $dasar)));
+
+        foreach (['kelayakan', 'kontak', 'ideJudul'] as $aturan) {
+            if ($j = $this->{$aturan}($rapi, $semua, $user)) {
+                return $j + ['jenis' => 'status', 'saran' => []];
+            }
+        }
 
         if ($mhs && ($j = $this->statusPribadi($mhs, $semua))) {
             return $j + ['jenis' => 'status', 'saran' => []];
         }
 
-        $faq = $this->cariFaq($tanya, $user === null);
-        if ($faq->isNotEmpty() && $faq[0]['skor'] >= self::COCOK) {
+        $faq = $this->cariFaq($rapi, $user === null);
+        if ($faq->isNotEmpty() && $faq[0]['skor'] >= self::MUNGKIN_JAWAB) {
             $f = $faq[0]['faq'];
+            $yakin = $faq[0]['skor'] >= self::COCOK;
             if ($catat) {
                 $f->increment('dipakai');
+                if (! $yakin) {
+                    $this->catat($tanya, $dasar, $user);
+                }
             }
 
-            return ['teks' => $f->jawaban, 'tautan' => array_values(array_filter([$user ? $f->tautan() : null])), 'saran' => [], 'jenis' => 'faq'];
+            return ['teks' => ($yakin ? '' : "Mungkin maksud Anda: \"{$f->pertanyaan}\"\n").$f->jawabanTampil(),
+                'tautan' => array_values(array_filter([$user ? $f->tautan() : null])),
+                'saran' => $yakin ? [] : $faq->slice(1)->filter(fn ($r) => $r['skor'] >= self::MUNGKIN)->take(2)->map(fn ($r) => $r['faq']->pertanyaan)->values()->all(),
+                'jenis' => 'faq'];
         }
 
         if ($user && ($nav = $this->navigasi($kata, $semua, $user))) {
@@ -88,6 +128,274 @@ class AsistenSimtama
                 ?: ($mhs ? array_slice(self::SARAN_MAHASISWA, 0, 3) : array_slice(self::SARAN_UMUM, 0, 3)),
             'jenis' => 'tidak',
         ];
+    }
+
+    /** @var list<string>|null */
+    protected ?array $kosakata = null;
+
+    protected string $tanyaAsli = '';
+
+    /** Kosakata untuk koreksi salah ketik: kata FAQ, kata aturan, nama dosen. @return list<string> */
+    public function kosakata(): array
+    {
+        if ($this->kosakata !== null) {
+            return $this->kosakata;
+        }
+        $teks = Faq::query()->where('aktif', true)->get(['pertanyaan', 'variasi'])->map(fn ($f) => $f->pertanyaan.' '.$f->variasi)->implode(' ');
+        $teks .= ' '.Dosen::query()->aktif()->pluck('nama')->implode(' ');
+        $kata = preg_split('/[^a-z0-9]+/', Str::lower(Str::ascii($teks)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $nav = collect(self::NAVIGASI)->pluck(0)->flatten()->all();
+
+        return $this->kosakata = array_values(array_unique(array_filter(array_merge($kata, self::KOSAKATA, $nav, array_values(RapikanTanya::SINGKATAN)), fn ($k) => strlen($k) >= 2 && ! ctype_digit($k))));
+    }
+
+    /**
+     * Obrolan ringan: salam, terima kasih, siapa asisten, siapa pengembang.
+     *
+     * @return array{teks: string, saran: list<string>}|null
+     */
+    protected function obrolan(string $tanya, ?User $user): ?array
+    {
+        $t = trim(preg_replace('/[^a-z0-9]+/', ' ', Str::lower(Str::ascii($tanya))));
+        $t = preg_replace('/(.)\1{2,}/', '$1', $t);   // haiii → hai
+        $kata = explode(' ', $t);
+        $saran = $this->saranAwal($user);
+
+        if (preg_match('/\b(siapa|sapa|who)\b.*\b(bikin|buat|membuat|pembuat|bangun|membangun|develop|developer|pengembang|mengembangkan|programmer|ciptakan|menciptakan|rancang|merancang|coding|ngoding)\b/', $t)
+            || preg_match('/\b(pembuat|pengembang|developer|programmer|perancang)\b.*\b(simtama|sistem|aplikasi|web|website|ini|nya)\b/', $t)) {
+            return ['teks' => pengaturan('aplikasi.kredit') ?: 'SIMTAMA dikembangkan untuk Program Studi Informatika, Universitas Bengkulu.', 'saran' => []];
+        }
+        if (preg_match('/\b(kamu|anda|lu|lo|kau|km|ente)\b.*\b(siapa|apa|sapa|robot|bot|ai|manusia|orang)\b|\b(siapa|sapa)\b.*\b(kamu|anda|lu|lo|kau)\b|^(bot|robot|ai) ?(apa|siapa)?$/', $t)) {
+            return ['teks' => 'Saya Asisten SIMTAMA, penjawab otomatis untuk pertanyaan seputar skripsi Informatika UNIB: syarat, jadwal, tahap, pembimbing, sampai kelulusan. Bila ada yang belum bisa saya jawab, pertanyaan Anda dicatat untuk Staf Prodi.', 'saran' => $saran];
+        }
+        if (count($kata) <= 6 && preg_match('/\b(terima ?kasih|terimakasih|makasih|makasi|maksih|mksh|thanks|thank|thx|tengkyu|trims|tq|tks|nuhun|suwun)\b/', $t)) {
+            return ['teks' => 'Sama-sama! Semoga skripsinya lancar. Ada lagi yang ingin ditanyakan?', 'saran' => []];
+        }
+        if (count($kata) <= 3 && ! array_diff($kata, ['oke', 'ok', 'okay', 'okey', 'sip', 'siap', 'baik', 'mantap', 'mantab', 'wkwk', 'wk', 'hehe', 'haha', 'hihi', 'iya', 'ya', 'yap', 'noted', 'paham', 'mengerti', 'kak', 'min', 'pak', 'bu', 'deh', 'dong'])) {
+            return ['teks' => 'Siap! Kalau ada pertanyaan lain seputar skripsi, tanyakan saja.', 'saran' => []];
+        }
+        $salam = ['hai', 'hay', 'halo', 'hallo', 'helo', 'hello', 'hi', 'hey', 'pagi', 'siang', 'sore', 'malam', 'selamat', 'met', 'assalamualaikum', 'assalamu', 'alaikum', 'assalamualaikum', 'asw', 'ass', 'wr', 'wb', 'salam',
+            'permisi', 'p', 'min', 'mimin', 'admin', 'kak', 'pak', 'bu', 'bang', 'om', 'ping', 'tes', 'test', 'simtama', 'bot', 'asisten', 'gan', 'sis', 'bro'];
+        if ($t !== '' && ! array_diff($kata, $salam)) {
+            $nama = $user ? Str::of($user->name)->explode(' ')->first() : null;
+            $waktu = match (true) {
+                now()->hour < 11 => 'pagi', now()->hour < 15 => 'siang', now()->hour < 18 => 'sore', default => 'malam'
+            };
+
+            return ['teks' => "Selamat {$waktu}".($nama ? ", {$nama}" : '').'! Saya Asisten SIMTAMA. Silakan tanya seputar skripsi, misalnya:', 'saran' => $saran];
+        }
+
+        return null;
+    }
+
+    /**
+     * Kelayakan dari angka SKS/IPK di kalimat ("sks ku 119 bisa ikut skripsi?") atau data akademik mahasiswa sendiri.
+     *
+     * @param  list<string>  $k
+     * @return array{teks: string, tautan: list<array{0: string, 1: string}>}|null
+     */
+    protected function kelayakan(string $rapi, array $k, ?User $user): ?array
+    {
+        $asli = Str::lower(Str::ascii($this->tanyaAsli));
+        $sks = preg_match('/\bsks\D{0,20}?(\d{1,3})\b(?![.,]\d)/', $asli, $m) || preg_match('/\b(\d{1,3})\s*sks\b/', $asli, $m) ? (int) $m[1] : null;
+        $ipk = preg_match('/\bipk\D{0,20}?(\d(?:[.,]\d{1,2})?)(?!\d)/', $asli, $m2) ? (float) str_replace(',', '.', $m2[1]) : null;
+        $tanyaBisa = $this->ada($k, 'bisa', 'boleh', 'cukup', 'syarat', 'belum', 'sudah', 'kurang', 'tidak', 'ikut', 'mulai', 'memenuhi');
+        $m = $user?->mahasiswa;
+
+        if ($sks === null && $ipk === null) {
+            // "aku bisa ikut skripsi belum?" tanpa angka → data akademik sendiri (belum punya skripsi).
+            if (! $m || $m->skripsiAktif || ! $tanyaBisa || ! $this->ada($k, 'skripsi', 'kompre', 'komprehensif') || $this->ada($k, 'sempro', 'semhas', 'sidang', 'judul', 'proposal')) {
+                return null;
+            }
+            $sks = $m->sks_lulus;
+            $ipk = $m->ipk !== null ? (float) $m->ipk : null;
+            if ($sks === null) {
+                return ['teks' => 'Data SKS Anda belum tercatat. Isi data akademik dan transkrip dulu, lalu disahkan Dosen PA.', 'tautan' => [$this->rute('Data akademik', 'mahasiswa.akademik')]];
+            }
+            $sendiri = true;
+        } elseif (! $tanyaBisa && ! $this->ada($k, 'skripsi', 'kompre', 'sempro', 'semhas', 'sidang', 'daftar')) {
+            return null;
+        }
+
+        [$tujuan, $kunci] = match (true) {
+            $this->ada($k, 'sempro', 'proposal') => ['Sempro', 'sempro.sks_min'],
+            $this->ada($k, 'semhas') || ($this->ada($k, 'hasil') && $this->ada($k, 'seminar')) => ['Semhas', 'semhas.sks_min'],
+            $this->ada($k, 'sidang') => ['Sidang', 'sidang.sks_min'],
+            default => ['mulai skripsi (daftar Kompre)', 'kompre.sks_min'],
+        };
+        $min = (int) pengaturan($kunci);
+        $baris = [];
+        $kurang = false;
+        if ($sks !== null) {
+            $kurang = $sks < $min;
+            $baris[] = $kurang ? "Untuk {$tujuan} minimal {$min} SKS; ".(isset($sendiri) ? 'SKS Anda ' : '')."{$sks} SKS berarti kurang ".($min - $sks).' SKS.'
+                : "Dari sisi SKS sudah cukup ({$sks} ≥ {$min} SKS untuk {$tujuan}).";
+        }
+        if ($ipk !== null && $kunci === 'kompre.sks_min') {
+            $minIpk = (float) pengaturan('kompre.ipk_min');
+            $kurang = $kurang || $ipk < $minIpk;
+            $baris[] = $ipk < $minIpk ? 'IPK minimal '.number_format($minIpk, 2).', IPK '.number_format($ipk, 2).' belum memenuhi.' : 'IPK '.number_format($ipk, 2).' memenuhi (min. '.number_format($minIpk, 2).').';
+        }
+        $lanjut = match ($kunci) {
+            'kompre.sks_min' => 'Syarat lain: tidak ada nilai D/E. Kompre didaftarkan tiap akhir bulan; setelah lulus Kompre Anda bisa mengajukan judul.',
+            'sempro.sks_min' => 'Syarat lain: lulus Kompre, minimal '.pengaturan('bimbingan.min_log').' log bimbingan disetujui, ACC proposal, dan berkas lengkap.',
+            'semhas.sks_min' => 'Syarat lain: revisi Sempro selesai, rekomendasi PU & PP, dan berkas lengkap.',
+            default => 'Syarat lain: TOEFL ≥ '.pengaturan('sidang.toefl_min').', Turnitin ≤ '.pengaturan('sidang.turnitin_maks').'%, rekomendasi pembimbing, dan berkas lengkap.',
+        };
+
+        return ['teks' => ($kurang ? 'Belum. ' : 'Bisa, ').implode(' ', $baris)."\n".$lanjut,
+            'tautan' => $m ? [$kunci === 'kompre.sks_min' ? $this->rute('Kompre', 'mahasiswa.kompre') : $this->rute('Seminar & sidang', 'mahasiswa.ujian')] : []];
+    }
+
+    /**
+     * Kontak dosen ("minta nomor dosen", "wa pembimbing", "email pak budi") sesuai aturan siapa boleh melihat.
+     *
+     * @param  list<string>  $k
+     * @return array{teks: string, tautan: list<array{0: string, 1: string}>}|null
+     */
+    protected function kontak(string $rapi, array $k, ?User $user): ?array
+    {
+        if (! $this->ada($k, 'nomor', 'kontak', 'wa', 'hp', 'telepon', 'email', 'whatsapp', 'hubungi', 'hubung', 'telpon', 'chat')) {
+            return null;
+        }
+        $peranDisebut = array_filter([
+            $this->ada($k, 'pembimbing', 'bimbing') ? ['PU', 'PP'] : null,
+            $this->ada($k, 'pu') ? ['PU'] : null,
+            $this->ada($k, 'pp') ? ['PP'] : null,
+            $this->ada($k, 'pa', 'wali') ? ['PA'] : null,
+            $this->ada($k, 'koordinator', 'kaprodi', 'koord') ? ['KS', 'KP'] : null,
+        ]);
+        $nama = $this->dosenDisebut($k);
+        if (! $peranDisebut && $nama->isEmpty() && ! $this->ada($k, 'dosen')) {
+            return null;
+        }
+        if (! $user) {
+            return ['teks' => 'Kontak dosen hanya bisa dilihat setelah masuk, oleh mahasiswa bimbingannya. Silakan masuk dulu.', 'tautan' => [$this->rute('Masuk', 'login')]];
+        }
+        $m = $user->mahasiswa;
+        if (! $m) {
+            $daftar = $nama->filter(fn (Dosen $d) => $this->kontak->bolehLihat($user, $d));
+            if ($daftar->isEmpty()) {
+                return ['teks' => 'Kontak dosen ada di Direktori dosen.', 'tautan' => [$this->rute('Direktori dosen', 'dosen.direktori')]];
+            }
+
+            return $this->kartuKontak($daftar->map(fn ($d) => ['dosen' => $d, 'peran' => []]), null);
+        }
+
+        $milik = $this->kontak->dosenSaya($m);
+        $daftar = $milik;
+        if ($peranDisebut) {
+            $peran = array_merge(...array_values($peranDisebut));
+            $daftar = $daftar->filter(fn ($r) => array_intersect($r['peran'], $peran));
+        }
+        if ($nama->isNotEmpty()) {
+            $ids = $nama->pluck('id')->all();
+            $daftar = $milik->filter(fn ($r) => in_array($r['dosen']->id, $ids, true));
+            if ($daftar->isEmpty()) {
+                return ['teks' => 'Kontak '.$nama->first()->nama_lengkap.' hanya tampil untuk mahasiswa bimbingannya. Anda bisa melihat kontak pembimbing, Dosen PA, dan koordinator Anda.', 'tautan' => [$this->rute('Dosen & jadwal', 'mahasiswa.dosen')]];
+            }
+        }
+        if ($daftar->isEmpty()) {
+            return ['teks' => $peranDisebut ? 'Anda belum memiliki dosen dengan peran itu.' : 'Anda belum memiliki pembimbing atau Dosen PA yang tercatat.', 'tautan' => [$this->rute('Dosen & jadwal', 'mahasiswa.dosen')]];
+        }
+
+        return $this->kartuKontak($daftar->values(), $m);
+    }
+
+    /** @return array{teks: string, tautan: list<array{0: string, 1: string}>} */
+    protected function kartuKontak(Collection $daftar, ?Mahasiswa $m): array
+    {
+        $tautan = [];
+        $teks = $daftar->take(5)->map(function ($r) use ($m, &$tautan) {
+            $d = $r['dosen'];
+            $t = $this->kontak->tautan($d, $m);
+            $pendek = Str::of($d->nama)->explode(' ')->first();
+            foreach (['wa' => 'WhatsApp', 'email' => 'Email'] as $kanal => $label) {
+                if (isset($t[$kanal])) {
+                    $tautan[] = ["{$label} {$pendek}", $t[$kanal]];
+                }
+            }
+            $cara = array_map(fn ($kanal) => $kanal === 'wa' ? 'WhatsApp' : 'email', array_keys($t));
+
+            return '• '.$d->nama_lengkap.($r['peran'] ? ' ('.implode(', ', $r['peran']).')' : '').': '
+                .($cara ? 'lewat '.implode(' atau ', $cara) : 'belum mencantumkan kontak')
+                .($d->kontak_jam ? ", {$d->kontak_jam}" : '').($d->sedangCuti() ? ' (sedang tidak tersedia)' : '');
+        })->implode("\n");
+        if ($m) {
+            $tautan[] = $this->rute('Jadwal & kontak lengkap', 'mahasiswa.dosen');
+        }
+
+        return ['teks' => $teks, 'tautan' => array_slice($tautan, 0, 7)];
+    }
+
+    /** Dosen aktif yang namanya disebut (kata ≥ 3 huruf yang sama dengan bagian nama). @param list<string> $k */
+    protected function dosenDisebut(array $k): Collection
+    {
+        $kata = array_diff(array_filter($k, fn ($w) => strlen($w) >= 3 && ! ctype_digit($w)), self::KOSAKATA, ['dosen', 'nomor', 'kontak', 'pak', 'ibu']);
+        if (! $kata) {
+            return collect();
+        }
+
+        return Dosen::query()->aktif()->with('user')->get()->filter(function (Dosen $d) use ($kata) {
+            $bagian = preg_split('/[^a-z]+/', Str::lower(Str::ascii(Str::before($d->nama, ','))), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+            return (bool) array_intersect($kata, array_filter($bagian, fn ($b) => strlen($b) >= 3));
+        })->values();
+    }
+
+    /**
+     * Ide judul: tawaran dosen yang masih terbuka + contoh arsip, diurutkan menurut topik bila disebut.
+     *
+     * @param  list<string>  $k
+     * @return array{teks: string, tautan: list<array{0: string, 1: string}>}|null
+     */
+    protected function ideJudul(string $rapi, array $k, ?User $user): ?array
+    {
+        if (! $this->ada($k, 'judul', 'topik', 'tema') || ! $this->ada($k, 'kasih', 'beri', 'berikan', 'kasi', 'rekomendasi', 'rekomendasikan', 'saran', 'sarankan', 'usul', 'usulkan', 'ide', 'contoh', 'cari', 'carikan', 'butuh', 'bingung', 'referensi', 'inspirasi', 'bagus', 'menarik')
+            || $this->ada($k, 'ganti', 'ubah', 'ajukan', 'aju', 'mirip', 'tolak', 'revisi', 'syarat', 'daftar')) {
+            return null;
+        }
+        $topik = array_values(array_diff(TeksIndonesia::token($rapi), array_map(fn ($w) => TeksIndonesia::dasar($w), self::BUKAN_TOPIK), self::BUKAN_TOPIK));
+
+        $tawaran = TawaranJudul::query()->tampil()->with('dosen')->withCount(['minat as terpilih_count' => fn ($q) => $q->where('status', 'dipilih')])->latest('id')->limit(200)->get()
+            ->reject(fn (TawaranJudul $t) => $t->penuh());
+        $arsip = ArsipController::query()->latest('tgl_lulus')->limit(300)->get();
+        $tok = fn ($x) => $x->token !== null ? TeksIndonesia::dariTeks($x->token) : TeksIndonesia::token($x->judul);
+
+        if ($topik) {
+            $idf = TeksIndonesia::idf($tawaran->map($tok)->concat($arsip->map($tok))->push($topik));
+            $q = TeksIndonesia::vektor($topik, $idf);
+            $skor = fn ($x) => TeksIndonesia::cosine($q, TeksIndonesia::vektor($tok($x), $idf));
+            $tawaran = $tawaran->map(fn ($t) => [$t, $skor($t)])->filter(fn ($r) => $r[1] > 0)->sortByDesc(1)->pluck(0);
+            $arsip = $arsip->map(fn ($a) => [$a, $skor($a)])->filter(fn ($r) => $r[1] > 0)->sortByDesc(1)->pluck(0);
+        }
+        $topikTeks = $topik ? ' tentang "'.implode(' ', $topik).'"' : '';
+        $baris = [];
+        if ($tawaran->isNotEmpty()) {
+            $baris[] = "Judul tawaran dosen yang masih terbuka{$topikTeks}:";
+            foreach ($tawaran->take(5) as $t) {
+                $baris[] = '• '.$t->judul.' (dosen: '.$t->dosen?->nama_lengkap.')';
+            }
+        }
+        if ($arsip->isNotEmpty()) {
+            $baris[] = ($baris ? "\n" : '')."Contoh judul dari arsip skripsi{$topikTeks}:";
+            foreach ($arsip->take(3) as $a) {
+                $baris[] = '• '.$a->judul;
+            }
+        }
+        if (! $baris) {
+            $baris[] = $topik ? "Belum ada tawaran dosen atau arsip skripsi{$topikTeks}. Coba kata lain, atau diskusikan dengan calon pembimbing." : 'Belum ada tawaran judul dari dosen saat ini. Lihat arsip skripsi untuk inspirasi, atau diskusikan dengan calon pembimbing.';
+        }
+        $baris[] = "\nJudul tetap diajukan dan disetujui Koordinator Skripsi.";
+        $tautan = [];
+        if ($user?->mahasiswa && Route::has('mahasiswa.tawaran')) {
+            $tautan[] = ['Judul tawaran', route('mahasiswa.tawaran')];
+        }
+        if (Route::has('arsip')) {
+            $tautan[] = ['Arsip skripsi', route('arsip', $topik ? ['q' => implode(' ', $topik)] : [])];
+        }
+
+        return ['teks' => implode("\n", $baris), 'tautan' => $tautan];
     }
 
     /** @return Collection<int, array{faq: Faq, skor: float}> urut menurun */

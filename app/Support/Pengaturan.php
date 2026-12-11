@@ -21,6 +21,7 @@ class Pengaturan
         'prodi.email' => null,
         'prodi.telepon' => null,
         'prodi.kementerian' => 'Kementerian Pendidikan Tinggi, Sains, dan Teknologi',
+        'aplikasi.kredit' => null, // jawaban asisten "siapa pembuat SIMTAMA"; kosong = kalimat bawaan
         'prodi.alamat' => 'Dekanat Teknik Lantai 1 Jl. WR Supratman Kandang Limun Bengkulu',
 
         // Kalender kerja (ISO: 1 = Senin ... 7 = Minggu).

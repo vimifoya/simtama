@@ -26,6 +26,8 @@ class Umum extends Component
 
     public string $prodiAlamat = '';
 
+    public string $aplikasiKredit = '';
+
     public int $undanganPerJam = 40;
 
     public string $templatWa = '';
@@ -57,6 +59,7 @@ class Umum extends Component
         $this->prodiTelepon = (string) $p->get('prodi.telepon');
         $this->prodiKementerian = (string) $p->get('prodi.kementerian');
         $this->prodiAlamat = (string) $p->get('prodi.alamat');
+        $this->aplikasiKredit = (string) $p->get('aplikasi.kredit');
         $this->undanganPerJam = (int) $p->get('email.undangan_per_jam');
         $this->templatWa = (string) $p->get('kontak.templat_wa');
         $this->templatEmail = (string) $p->get('kontak.templat_email');
@@ -76,6 +79,7 @@ class Umum extends Component
             'prodiTelepon' => ['nullable', 'string', 'max:30'],
             'prodiKementerian' => ['nullable', 'string', 'max:150'],
             'prodiAlamat' => ['nullable', 'string', 'max:200'],
+            'aplikasiKredit' => ['nullable', 'string', 'max:500'],
             'undanganPerJam' => ['required', 'integer', 'between:1,1000'],
             'templatWa' => ['required', 'string', 'max:500'],
             'templatEmail' => ['required', 'string', 'max:200'],
@@ -97,6 +101,7 @@ class Umum extends Component
             'prodi.telepon' => $this->prodiTelepon ?: null,
             'prodi.kementerian' => $this->prodiKementerian ?: null,
             'prodi.alamat' => $this->prodiAlamat ?: null,
+            'aplikasi.kredit' => trim($this->aplikasiKredit) ?: null,
             'email.undangan_per_jam' => $this->undanganPerJam,
             'kontak.templat_wa' => $this->templatWa,
             'kontak.templat_email' => $this->templatEmail,

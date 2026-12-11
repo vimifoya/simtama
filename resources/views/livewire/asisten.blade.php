@@ -14,7 +14,7 @@
                         <div class="flex flex-col items-start gap-1.5" wire:key="p{{ $i }}">
                             <div class="max-w-[90%] rounded-2xl rounded-bl-md bg-white ring-1 ring-slate-200 px-3 py-2 text-[13px] leading-relaxed text-slate-700 whitespace-pre-line">{{ $p['teks'] }}</div>
                             @if (! empty($p['tautan']))
-                                <div class="flex flex-wrap gap-1.5">@foreach ($p['tautan'] as [$label, $url])<a href="{{ $url }}" class="btn btn-gold btn-sm !h-7">{{ $label }} <x-ikon n="arrow-right" size="13" /></a>@endforeach</div>
+                                <div class="flex flex-wrap gap-1.5">@foreach ($p['tautan'] as [$label, $url])@php($luar = ! str_starts_with($url, url('/')))<a href="{{ $url }}" @if ($luar) target="_blank" rel="noopener" @endif class="btn btn-gold btn-sm !h-7">{{ $label }} <x-ikon n="{{ str_starts_with($url, 'mailto:') ? 'mail' : ($luar ? 'phone' : 'arrow-right') }}" size="13" /></a>@endforeach</div>
                             @endif
                             @if (! empty($p['saran']) && $loop->last)
                                 <div class="flex flex-wrap gap-1.5">@foreach ($p['saran'] as $s)<button type="button" wire:click="kirim(@js($s))" class="text-left text-[12px] font-semibold text-navy bg-navy-50 hover:bg-navy-100 ring-1 ring-inset ring-navy-100 rounded-full px-2.5 py-1">{{ $s }}</button>@endforeach</div>

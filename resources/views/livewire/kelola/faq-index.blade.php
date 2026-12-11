@@ -12,7 +12,8 @@
             <div class="grid gap-3 sm:grid-cols-2">
                 <div class="sm:col-span-2"><label class="label">Pertanyaan</label><input wire:model="f.pertanyaan" class="field font-semibold" maxlength="300">@error('f.pertanyaan')<p class="err">{{ $message }}</p>@enderror</div>
                 <div><label class="label">Cara lain menanyakannya (satu per baris)</label><textarea wire:model="f.variasi" rows="5" class="field" placeholder="kapan daftar sempro&#10;syarat seminar proposal"></textarea>@error('f.variasi')<p class="err">{{ $message }}</p>@enderror</div>
-                <div><label class="label">Jawaban</label><textarea wire:model="f.jawaban" rows="5" class="field"></textarea>@error('f.jawaban')<p class="err">{{ $message }}</p>@enderror</div>
+                <div><label class="label">Jawaban</label><textarea wire:model.blur="f.jawaban" rows="5" class="field"></textarea>@error('f.jawaban')<p class="err">{{ $message }}</p>@enderror
+                    @if (str_contains($f['jawaban'] ?? '', '[['))<p class="mt-1 text-[12px] text-slate-500 whitespace-pre-line"><span class="font-semibold text-slate-600">Tampil:</span> {{ \App\Models\Faq::isiAngka($f['jawaban']) }}</p>@endif</div>
                 <div><label class="label">Tombol ke halaman (opsional)</label>
                     <select wire:model="f.rute" class="field"><option value="">Tanpa tombol</option>@foreach ($rute as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></div>
                 <div class="flex flex-wrap items-end gap-2">
@@ -41,7 +42,7 @@
                 <tbody>
                 @forelse ($faq as $x)
                     <tr wire:key="f{{ $x->id }}">
-                        <td class="td-utama max-w-[560px]"><div class="font-semibold text-slate-800 leading-snug">{{ $x->pertanyaan }}</div><div class="text-[12.5px] text-slate-500 line-clamp-2">{{ $x->jawaban }}</div></td>
+                        <td class="td-utama max-w-[560px]"><div class="font-semibold text-slate-800 leading-snug">{{ $x->pertanyaan }}</div><div class="text-[12.5px] text-slate-500 line-clamp-2">{{ $x->jawabanTampil() }}</div></td>
                         <td data-label="Dipakai" class="tabular-nums">{{ $x->dipakai }}×</td>
                         <td data-label="Status"><span class="chip {{ $x->aktif ? 'chip-ok' : 'chip-neutral' }}">{{ $x->aktif ? 'Aktif' : 'Nonaktif' }}</span>@unless ($x->publik)<span class="chip chip-info ml-1">Hanya login</span>@endunless</td>
                         <td class="text-right whitespace-nowrap">
