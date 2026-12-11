@@ -135,6 +135,18 @@
     .bd-chip-info { @apply bg-sky-400/10 text-sky-300 ring-sky-400/25; }
     .bd-chip-emas { @apply bg-gold/10 text-gold ring-gold/30; }
 
+    /* Formulir di atas panel gelap (halaman masuk & sandi) */
+    .bd-form .text-navy { @apply text-white; }
+    .bd-form .muted { @apply text-navy-100/70; }
+    .bd-form .label { @apply text-navy-100/80; }
+    .bd-form .field { @apply bg-white/[.05] text-white ring-white/15 placeholder:text-navy-300/50 focus:ring-gold/70 focus:bg-white/[.08]; }
+    .bd-form .field-cari > svg, .bd-form .sandi-mata { @apply text-navy-300; }
+    .bd-form .sandi-mata:hover { @apply text-white; }
+    .bd-form .err { @apply text-rose-300; }
+    .bd-form .cek { @apply bg-white/5 border-white/25 text-gold focus:ring-gold; }
+    .bd-form a.text-navy-600, .bd-form .tautan { @apply text-gold; }
+    .bd-form a.text-slate-500 { @apply text-navy-100/70 hover:text-white; }
+
     /* Langkah alur */
     .bd-langkah { @apply relative flex gap-3 pb-5 pl-0; }
     .bd-langkah::before { content: ""; @apply absolute left-[17px] top-9 bottom-0 w-px bg-gradient-to-b from-white/20 to-white/[.03]; }

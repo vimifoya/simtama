@@ -15,13 +15,12 @@
                 <label class="label" for="password">Kata sandi</label>
                 <a class="text-[12px] font-semibold text-navy-600 hover:underline mb-1" href="{{ route('password.request') }}">Lupa kata sandi?</a>
             </div>
-            <div class="field-cari"><x-ikon n="lock" size="16" /><input id="password" name="password" type="password" class="field !h-10" required autocomplete="current-password"></div>
+            <x-input-sandi id="password" ikon class="!h-10" required autocomplete="current-password" />
             @error('password')<p class="err">{{ $message }}</p>@enderror
         </div>
         <label class="flex items-center gap-2 text-[13px] text-slate-600">
             <input type="checkbox" name="remember" class="cek"> Ingat saya di perangkat ini
         </label>
-        <button class="btn w-full !h-10 text-[14px]">Masuk <x-ikon n="arrow-right" size="16" /></button>
+        <button class="btn btn-gold w-full !h-10 text-[14px]">Masuk <x-ikon n="arrow-right" size="16" /></button>
     </form>
-    <a href="{{ route('beranda') }}" class="mt-5 flex items-center justify-center gap-1.5 text-[13px] text-slate-500 hover:text-navy"><x-ikon n="arrow-left" size="14" />Kembali ke beranda</a>
 </x-guest-layout>

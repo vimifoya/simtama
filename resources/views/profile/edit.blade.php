@@ -43,18 +43,18 @@
                 @csrf @method('put')
                 <div>
                     <label class="label" for="current_password">Kata sandi saat ini</label>
-                    <input id="current_password" name="current_password" type="password" class="field" autocomplete="current-password">
+                    <x-input-sandi id="current_password" autocomplete="current-password" />
                     @error('current_password', 'updatePassword')<p class="err">{{ $message }}</p>@enderror
                 </div>
                 <div class="grid gap-3 sm:grid-cols-2">
                     <div>
                         <label class="label" for="password">Kata sandi baru</label>
-                        <input id="password" name="password" type="password" class="field" autocomplete="new-password">
+                        <x-input-sandi id="password" autocomplete="new-password" />
                         @error('password', 'updatePassword')<p class="err">{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label class="label" for="password_confirmation">Ulangi</label>
-                        <input id="password_confirmation" name="password_confirmation" type="password" class="field" autocomplete="new-password">
+                        <x-input-sandi id="password_confirmation" autocomplete="new-password" />
                     </div>
                 </div>
                 <div class="flex justify-end pt-1"><button class="btn">Ganti kata sandi</button></div>

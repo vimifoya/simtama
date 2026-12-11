@@ -11,13 +11,13 @@
         </div>
         <div>
             <label class="label" for="password">Kata sandi baru</label>
-            <input id="password" name="password" type="password" class="field !h-10" required autocomplete="new-password">
+            <x-input-sandi id="password" class="!h-10" required autocomplete="new-password" />
             @error('password')<p class="err">{{ $message }}</p>@enderror
         </div>
         <div>
             <label class="label" for="password_confirmation">Ulangi kata sandi</label>
-            <input id="password_confirmation" name="password_confirmation" type="password" class="field !h-10" required autocomplete="new-password">
+            <x-input-sandi id="password_confirmation" class="!h-10" required autocomplete="new-password" />
         </div>
-        <button class="btn w-full !h-10">Simpan kata sandi</button>
+        <button class="btn btn-gold w-full !h-10">Simpan kata sandi</button>
     </form>
 </x-guest-layout>
