@@ -17,7 +17,9 @@
     </x-kepala>
 
     @if ($bolehKelola)
-        <x-impor-csv kolom="nim, nama, angkatan, nip_pa, sks_lulus, ipk, status, email, hp" catatan="Pemisah koma atau titik koma. NIM yang sudah ada diperbarui; akun login dibuat otomatis." :hasil="$hasilImpor" />
+        <x-impor-csv kolom="nim, nama, angkatan, nip_pa, sks_lulus, ipk, status, email, hp, tgl_lahir, nik" catatan="Pemisah koma atau titik koma. NIM yang sudah ada diperbarui. tgl_lahir & nik (cukup 4 digit terakhir yang disimpan) dipakai untuk aktivasi akun lewat QR." :hasil="$hasilImpor">
+            <label class="pilihan"><input type="checkbox" wire:model="akunSaatImpor" class="cek"> Buat akun sekarang (matikan bila mahasiswa mengaktifkan sendiri lewat <a href="{{ route('kelola.aktivasi') }}" class="underline">QR aktivasi</a>)</label>
+        </x-impor-csv>
     @endif
 
     @if ($form)
@@ -33,6 +35,8 @@
                 <div><label class="label">Status</label><select wire:model="statusForm" class="field">@foreach (\App\Models\Mahasiswa::STATUS as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></div>
                 <div><label class="label">Nomor HP</label><input wire:model="phone" class="field"></div>
                 <div class="col-span-2"><label class="label">Email</label><input wire:model="email" type="email" class="field">@error('email')<p class="err">{{ $message }}</p>@enderror</div>
+                <div><label class="label">Tanggal lahir</label><input wire:model="tgl_lahir" type="date" class="field">@error('tgl_lahir')<p class="err">{{ $message }}</p>@enderror</div>
+                <div><label class="label">4 digit akhir NIK</label><input wire:model="nik4" inputmode="numeric" maxlength="4" class="field font-mono">@error('nik4')<p class="err">{{ $message }}</p>@enderror</div>
             </div>
             <div class="flex flex-wrap items-center gap-2 mt-4 pt-3 border-t border-slate-100">
                 <button class="btn"><x-ikon n="check" size="16" />Simpan</button>

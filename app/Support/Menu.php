@@ -55,6 +55,7 @@ class Menu
             ['grup' => 'Data master', 'item' => [
                 ['label' => 'Mahasiswa', 'ikon' => 'graduation', 'route' => 'master.mahasiswa', 'aktif' => 'master.mahasiswa*', 'izin' => Izin::LihatMaster],
                 ['label' => 'Dosen', 'ikon' => 'briefcase', 'route' => 'master.dosen', 'aktif' => 'master.dosen*', 'izin' => Izin::LihatMaster],
+                ['label' => 'Aktivasi akun (QR)', 'ikon' => 'user-check', 'route' => 'kelola.aktivasi', 'aktif' => 'kelola.aktivasi', 'izin' => Izin::KelolaMaster],
                 ['label' => 'Akun pengguna', 'ikon' => 'key', 'route' => 'akun.index', 'aktif' => 'akun.*', 'izin' => Izin::KelolaAkun],
             ]],
             ['grup' => 'Informasi publik', 'item' => [

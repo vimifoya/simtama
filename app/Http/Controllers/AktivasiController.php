@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\AktivasiAkun;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\View\View;
+
+/** Halaman tujuan QR aktivasi akun mahasiswa (tamu, tanpa login). */
+class AktivasiController extends Controller
+{
+    public function show(string $kode, AktivasiAkun $aktivasi): View
+    {
+        $sah = $aktivasi->sah($kode);
+        if ($sah) {
+            session(['aktivasi_qr' => now()->getTimestamp()]);
+        }
+
+        return view('auth.aktivasi', ['sah' => $sah || $this->sesiBerlaku(), 'verifikasi' => $aktivasi->verifikasi(), 'label' => AktivasiAkun::VERIFIKASI[$aktivasi->verifikasi()]]);
+    }
+
+    public function store(Request $request, AktivasiAkun $aktivasi): RedirectResponse
+    {
+        if (! $this->sesiBerlaku() || ! $aktivasi->aktif()) {
+            return back()->withErrors(['nim' => 'Waktu habis atau sesi aktivasi sudah ditutup. Pindai ulang QR di layar prodi.']);
+        }
+        $data = $request->validate([
+            'nim' => ['required', 'string', 'max:20'],
+            'bukti' => ['required', 'string', 'max:20'],
+            'password' => ['required', 'confirmed', Password::defaults()],
+        ], [], ['nim' => 'NIM', 'bukti' => strtolower(AktivasiAkun::VERIFIKASI[$aktivasi->verifikasi()]), 'password' => 'kata sandi']);
+
+        $user = $aktivasi->aktifkan($data['nim'], $data['bukti'], $data['password']);
+        session()->forget('aktivasi_qr');
+
+        return redirect()->route('login')->withInput(['login' => $user->username])
+            ->with('status', 'Akun berhasil diaktifkan. Silakan masuk dengan NIM dan kata sandi baru Anda.');
+    }
+
+    private function sesiBerlaku(): bool
+    {
+        $t = (int) session('aktivasi_qr', 0);
+
+        return $t && now()->getTimestamp() - $t <= AktivasiAkun::SESI_DETIK;
+    }
+}

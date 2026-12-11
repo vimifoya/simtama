@@ -63,6 +63,10 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   koreksi data `/admin/koreksi` (`Livewire\Admin\Koreksi`: tahap/jalur/judul skripsi, status/hasil/jadwal ujian, status/nilai Kompre; tanpa notifikasi, wajib alasan),
   semua tercatat di `log_admin` (`LogAdmin::catat`, sebelum→sesudah), halaman `/admin/log`. Periode: buka darurat staf (`Staf\BukaDarurat`, `periode.darurat_*`),
   periode dipersingkat menyimpan `periode.batas_proses` agar pendaftar lama tetap diproses (`Periode::untukPendaftar`, gugur memakai `batasProses()`).
+- Akun massal: impor CSV bisa membuat akun (sandi sementara → `App\Support\KartuAkun` di sesi → `/akun/kartu` cetak + CSV), sandi massal untuk akun
+  belum aktif tanpa email (halaman Akun), undangan email lewat antrean `users.undangan_antri_at` dikirim scheduler `AkunOtomatis::kirimAntrean`
+  maks `email.undangan_per_jam` (broker sandi `undangan`, 7 hari). Aktivasi mandiri mahasiswa lewat QR (`App\Services\AktivasiAkun`, layar `/kelola/aktivasi`,
+  publik `/aktivasi/{kode}`): HMAC per `aktivasi.qr_detik`, NIM aktif di master + verifikasi `aktivasi.verifikasi` (tgl_lahir | nik4), sekali (`users.diaktifkan_at`), 5 salah = kunci 15 menit.
 - Akses unduh berkas privat: `Berkas::bolehDilihat()` menurut pemiliknya (Ujian, Skripsi, Mahasiswa, Persyaratan).
 - PDF: barryvdh/laravel-dompdf (view di `resources/views/pdf`), QR lewat `App\Support\KodeQr::dataUri()` (chillerlan/php-qrcode, perlu ekstensi GD). Verifikasi publik `/verifikasi/{kode}` (ACC proposal atau berita acara ujian).
 - Notifikasi: `App\Notifications\Pemberitahuan` (database langsung + email lewat antrean bila ada email). Lonceng di layout, halaman `/notifikasi`.

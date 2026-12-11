@@ -56,6 +56,11 @@ class Pengaturan
         'ujian.naskah_hari' => 3, // naskah fisik paling lambat H-n (hari kerja dosen)
         // Hosting murah biasanya membatasi email per jam; undangan akun dikirim bertahap.
         'email.undangan_per_jam' => 40,
+        // Aktivasi akun mahasiswa lewat QR di layar prodi: data verifikasi tgl_lahir | nik4.
+        'aktivasi.verifikasi' => 'tgl_lahir',
+        'aktivasi.qr_detik' => 60,
+        'aktivasi.rahasia' => null,
+        'aktivasi.sampai' => null,
         'ujian.ruang' => ['Ruang Seminar Informatika', 'Ruang Sidang Fakultas Teknik'],
         'semhas.sks_min' => 138,
         'semhas.maks_bulan' => 12, // Semhas ≤ n bulan setelah Sempro, lewat → surat keterangan PU & PP

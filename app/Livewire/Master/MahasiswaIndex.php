@@ -54,6 +54,13 @@ class MahasiswaIndex extends Component
 
     public string $phone = '';
 
+    public string $tgl_lahir = '';
+
+    public string $nik4 = '';
+
+    /** Impor CSV ikut membuat akun (matikan bila mahasiswa mengaktifkan sendiri lewat QR). */
+    public bool $akunSaatImpor = true;
+
     public bool $buatAkun = true;
 
     public $csv;
@@ -79,7 +86,7 @@ class MahasiswaIndex extends Component
     public function baru(): void
     {
         abort_unless($this->bolehKelola(), 403);
-        $this->reset(['editId', 'nim', 'nama', 'dosen_pa_id', 'sks_lulus', 'ipk', 'email', 'phone']);
+        $this->reset(['editId', 'nim', 'nama', 'dosen_pa_id', 'sks_lulus', 'ipk', 'email', 'phone', 'tgl_lahir', 'nik4']);
         $this->angkatanForm = (int) date('Y');
         $this->statusForm = 'aktif';
         $this->buatAkun = true;
@@ -100,6 +107,8 @@ class MahasiswaIndex extends Component
         $this->statusForm = $m->status;
         $this->email = (string) $m->email;
         $this->phone = (string) $m->phone;
+        $this->tgl_lahir = (string) $m->tgl_lahir?->toDateString();
+        $this->nik4 = (string) $m->nik4;
         $this->buatAkun = ! $m->user_id;
         $this->form = true;
     }
@@ -117,12 +126,15 @@ class MahasiswaIndex extends Component
             'statusForm' => ['required', Rule::in(array_keys(Mahasiswa::STATUS))],
             'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:20'],
-        ], [], ['angkatanForm' => 'angkatan', 'statusForm' => 'status', 'sks_lulus' => 'SKS lulus', 'dosen_pa_id' => 'dosen PA']);
+            'tgl_lahir' => ['nullable', 'date', 'before:today'],
+            'nik4' => ['nullable', 'digits:4'],
+        ], [], ['tgl_lahir' => 'tanggal lahir', 'nik4' => '4 digit terakhir NIK', 'angkatanForm' => 'angkatan', 'statusForm' => 'status', 'sks_lulus' => 'SKS lulus', 'dosen_pa_id' => 'dosen PA']);
 
         $data = [
             'nim' => strtoupper($d['nim']), 'nama' => $d['nama'], 'angkatan' => $d['angkatanForm'],
             'dosen_pa_id' => $d['dosen_pa_id'], 'sks_lulus' => $d['sks_lulus'], 'ipk' => $d['ipk'] !== '' ? $d['ipk'] : null,
             'status' => $d['statusForm'], 'email' => $d['email'] ?: null, 'phone' => $d['phone'] ?: null,
+            'tgl_lahir' => $d['tgl_lahir'] ?: null, 'nik4' => $d['nik4'] ?: null,
         ];
 
         DB::transaction(function () use ($data, $akun) {
@@ -169,6 +181,8 @@ class MahasiswaIndex extends Component
                 'ipk' => ['nullable', 'numeric', 'between:0,4'],
                 'status' => ['nullable', Rule::in(array_keys(Mahasiswa::STATUS))],
                 'email' => ['nullable', 'email'],
+                'tgl_lahir' => ['nullable', 'string', 'max:20'],
+                'nik' => ['nullable', 'regex:/^[0-9 .]*$/'],
             ]);
             if ($v->fails()) {
                 $hasil['galat'][] = "Baris $baris: ".implode(' ', $v->errors()->all());
@@ -187,12 +201,14 @@ class MahasiswaIndex extends Component
                 'status' => ($r['status'] ?? '') ?: null,
                 'email' => ($r['email'] ?? '') ?: null,
                 'phone' => ($r['hp'] ?? '') ?: null,
+                'tgl_lahir' => ($r['tgl_lahir'] ?? '') !== '' ? $this->tanggalCsv($r['tgl_lahir']) : null,
+                'nik4' => ($n = preg_replace('/\D/', '', (string) ($r['nik'] ?? $r['nik4'] ?? ''))) !== '' && strlen($n) >= 4 ? substr($n, -4) : null,
             ], fn ($x) => $x !== null));
             if (isset($r['nip_pa']) && $r['nip_pa'] !== '' && ! isset($dosenByNip[$r['nip_pa']])) {
                 $hasil['galat'][] = "Baris $baris: NIP dosen PA {$r['nip_pa']} tidak ditemukan (data lain tetap disimpan).";
             }
 
-            if (! $m->user_id) {
+            if (! $m->user_id && $this->akunSaatImpor) {
                 [$user, $sandi] = $akun->pastikan($m->nim, $m->nama, $m->email, Peran::Mahasiswa);
                 $m->update(['user_id' => $user->id]);
                 if ($sandi) {
@@ -205,6 +221,20 @@ class MahasiswaIndex extends Component
 
         $this->hasilImpor = $hasil;
         $this->reset('csv');
+    }
+
+    /** Tanggal di CSV: 2004-05-17, 17/05/2004, atau 17-05-2004. */
+    private function tanggalCsv(string $t): ?string
+    {
+        $t = trim($t);
+        foreach (['Y-m-d', 'd/m/Y', 'd-m-Y', 'd.m.Y'] as $f) {
+            $d = \DateTime::createFromFormat('!'.$f, $t);
+            if ($d && $d->format($f) === $t) {
+                return $d->format('Y-m-d');
+            }
+        }
+
+        return null;
     }
 
     public function render()

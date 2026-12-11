@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccController;
+use App\Http\Controllers\AktivasiController;
 use App\Http\Controllers\BerkasController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KartuAkunController;
@@ -19,6 +20,8 @@ Route::get('/pengumuman/{pengumuman}', [BerandaController::class, 'pengumuman'])
 Route::get('/unduh/panduan', [BerkasController::class, 'panduan'])->name('unduh.panduan');
 Route::get('/unduh/{unduhan}', [BerkasController::class, 'unduhan'])->name('unduh.show');
 Route::get('/verifikasi/{kode}', [AccController::class, 'verifikasi'])->name('verifikasi');
+Route::get('/aktivasi/{kode}', [AktivasiController::class, 'show'])->middleware('throttle:30,1')->name('aktivasi');
+Route::post('/aktivasi', [AktivasiController::class, 'store'])->middleware('throttle:10,1')->name('aktivasi.store');
 
 // ---- Masuk ------------------------------------------------------------------
 Route::middleware('auth')->group(function () {
@@ -90,6 +93,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::livewire('/kelola/kompre', Livewire\Staf\Kompre::class)->middleware('permission:kelola-kompre')->name('kelola.kompre');
+    Route::livewire('/kelola/aktivasi', Livewire\Staf\Aktivasi::class)->middleware('permission:kelola-master')->name('kelola.aktivasi');
     Route::livewire('/kelola/transisi', Livewire\Staf\Transisi::class)->middleware('permission:kelola-master')->name('kelola.transisi');
     Route::livewire('/koordinator-prodi/rekomendasi-sidang', Livewire\KoordinatorProdi\RekomendasiSidang::class)->middleware('permission:setujui-sidang')->name('kaprodi.sidang');
     Route::livewire('/kelola/kelulusan', Livewire\Staf\Kelulusan::class)->middleware('permission:kelola-kelulusan|setujui-sidang')->name('kelola.kelulusan');

@@ -28,6 +28,7 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'diundang_at' => 'datetime',
             'undangan_antri_at' => 'datetime',
+            'diaktifkan_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
             'must_change_password' => 'boolean',
