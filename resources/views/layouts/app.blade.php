@@ -46,7 +46,7 @@
             <button type="button" @click="laci = false" class="lg:hidden ml-auto text-navy-100 hover:text-white" aria-label="Tutup menu"><x-ikon n="x" /></button>
         </div>
 
-        <nav class="flex-1 overflow-y-auto px-3 pb-3 space-y-0.5 relative" aria-label="Menu utama">
+        <nav class="flex-1 overflow-y-auto scroll-halus px-3 pb-3 space-y-0.5 relative" aria-label="Menu utama">
             @php($lencana = \App\Support\Tugas::perMenu($user))
             @foreach (\App\Support\Menu::untuk($user) as $g)
                 <div class="px-3 pt-4 pb-1.5 text-[10.5px] uppercase tracking-[.1em] text-navy-300 font-bold">{{ $g['grup'] }}</div>
