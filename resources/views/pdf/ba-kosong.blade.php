@@ -92,8 +92,9 @@
         </table>
         <div class="kanan">
             Koordinator Program Studi,<br><br><br><br><br>
-            {{ pengaturan('prodi.koordinator_nama') ?: $titik(50) }}<br>
-            NIP. {{ pengaturan('prodi.koordinator_nip') ?: $titik(36) }}
+            @php($kp = \App\Support\KoordinatorProdi::penandaTangan())
+            {{ $kp['nama'] ?? $titik(50) }}<br>
+            NIP. {{ ($kp['nip'] ?? null) ?: $titik(36) }}
         </div>
     @else
         @php($d = $dosen[$halaman])

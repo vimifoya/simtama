@@ -26,10 +26,6 @@ class Umum extends Component
 
     public string $prodiAlamat = '';
 
-    public string $koordinatorNama = '';
-
-    public string $koordinatorNip = '';
-
     /** @var list<int> */
     public array $hariStaf = [];
 
@@ -55,8 +51,6 @@ class Umum extends Component
         $this->prodiTelepon = (string) $p->get('prodi.telepon');
         $this->prodiKementerian = (string) $p->get('prodi.kementerian');
         $this->prodiAlamat = (string) $p->get('prodi.alamat');
-        $this->koordinatorNama = (string) $p->get('prodi.koordinator_nama');
-        $this->koordinatorNip = (string) $p->get('prodi.koordinator_nip');
         $this->hariStaf = array_map('strval', $p->get('kalender.staf.hari_kerja'));
         $this->hariDosen = array_map('strval', $p->get('kalender.dosen.hari_kerja'));
         $this->hariAwalBulan = (int) $p->get('periode.ujian.hari_awal_bulan');
@@ -73,8 +67,6 @@ class Umum extends Component
             'prodiTelepon' => ['nullable', 'string', 'max:30'],
             'prodiKementerian' => ['nullable', 'string', 'max:150'],
             'prodiAlamat' => ['nullable', 'string', 'max:200'],
-            'koordinatorNama' => ['nullable', 'string', 'max:150'],
-            'koordinatorNip' => ['nullable', 'string', 'max:30'],
             'hariStaf' => ['required', 'array', 'min:1'],
             'hariStaf.*' => ['integer', 'between:1,7'],
             'hariDosen' => ['required', 'array', 'min:1'],
@@ -93,8 +85,6 @@ class Umum extends Component
             'prodi.telepon' => $this->prodiTelepon ?: null,
             'prodi.kementerian' => $this->prodiKementerian ?: null,
             'prodi.alamat' => $this->prodiAlamat ?: null,
-            'prodi.koordinator_nama' => $this->koordinatorNama ?: null,
-            'prodi.koordinator_nip' => $this->koordinatorNip ?: null,
             'kalender.staf.hari_kerja' => $urut($this->hariStaf),
             'kalender.dosen.hari_kerja' => $urut($this->hariDosen),
             'periode.ujian.hari_awal_bulan' => $this->hariAwalBulan,

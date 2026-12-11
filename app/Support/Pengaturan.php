@@ -22,8 +22,6 @@ class Pengaturan
         'prodi.telepon' => null,
         'prodi.kementerian' => 'Kementerian Pendidikan Tinggi, Sains, dan Teknologi',
         'prodi.alamat' => 'Dekanat Teknik Lantai 1 Jl. WR Supratman Kandang Limun Bengkulu',
-        'prodi.koordinator_nama' => null,
-        'prodi.koordinator_nip' => null,
 
         // Kalender kerja (ISO: 1 = Senin ... 7 = Minggu).
         'kalender.staf.hari_kerja' => [1, 2, 3, 4],

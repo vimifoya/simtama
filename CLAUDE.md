@@ -55,7 +55,7 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   (jenis di `BatasUnggah::JENIS`, nilai di pengaturan `penyimpanan.maks_per_jenis`, diatur di kartu "Batas ukuran unggahan" halaman Syarat). Kosong = batas umum `penyimpanan.maks_mb`.
 - Dosen tanpa akun (mis. luar prodi): `AkunOtomatis::untukDosen()` membuat akun (login NIP/NIDN) saat dosen ditetapkan PU/PP/penguji; ber-email → diarahkan ke "Lupa kata sandi", tanpa email/NIP/NIDN → staf diberi tahu.
 - Keputusan prodi 2026-12 (menggantikan alur dosen menilai & ketua mengunci): setelah dijadwalkan staf mencetak BA kosong + lembar penilaian per dosen
-  (`/ujian/{ujian}/ba-kosong`, `pdf/ba-kosong`, kop & koordinator prodi dari pengaturan `prodi.*`). SEMUA nilai diisi staf di halaman hari-H
+  (`/ujian/{ujian}/ba-kosong`, `pdf/ba-kosong`, kop dari pengaturan `prodi.*`, penanda tangan dari akun aktif berperan Koordinator Prodi lewat `App\Support\KoordinatorProdi`). SEMUA nilai diisi staf di halaman hari-H
   (`LayananUjian::nilaiAtasNama`, `ujian_dosen.dinilai_oleh`); hasil dikunci staf dengan scan BA bertanda tangan basah wajib (`kunciOlehStaf`, `ujian.ba_scan_id/dikunci_oleh`).
   PDF `ujian.berita-acara` kini "Rekap nilai". Revisi hanya diperiksa PU & PP (`UjianDosen::PERAN_REVISI`); staf bisa mencatat keputusan revisi dengan scan (`revisiAtasNama`).
   Penguji Semhas/Sidang otomatis = penguji ujian sebelumnya (`ujianSebelumnya`), Koordinator Skripsi bisa mengganti di halaman Penguji.

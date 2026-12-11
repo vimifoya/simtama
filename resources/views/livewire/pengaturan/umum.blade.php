@@ -16,8 +16,15 @@
             <div class="grid gap-3 grid-cols-2 sm:grid-cols-3">
                 <div class="col-span-2 sm:col-span-3"><label class="label">Kementerian (baris pertama kop)</label><input wire:model="prodiKementerian" class="field"></div>
                 <div class="col-span-2 sm:col-span-3"><label class="label">Alamat (baris bawah kop)</label><input wire:model="prodiAlamat" class="field"></div>
-                <div class="col-span-2"><label class="label">Koordinator Program Studi (nama & gelar)</label><input wire:model="koordinatorNama" class="field" placeholder="mis. Ir. Nama Lengkap, S.T., M.T., Ph.D"></div>
-                <div class="col-span-2 sm:col-span-1"><label class="label">NIP koordinator</label><input wire:model="koordinatorNip" class="field font-mono"></div>
+                @php($kp = \App\Support\KoordinatorProdi::penandaTangan())
+                <div class="col-span-2 sm:col-span-3 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px] {{ $kp ? 'bg-slate-50 text-slate-600' : 'bg-amber-50 text-amber-800' }}">
+                    <x-ikon n="{{ $kp ? 'user' : 'alert' }}" size="15" class="mt-0.5 shrink-0" />
+                    @if ($kp)
+                        <span>Penanda tangan Koordinator Program Studi diambil dari akun berperan Koordinator Prodi: <b>{{ $kp['nama'] }}</b>{{ $kp['nip'] ? ' · NIP '.$kp['nip'] : ' (NIP belum diisi di data dosen)' }}. Ganti lewat halaman <a href="{{ route('akun.index') }}" class="underline">Akun</a>.</span>
+                    @else
+                        <span>Belum ada akun aktif berperan Koordinator Prodi, jadi nama di berita acara dibiarkan titik-titik. Tetapkan perannya di halaman <a href="{{ route('akun.index') }}" class="underline">Akun</a>.</span>
+                    @endif
+                </div>
             </div>
         </section>
 

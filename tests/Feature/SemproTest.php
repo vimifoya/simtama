@@ -22,6 +22,7 @@ use App\Models\Skripsi;
 use App\Models\Ujian;
 use App\Models\User;
 use App\Services\LayananUjian;
+use App\Support\KoordinatorProdi;
 use Database\Seeders\PeranIzinSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -335,5 +336,16 @@ class SemproTest extends TestCase
         $this->actingAs($this->pu->user)->get(route('berkas.show', $berkas))->assertOk();
         $lain = $this->skripsi('G1A022099')->mahasiswa->user;
         $this->actingAs($lain)->get(route('berkas.show', $berkas))->assertForbidden();
+    }
+
+    public function test_penanda_tangan_ba_dari_akun_koordinator_prodi(): void
+    {
+        $kp = $this->dosen();
+        $kp->update(['nip' => '198001012005011001']);
+        User::role(Peran::KoordinatorProdi->value)->update(['is_active' => false]);
+        $this->assertNull(KoordinatorProdi::penandaTangan());
+        $kp->user->assignRole(Peran::KoordinatorProdi->value);
+        $this->assertSame(['nama' => $kp->nama_lengkap, 'nip' => '198001012005011001'], KoordinatorProdi::penandaTangan());
+        $this->actingAs($this->akun(Peran::Admin))->get(route('pengaturan.umum'))->assertOk()->assertSee('198001012005011001');
     }
 }
