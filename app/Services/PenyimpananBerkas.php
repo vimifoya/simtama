@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Berkas;
+use App\Support\KredensialPenyimpanan;
 use App\Support\Pengaturan;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
@@ -17,7 +18,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class PenyimpananBerkas
 {
-    public function __construct(protected Pengaturan $pengaturan) {}
+    public function __construct(protected Pengaturan $pengaturan, protected KredensialPenyimpanan $kredensial)
+    {
+        $kredensial->terapkan();
+    }
 
     /** @return array<string, array{label: string, siap: bool}> */
     public function daftarDisk(): array
@@ -47,6 +51,12 @@ class PenyimpananBerkas
         }
 
         return true;
+    }
+
+    /** Disk cloud harus lolos uji koneksi (setelah kredensial terakhir diubah) sebelum dipakai. */
+    public function sudahDiuji(string $disk): bool
+    {
+        return $disk === 'berkas_lokal' || filled($this->pengaturan->get("penyimpanan.uji_ok.$disk"));
     }
 
     public function diskAktif(): string
@@ -106,6 +116,9 @@ class PenyimpananBerkas
             $fs->put($path, 'SIMTAMA '.now());
             $ok = $fs->exists($path);
             $fs->delete($path);
+            if ($ok) {
+                $this->pengaturan->set(["penyimpanan.uji_ok.$disk" => now()->toDateTimeString()]);
+            }
 
             return ['ok' => $ok, 'pesan' => $ok ? 'Berhasil menulis, membaca, dan menghapus berkas uji.' : 'Berkas uji tidak ditemukan setelah ditulis.'];
         } catch (\Throwable $e) {

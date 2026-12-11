@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Izin;
+use App\Support\KredensialPenyimpanan;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -43,6 +44,8 @@ class Berkas extends Model
     /** Disk diambil dari kolom `disk`, bukan dari disk aktif saat ini. */
     public function storage(): Filesystem
     {
+        app(KredensialPenyimpanan::class)->terapkan();
+
         return Storage::disk($this->disk);
     }
 
