@@ -7,6 +7,7 @@ use App\Models\Artikel as ArtikelModel;
 use App\Models\Skripsi;
 use App\Services\LayananArtikel;
 use App\Services\LayananBimbingan;
+use App\Support\BatasUnggah;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -73,7 +74,7 @@ class Artikel extends Component
     public function simpan(LayananArtikel $layanan): void
     {
         $s = $this->skripsi();
-        $maks = (int) pengaturan('penyimpanan.maks_mb', 20) * 1024;
+        $maks = BatasUnggah::kb('artikel_naskah');
         $d = $this->validate([
             'judul' => ['required', 'string', 'max:500'],
             'venue' => ['required', 'string', 'max:255'],
@@ -110,7 +111,7 @@ class Artikel extends Component
             'status' => ['required', Rule::in(['review', 'revisi', 'diterima', 'terbit', 'ditolak'])],
             'tanggal' => ['required', 'date', 'before_or_equal:today'],
             'catatan' => ['nullable', 'string', 'max:1000'],
-            'berkas' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx,zip', 'max:'.((int) pengaturan('penyimpanan.maks_mb', 20) * 1024)],
+            'berkas' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx,zip', 'max:'.BatasUnggah::kb('artikel_riwayat')],
         ]);
         $layanan->perbarui($a, $this->status, $this->tanggal, $this->catatan, $this->berkas);
         $diterima = $this->status === 'diterima';
@@ -129,7 +130,8 @@ class Artikel extends Component
             'accArtikel' => $s->permohonanAcc()->where('jenis', 'acc_artikel')->latest('id')->first(),
             'loa' => $layanan->diterima($s),
             'peringkatList' => config('simtama.peringkat_publikasi'),
-            'maksMb' => (int) pengaturan('penyimpanan.maks_mb', 20),
+            'maksMb' => BatasUnggah::mb('artikel_naskah'),
+            'maksRiwayat' => BatasUnggah::mb('artikel_riwayat'),
         ]);
     }
 }

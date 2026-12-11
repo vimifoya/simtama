@@ -15,6 +15,7 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
 - Pengaturan admin: `App\Support\Pengaturan` (tabel `settings`, default di `Pengaturan::DEFAULTS`), helper `pengaturan('kunci')`.
 - Dua kalender kerja (staf & dosen) + hari libur: `App\Support\KalenderKerja`. Periode daftar: `App\Support\PeriodePendaftaran`.
 - Berkas: selalu lewat `App\Services\PenyimpananBerkas`. Tiap baris `berkas` menyimpan `disk`; disk aktif untuk unggahan baru dipilih admin. Daftar disk di `config/simtama.php`.
+  Kredensial cloud diisi admin di Pengaturan → Penyimpanan (`App\Support\KredensialPenyimpanan`, terenkripsi APP_KEY di `settings`), menimpa `.env` saat runtime lewat `terapkan()`. Disk cloud baru wajib lolos "Uji koneksi" (`penyimpanan.uji_ok.{disk}`) sebelum dijadikan aktif.
 - Kuota bimbingan dosen homebase 50% mahasiswa aktif adalah aturan prodi (`config/simtama.php`), bukan pengaturan admin.
   Hitungannya di `App\Services\BebanBimbingan` (mahasiswa aktif = status aktif + punya pengajuan judul selain ditolak; kuota = ceil(50% × aktif)).
 - Syarat PU/PP (Panduan 2026) di `Dosen::alasanTidakMemenuhi()`: PU homebase & min. Lektor atau AA+S3; PP min. AA. Kolom `dosen.jabatan`/`pendidikan`.
@@ -50,6 +51,8 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   (`Mahasiswa\Hadir`) → "Saya hadir" → `tambahAudiens(..., 'qr')`. QR memakai APP_URL, jadi APP_URL harus alamat yang bisa dibuka dari HP.
 - Rekap & laporan: `App\Services\LaporanProdi` (ringkasan tahap, perlu perhatian = batas antar-tahap lewat/≤30 hari atau tanpa log disetujui > 60 hari,
   ujian per bulan periode, lulusan, kinerja dosen). Halaman `/laporan` (`Livewire\Laporan\Index`) + CSV `/laporan/{jenis}.csv` (pemisah `;` + BOM), izin `lihat-laporan`.
+- Batas ukuran unggahan: syarat berkas ujian/akhir pakai `persyaratan.maks_mb` (`Persyaratan::maksKb()`); unggahan lain pakai `App\Support\BatasUnggah::kb('jenis')`
+  (jenis di `BatasUnggah::JENIS`, nilai di pengaturan `penyimpanan.maks_per_jenis`, diatur di kartu "Batas ukuran unggahan" halaman Syarat). Kosong = batas umum `penyimpanan.maks_mb`.
 - Akses unduh berkas privat: `Berkas::bolehDilihat()` menurut pemiliknya (Ujian, Skripsi, Mahasiswa, Persyaratan).
 - PDF: barryvdh/laravel-dompdf (view di `resources/views/pdf`), QR lewat `App\Support\KodeQr::dataUri()` (chillerlan/php-qrcode, perlu ekstensi GD). Verifikasi publik `/verifikasi/{kode}` (ACC proposal atau berita acara ujian).
 - Notifikasi: `App\Notifications\Pemberitahuan` (database langsung + email lewat antrean bila ada email). Lonceng di layout, halaman `/notifikasi`.

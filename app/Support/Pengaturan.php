@@ -65,6 +65,7 @@ class Pengaturan
         // Penyimpanan berkas.
         'penyimpanan.disk_aktif' => null, // null = pakai env BERKAS_DISK
         'penyimpanan.maks_mb' => 20,
+        'penyimpanan.maks_per_jenis' => [], // jenis unggahan => MB, lihat App\Support\BatasUnggah
     ];
 
     /** @var array<string, mixed>|null */

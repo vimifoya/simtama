@@ -8,6 +8,7 @@ use App\Models\PermohonanAcc;
 use App\Models\Skripsi;
 use App\Services\LayananBimbingan;
 use App\Services\PenyimpananBerkas;
+use App\Support\BatasUnggah;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -62,7 +63,7 @@ class Bimbingan extends Component
     public function simpan(LayananBimbingan $layanan, PenyimpananBerkas $penyimpanan): void
     {
         $s = $this->skripsi();
-        $maks = (int) pengaturan('penyimpanan.maks_mb', 20) * 1024;
+        $maks = BatasUnggah::kb('log_bimbingan');
         $d = $this->validate([
             'dosenId' => ['required', 'integer'],
             'tanggal' => ['required', 'date', 'before_or_equal:today'],
@@ -91,7 +92,7 @@ class Bimbingan extends Component
     public function ajukanAcc(LayananBimbingan $layanan, PenyimpananBerkas $penyimpanan): void
     {
         $s = $this->skripsi();
-        $maks = (int) pengaturan('penyimpanan.maks_mb', 20) * 1024;
+        $maks = BatasUnggah::kb('naskah_acc');
         $this->validate(['naskah' => ['required', 'file', 'mimes:pdf', 'max:'.$maks], 'catatanAcc' => ['nullable', 'string', 'max:500']], [], ['naskah' => 'naskah']);
         $berkas = $penyimpanan->simpan($this->naskah, 'acc/'.$s->mahasiswa->nim, $s);
         $p = $layanan->ajukanAcc($s, $berkas->id, $this->catatanAcc);
@@ -122,7 +123,8 @@ class Bimbingan extends Component
             'riwayatAcc' => $acc->skip(1),
             'hambatanAcc' => $layanan->hambatanAcc($s, $jenis),
             'aturanAcc' => PermohonanAcc::ATURAN[$jenis],
-            'maksMb' => (int) pengaturan('penyimpanan.maks_mb', 20),
+            'maksMb' => BatasUnggah::mb('log_bimbingan'),
+            'maksAcc' => BatasUnggah::mb('naskah_acc'),
         ]);
     }
 }

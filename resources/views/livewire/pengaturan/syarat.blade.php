@@ -65,6 +65,7 @@
         <p class="muted flex gap-1.5"><x-ikon n="info" size="14" class="mt-0.5 shrink-0" />ACC & rekomendasi pembimbing, log bimbingan, berita acara seminar sebelumnya, lulus Kompre, dan SKS dicek otomatis oleh sistem, jadi tidak perlu dijadikan syarat unggah.</p>
     </div>
 
+    <div class="flex flex-col gap-4 min-w-0">
     <form wire:submit="simpanAturan" class="card">
         <div class="card-head">
             <span class="card-ikon"><x-ikon n="sliders" size="16" /></span>
@@ -91,4 +92,7 @@
         </div>
         <div class="flex justify-end mt-3 pt-3 border-t border-slate-100"><button class="btn"><x-ikon n="check" size="16" />Simpan aturan</button></div>
     </form>
+
+    <livewire:pengaturan.batas-unggah />
+    </div>
 </div>

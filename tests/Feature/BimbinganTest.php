@@ -6,12 +6,14 @@ use App\Enums\Peran;
 use App\Livewire\Dosen\Persetujuan as DosenPersetujuan;
 use App\Livewire\Koordinator\Acc as KoordAcc;
 use App\Livewire\Mahasiswa\Bimbingan as MhsBimbingan;
+use App\Livewire\Pengaturan\BatasUnggah;
 use App\Models\BimbinganLog;
 use App\Models\Dosen;
 use App\Models\Mahasiswa;
 use App\Models\PermohonanAcc;
 use App\Models\Skripsi;
 use App\Models\User;
+use App\Support\BatasUnggah as Batas;
 use Database\Seeders\PeranIzinSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -151,5 +153,26 @@ class BimbinganTest extends TestCase
         $this->actingAs($this->koord)->get('/koordinator/acc')->assertOk();
         $this->actingAs($this->pu->user)->get('/koordinator/acc')->assertForbidden();
         $this->actingAs($this->pu->user)->get('/dosen/bimbingan')->assertOk()->assertSee('0/10');
+    }
+
+    public function test_batas_ukuran_per_jenis_unggahan(): void
+    {
+        $this->actingAs($this->pu->user);
+        Livewire::test(BatasUnggah::class)->set('mb.log_bimbingan', 2)->call('simpan')->assertForbidden();
+
+        $this->actingAs($this->akun(Peran::Staf));
+        Livewire::test(BatasUnggah::class)->set('mb.log_bimbingan', 0)->call('simpan')->assertHasErrors('mb.log_bimbingan');
+        Livewire::test(BatasUnggah::class)->set('mb.log_bimbingan', 2)->set('mb.naskah_acc', '')->call('simpan')->assertHasNoErrors()->assertSee('Tersimpan');
+        $this->assertSame(2, Batas::mb('log_bimbingan'));
+        $this->assertSame(20, Batas::mb('naskah_acc')); // kosong = ikut batas umum
+        $this->actingAs($this->akun(Peran::Staf))->get('/pengaturan/syarat')->assertOk()->assertSee('Batas ukuran unggahan');
+
+        $this->actingAs($this->s->mahasiswa->user);
+        $besar = fn () => UploadedFile::fake()->create('b.pdf', 3 * 1024, 'application/pdf');
+        Livewire::test(MhsBimbingan::class)->call('baru')->set('dosenId', $this->pu->id)->set('topik', 'Bab 1')->set('berkas', $besar())->call('simpan')->assertHasErrors('berkas');
+        Livewire::test(MhsBimbingan::class)->call('baru')->assertSee('maks 2 MB');
+
+        $this->logDisetujui(10);
+        Livewire::test(MhsBimbingan::class)->set('naskah', $besar())->call('ajukanAcc')->assertHasNoErrors();
     }
 }

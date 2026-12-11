@@ -8,6 +8,7 @@ use App\Models\Mahasiswa;
 use App\Models\Periode;
 use App\Services\LayananKompre;
 use App\Services\PenyimpananBerkas;
+use App\Support\BatasUnggah;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
@@ -68,7 +69,7 @@ class Kompre extends Component
         $ada = $m->kompre()->where('periode_id', $periode->id)->first();
         abort_if($ada && $ada->status !== StatusKompre::Perbaikan, 422);
 
-        $maks = (int) pengaturan('penyimpanan.maks_mb', 20) * 1024;
+        $maks = BatasUnggah::kb('transkrip_kompre');
         $d = $this->validate([
             'kbk' => ['required', Rule::in(config('simtama.kbk'))],
             'tema' => ['required', 'string', 'max:255'],
@@ -116,7 +117,7 @@ class Kompre extends Component
                 ['IPK minimal '.number_format((float) pengaturan('kompre.ipk_min'), 2), $m->ipk === null || (float) $m->ipk >= (float) pengaturan('kompre.ipk_min'), $m->ipk ? number_format((float) $m->ipk, 2) : 'belum diisi'],
                 ['Dosen PA (menyetujui form)', (bool) $m->dosenPa, $m->dosenPa?->nama_lengkap ?? 'PA belum ditetapkan'],
             ],
-            'maksMb' => (int) pengaturan('penyimpanan.maks_mb', 20),
+            'maksMb' => BatasUnggah::mb('transkrip_kompre'),
         ]);
     }
 }

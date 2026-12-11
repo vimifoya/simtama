@@ -6,6 +6,7 @@ use App\Enums\JenisUjian;
 use App\Models\Persyaratan;
 use App\Models\UjianBerkas;
 use App\Services\PenyimpananBerkas;
+use App\Support\BatasUnggah;
 use App\Support\Pengaturan;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
@@ -130,7 +131,7 @@ class Syarat extends Component
             'jalur' => ['nullable', Rule::in(['', 'reguler', 'publikasi'])],
             'tipe' => ['required', 'string', 'max:60', 'regex:/^[a-z0-9]+(\s*,\s*[a-z0-9]+)*$/i'],
             'maksMb' => ['nullable', 'integer', 'between:1,2000'],
-            'template' => ['nullable', 'file', 'max:'.((int) pengaturan('penyimpanan.maks_mb', 20) * 1024)],
+            'template' => ['nullable', 'file', 'max:'.BatasUnggah::kb('template_syarat')],
         ], ['tipe.regex' => 'Tulis ekstensi dipisah koma, mis. pdf, docx.'], ['tipe' => 'jenis berkas', 'maksMb' => 'ukuran maksimum']);
 
         $data = [

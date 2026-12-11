@@ -103,7 +103,7 @@
                             <span class="label">{{ $ubah === 'ganti_judul' ? 'Draf proposal judul baru (PDF, opsional)' : ($jalurBaru === 'publikasi' ? 'Pernyataan komitmen jalur publikasi, Lamp. 20 (PDF, wajib)' : 'Lampiran pendukung (PDF, opsional)') }}</span>
                             <label class="flex items-center gap-3 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 cursor-pointer hover:border-navy-300 hover:bg-navy-50/40">
                                 <span class="w-9 h-9 rounded-lg bg-white ring-1 ring-slate-200 text-navy-300 flex items-center justify-center"><x-ikon n="upload" size="17" /></span>
-                                <span class="min-w-0"><span class="block text-[13px] font-semibold text-navy truncate">{{ $berkasUbah ? $berkasUbah->getClientOriginalName() : 'Pilih berkas PDF' }}</span><span class="block text-[11.5px] text-slate-400">maks {{ $maksMb }} MB</span></span>
+                                <span class="min-w-0"><span class="block text-[13px] font-semibold text-navy truncate">{{ $berkasUbah ? $berkasUbah->getClientOriginalName() : 'Pilih berkas PDF' }}</span><span class="block text-[11.5px] text-slate-400">maks {{ $maksUbah }} MB</span></span>
                                 <input type="file" wire:model="berkasUbah" accept="application/pdf" class="sr-only">
                             </label>
                             @error('berkasUbah')<p class="err">{{ $message }}</p>@enderror
