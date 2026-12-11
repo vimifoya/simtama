@@ -14,6 +14,7 @@ use App\Models\TanyaTakTerjawab;
 use App\Models\TawaranJudul;
 use App\Models\Ujian;
 use App\Models\User;
+use App\Support\KontakProdi;
 use App\Support\RapikanTanya;
 use App\Support\TeksIndonesia;
 use Illuminate\Support\Collection;
@@ -43,8 +44,14 @@ class AsistenSimtama
         'buka', 'tutup', 'kompre', 'komprehensif', 'nilai', 'lulus', 'nomor', 'dosen', 'telepon', 'email', 'whatsapp', 'skripsi', 'ikut', 'mulai', 'sks', 'ipk',
         'koordinator', 'kaprodi', 'dimana', 'halaman', 'menu', 'unggah', 'lihat', 'ganti', 'ubah', 'cara', 'transkrip', 'artikel', 'jurnal', 'judul', 'tawaran',
         'berkas', 'naskah', 'foto', 'sandi', 'password', 'profil', 'notifikasi', 'akademik', 'topik', 'tema', 'rekomendasi', 'saran', 'contoh', 'kasih', 'berikan',
-        'tentang', 'bidang', 'berapa', 'bagaimana', 'apa', 'publikasi', 'reguler', 'jalur', 'penguji', 'audiens', 'toefl', 'turnitin', 'minor', 'major', 'ulang',
+        'tentang', 'bidang', 'berapa', 'bagaimana', 'apa', 'publikasi', 'prodi', 'instagram', 'website', 'youtube', 'facebook', 'medsos', 'alamat', 'staf', 'reguler', 'jalur', 'penguji', 'audiens', 'toefl', 'turnitin', 'minor', 'major', 'ulang',
     ];
+
+    /** Kata tanya: tidak dihitung saat mencocokkan FAQ (jawaban wajib cocok minimal satu kata bermakna). */
+    public const KATA_TANYA = ['apa', 'apakah', 'siapa', 'kapan', 'mana', 'dimana', 'bagaimana', 'berapa', 'kenapa', 'mengapa', 'gimana', 'itu', 'ini', 'saja', 'aja', 'bisa', 'boleh', 'tidak', 'ada', 'kah'];
+
+    /** Singkatan pendek bermakna yang tetap dihitung saat mencocokkan FAQ. */
+    public const KATA_PENDEK = ['pu', 'pp', 'pa', 'ba', 'kp', 'ks', 'ta', 'loa', 'acc', 'ai'];
 
     /** Kata yang bukan topik saat mencari ide judul. */
     protected const BUKAN_TOPIK = ['judul', 'skripsi', 'topik', 'tema', 'ide', 'rekomendasi', 'saran', 'contoh', 'kasih', 'beri', 'cari', 'butuh', 'bingung', 'usul',
@@ -86,7 +93,7 @@ class AsistenSimtama
         $dasar = TeksIndonesia::token($rapi);
         $semua = array_values(array_unique(array_merge($kata, $dasar)));
 
-        foreach (['kelayakan', 'kontak', 'ideJudul'] as $aturan) {
+        foreach (['kelayakan', 'kontakProdi', 'kontak', 'ideJudul'] as $aturan) {
             if ($j = $this->{$aturan}($rapi, $semua, $user)) {
                 return $j + ['jenis' => 'status', 'saran' => []];
             }
@@ -302,6 +309,59 @@ class AsistenSimtama
         return $this->kartuKontak($daftar->values(), $m);
     }
 
+    /**
+     * Kontak & media sosial prodi ("ig informatika apa?", "website prodi", "email prodi").
+     *
+     * @param  list<string>  $k
+     * @return array{teks: string, tautan: list<array{0: string, 1: string}>}|null
+     */
+    protected function kontakProdi(string $rapi, array $k, ?User $user): ?array
+    {
+        $medsos = $this->ada($k, 'instagram', 'website', 'youtube', 'facebook', 'medsos', 'tiktok', 'twitter');
+        $umum = $this->ada($k, 'email', 'telepon', 'nomor', 'kontak', 'alamat', 'hubungi', 'wa', 'hp', 'kantor', 'ruang', 'lokasi')
+            && $this->ada($k, 'prodi', 'staf', 'admin', 'tu', 'kantor');
+        if ((! $medsos && ! $umum) || $this->ada($k, 'dosen', 'pembimbing', 'bimbing', 'pu', 'pp', 'pa', 'wali')) {
+            return null;
+        }
+        $baris = [];
+        $tautan = [];
+        if ($ig = KontakProdi::instagram()) {
+            $baris[] = "Instagram: {$ig[0]}";
+            $tautan[] = ['Instagram', $ig[1]];
+        }
+        if ($web = KontakProdi::website()) {
+            $baris[] = "Website: {$web[0]}";
+            $tautan[] = ['Website', $web[1]];
+        }
+        if ($email = pengaturan('prodi.email')) {
+            $baris[] = "Email: {$email}";
+            $tautan[] = ['Email prodi', 'mailto:'.$email];
+        }
+        if ($tel = pengaturan('prodi.telepon')) {
+            $baris[] = "Telepon/WA: {$tel}";
+            if ($wa = KontakProdi::wa()) {
+                $tautan[] = ['WhatsApp prodi', 'https://wa.me/'.$wa];
+            }
+        }
+        if ($alamat = pengaturan('prodi.alamat')) {
+            $baris[] = "Alamat: {$alamat}";
+        }
+        $diminta = match (true) {
+            $this->ada($k, 'instagram') => ['Instagram', (bool) KontakProdi::instagram()],
+            $this->ada($k, 'website') => ['Website', (bool) KontakProdi::website()],
+            $this->ada($k, 'youtube') => ['YouTube', false],
+            $this->ada($k, 'facebook') => ['Facebook', false],
+            $this->ada($k, 'tiktok', 'twitter') => ['Akun itu', false],
+            default => null,
+        };
+        $pembuka = $diminta && ! $diminta[1] ? "{$diminta[0]} prodi belum dicantumkan di SIMTAMA. Kontak yang tersedia:" : 'Kontak Prodi '.pengaturan('prodi.nama').':';
+        if (! $baris) {
+            return ['teks' => 'Kontak prodi belum dicantumkan di SIMTAMA. Silakan datang ke ruang Staf Prodi pada hari kerja.', 'tautan' => []];
+        }
+
+        return ['teks' => $pembuka."\n".implode("\n", $baris), 'tautan' => $tautan];
+    }
+
     /** @return array{teks: string, tautan: list<array{0: string, 1: string}>} */
     protected function kartuKontak(Collection $daftar, ?Mahasiswa $m): array
     {
@@ -405,9 +465,11 @@ class AsistenSimtama
         if ($faq->isEmpty()) {
             return collect();
         }
-        $kalimat = $faq->mapWithKeys(fn (Faq $f) => [$f->id => array_map(fn ($k) => TeksIndonesia::token($k), $f->kalimat())]);
+        $token = fn (string $t) => array_values(array_merge(array_diff(TeksIndonesia::token($t), self::KATA_TANYA),
+            array_intersect(preg_split('/[^a-z0-9]+/', Str::lower(Str::ascii($t)), -1, PREG_SPLIT_NO_EMPTY) ?: [], self::KATA_PENDEK)));
+        $kalimat = $faq->mapWithKeys(fn (Faq $f) => [$f->id => array_map($token, $f->kalimat())]);
         $idf = TeksIndonesia::idf($kalimat->flatten(1));
-        $q = TeksIndonesia::vektor(TeksIndonesia::token($tanya), $idf);
+        $q = TeksIndonesia::vektor($token($tanya), $idf);
         if (! $q) {
             return collect();
         }

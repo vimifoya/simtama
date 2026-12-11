@@ -142,4 +142,22 @@ class AsistenTest extends TestCase
         $j = $a->jawab('turnitin');
         $this->assertContains($j['jenis'], ['faq']);
     }
+
+    public function test_kontak_prodi_dan_tanpa_salah_sasaran(): void
+    {
+        $a = app(AsistenSimtama::class);
+        $j = $a->jawab('ig informatika apa?');
+        $this->assertStringNotContainsString('Pembimbing Utama', $j['teks']);
+        $this->assertStringContainsString('Instagram prodi belum dicantumkan', $j['teks']);
+        $this->assertStringNotContainsString('Pembimbing Utama', $a->jawab('website prodi apa')['teks']);
+        $this->assertSame('tidak', $a->jawab('kapan?', null, false)['jenis']);
+        $this->assertStringContainsString('Pembimbing Utama', $a->jawab('apa itu pu')['teks']);
+
+        app(Pengaturan::class)->set(['prodi.instagram' => 'informatika.unib', 'prodi.website' => 'https://if.unib.ac.id', 'prodi.telepon' => '0812-3456-7890']);
+        $j = $a->jawab('ig informatika apa?');
+        $this->assertStringContainsString('@informatika.unib', $j['teks']);
+        $this->assertSame('https://instagram.com/informatika.unib', collect($j['tautan'])->firstWhere(0, 'Instagram')[1]);
+        $this->assertSame('https://wa.me/6281234567890', collect($j['tautan'])->firstWhere(0, 'WhatsApp prodi')[1]);
+        $this->get(route('beranda'))->assertSee('@informatika.unib')->assertSee('if.unib.ac.id');
+    }
 }

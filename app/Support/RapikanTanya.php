@@ -25,6 +25,8 @@ class RapikanTanya
         'syrt' => 'syarat', 'srt' => 'surat', 'jg' => 'juga', 'aja' => 'saja', 'skrg' => 'sekarang', 'skrng' => 'sekarang', 'bln' => 'bulan', 'thn' => 'tahun',
         'krn' => 'karena', 'tp' => 'tapi', 'sm' => 'sama', 'dsn' => 'dosen', 'mhs' => 'mahasiswa', 'ujn' => 'ujian', 'sem' => 'seminar',
         'pembimbing1' => 'pu', 'pembimbing2' => 'pp', 'p1' => 'pu', 'p2' => 'pp', 'dpa' => 'pa', 'emailnya' => 'email', 'nomornya' => 'nomor', 'kontaknya' => 'kontak',
+        'ig' => 'instagram', 'insta' => 'instagram', 'instagramnya' => 'instagram', 'web' => 'website', 'situs' => 'website', 'webnya' => 'website', 'websitenya' => 'website',
+        'yt' => 'youtube', 'fb' => 'facebook', 'sosmed' => 'medsos', 'socmed' => 'medsos', 'jurusan' => 'prodi', 'informatika' => 'prodi',
         'deadline' => 'batas', 'dedlen' => 'batas', 'tenggat' => 'batas', 'upload' => 'unggah', 'aplod' => 'unggah', 'download' => 'unduh',
     ];
 
@@ -52,14 +54,14 @@ class RapikanTanya
     /** @param array<string, true> $kenal */
     protected static function satu(string $w, array $kenal): ?string
     {
+        if (isset(self::SINGKATAN[$w])) {
+            return self::SINGKATAN[$w];
+        }
         if (ctype_digit($w) || isset($kenal[$w])) {
             return $w;
         }
         if (in_array($w, self::PENGISI, true)) {
             return null;
-        }
-        if (isset(self::SINGKATAN[$w])) {
-            return self::SINGKATAN[$w];
         }
         // Klitik: sksku → sks saya, dosenmu → dosen, caranya → cara.
         if (preg_match('/^([a-z0-9]{2,}?)(ku|mu|nya)$/', $w, $m) && ($dasar = self::dikenal($m[1], $kenal)) !== null) {

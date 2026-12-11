@@ -3,6 +3,7 @@
 namespace App\Livewire\Pengaturan;
 
 use App\Models\HariLibur;
+use App\Support\KontakProdi;
 use App\Support\Pengaturan;
 use App\Support\PeriodePendaftaran;
 use Carbon\CarbonImmutable;
@@ -21,6 +22,10 @@ class Umum extends Component
     public string $prodiEmail = '';
 
     public string $prodiTelepon = '';
+
+    public string $prodiInstagram = '';
+
+    public string $prodiWebsite = '';
 
     public string $prodiKementerian = '';
 
@@ -57,6 +62,8 @@ class Umum extends Component
         $this->prodiUniversitas = (string) $p->get('prodi.universitas');
         $this->prodiEmail = (string) $p->get('prodi.email');
         $this->prodiTelepon = (string) $p->get('prodi.telepon');
+        $this->prodiInstagram = (string) $p->get('prodi.instagram');
+        $this->prodiWebsite = (string) $p->get('prodi.website');
         $this->prodiKementerian = (string) $p->get('prodi.kementerian');
         $this->prodiAlamat = (string) $p->get('prodi.alamat');
         $this->aplikasiKredit = (string) $p->get('aplikasi.kredit');
@@ -77,6 +84,8 @@ class Umum extends Component
             'prodiUniversitas' => ['required', 'string', 'max:100'],
             'prodiEmail' => ['nullable', 'email'],
             'prodiTelepon' => ['nullable', 'string', 'max:30'],
+            'prodiInstagram' => ['nullable', 'string', 'max:60'],
+            'prodiWebsite' => ['nullable', 'string', 'max:150'],
             'prodiKementerian' => ['nullable', 'string', 'max:150'],
             'prodiAlamat' => ['nullable', 'string', 'max:200'],
             'aplikasiKredit' => ['nullable', 'string', 'max:500'],
@@ -99,6 +108,8 @@ class Umum extends Component
             'prodi.universitas' => $this->prodiUniversitas,
             'prodi.email' => $this->prodiEmail ?: null,
             'prodi.telepon' => $this->prodiTelepon ?: null,
+            'prodi.instagram' => KontakProdi::rapikanInstagram($this->prodiInstagram),
+            'prodi.website' => KontakProdi::rapikanWebsite($this->prodiWebsite),
             'prodi.kementerian' => $this->prodiKementerian ?: null,
             'prodi.alamat' => $this->prodiAlamat ?: null,
             'aplikasi.kredit' => trim($this->aplikasiKredit) ?: null,

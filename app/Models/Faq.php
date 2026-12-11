@@ -14,7 +14,7 @@ class Faq extends Model
 
     /** Pengaturan yang boleh disisipkan ke jawaban sebagai [[kunci]] (jangan tambahkan pengaturan rahasia). */
     public const ANGKA = [
-        'prodi.nama', 'prodi.fakultas', 'prodi.universitas', 'prodi.email', 'prodi.telepon', 'prodi.alamat',
+        'prodi.nama', 'prodi.fakultas', 'prodi.universitas', 'prodi.email', 'prodi.telepon', 'prodi.alamat', 'prodi.instagram', 'prodi.website',
         'kompre.sks_min', 'kompre.nilai_lulus', 'periode.ujian.hari_awal_bulan', 'periode.kompre.hari_akhir_bulan',
         'bimbingan.min_log', 'akademik.batas_pa_hari', 'kemiripan.ambang', 'kemiripan.merah', 'revisi.minor_hari', 'revisi.major_hari',
         'sempro.sks_min', 'semhas.sks_min', 'semhas.maks_bulan', 'sidang.sks_min', 'sidang.maks_bulan', 'sidang.publikasi_min_bulan',

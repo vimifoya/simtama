@@ -64,6 +64,8 @@
                     @if (pengaturan('prodi.alamat'))<li class="flex gap-2"><x-ikon n="map-pin" size="15" class="mt-0.5 text-navy-300 shrink-0" />{{ pengaturan('prodi.alamat') }}</li>@endif
                     @if (pengaturan('prodi.email'))<li class="flex gap-2"><x-ikon n="mail" size="15" class="mt-0.5 text-navy-300 shrink-0" /><a href="mailto:{{ pengaturan('prodi.email') }}" class="hover:text-white break-all">{{ pengaturan('prodi.email') }}</a></li>@endif
                     @if (pengaturan('prodi.telepon'))<li class="flex gap-2"><x-ikon n="phone" size="15" class="mt-0.5 text-navy-300 shrink-0" />{{ pengaturan('prodi.telepon') }}</li>@endif
+                    @if ($ig = \App\Support\KontakProdi::instagram())<li class="flex gap-2"><x-ikon n="instagram" size="15" class="mt-0.5 text-navy-300 shrink-0" /><a href="{{ $ig[1] }}" target="_blank" rel="noopener" class="hover:text-white">{{ $ig[0] }}</a></li>@endif
+                    @if ($web = \App\Support\KontakProdi::website())<li class="flex gap-2"><x-ikon n="globe" size="15" class="mt-0.5 text-navy-300 shrink-0" /><a href="{{ $web[1] }}" target="_blank" rel="noopener" class="hover:text-white break-all">{{ $web[0] }}</a></li>@endif
                     <li class="text-navy-100/60">Akun dibuat oleh Staf Prodi. Belum punya akun? Hubungi Staf Prodi.</li>
                 </ul>
             </div>
