@@ -2,11 +2,17 @@
 
 namespace App\Http\Controllers\Publik;
 
+use App\Enums\StatusUjian;
+use App\Enums\TahapSkripsi;
 use App\Http\Controllers\Controller;
+use App\Models\Dosen;
 use App\Models\Pengumuman;
+use App\Models\Skripsi;
+use App\Models\Ujian;
 use App\Models\Unduhan;
 use App\Support\PeriodePendaftaran;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class BerandaController extends Controller
@@ -23,7 +29,23 @@ class BerandaController extends Controller
         $unduhan = Unduhan::query()->with('berkas')->where('publik', true)
             ->orderByDesc('utama')->orderBy('urutan')->orderBy('judul')->get();
 
+        // Seminar/sidang terjadwal yang terbuka untuk audiens.
+        $jadwal = Ujian::query()->with('skripsi.mahasiswa:id,nama,nim')
+            ->whereIn('status', [StatusUjian::Dijadwalkan, StatusUjian::Berlangsung])
+            ->where('jadwal_mulai', '>=', today())
+            ->orderBy('jadwal_mulai')->limit(5)->get();
+
+        // Angka ringkas untuk pita statistik, disimpan 10 menit agar beranda tetap ringan.
+        $angka = Cache::remember('beranda.angka', 600, fn () => [
+            'berjalan' => Skripsi::query()->where('aktif', true)->where('tahap', '!=', TahapSkripsi::Lulus->value)->count(),
+            'terjadwal' => Ujian::query()->where('status', StatusUjian::Dijadwalkan)->where('jadwal_mulai', '>=', today())->count(),
+            'lulus' => Skripsi::query()->whereYear('tgl_lulus', today()->year)->count(),
+            'dosen' => Dosen::query()->where('aktif', true)->count(),
+        ]);
+
         return view('publik.beranda', [
+            'jadwal' => $jadwal,
+            'angka' => $angka,
             'pengumuman' => $pengumuman,
             'kategori' => $kategori,
             'utama' => $unduhan->firstWhere('utama', true),

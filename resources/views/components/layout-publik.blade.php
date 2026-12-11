@@ -1,4 +1,4 @@
-@props(['title' => null])
+@props(['title' => null, 'gelap' => false])
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -10,9 +10,13 @@
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css'])
 </head>
-<body class="font-sans">
+<body @class(['font-sans', 'bd-body' => $gelap])>
 <div class="min-h-screen flex flex-col">
-    <header class="bg-navy/95 backdrop-blur border-t-[4px] border-gold text-navy-100 sticky top-0 z-20 shadow-lg shadow-navy/10">
+    <header @class([
+        'text-navy-100 sticky top-0 z-30',
+        'bg-navy/95 backdrop-blur border-t-[4px] border-gold shadow-lg shadow-navy/10' => ! $gelap,
+        'bd-kepala' => $gelap,
+    ])>
         <div class="max-w-6xl mx-auto px-4 md:px-6 flex items-center gap-3 h-16">
             <a href="{{ route('beranda') }}"><x-logo /></a>
             <nav class="hidden md:flex gap-0.5 ml-4 text-[13.5px] font-semibold" aria-label="Bagian halaman">
@@ -26,6 +30,13 @@
                 <a class="btn btn-gold ml-auto" href="{{ route('login') }}"><x-ikon n="user" size="15" />Masuk</a>
             @endauth
         </div>
+        @if ($gelap)
+            <nav class="md:hidden flex gap-1.5 overflow-x-auto px-4 pb-2.5 -mt-1 text-[12.5px] font-semibold bd-tanpa-scrollbar" aria-label="Bagian halaman">
+                @foreach (['pengumuman' => 'Pengumuman', 'jadwal' => 'Jadwal', 'unduhan' => 'Unduhan', 'alur' => 'Alur'] as $id => $label)
+                    <a class="shrink-0 px-3 py-1.5 rounded-full bg-white/[.06] ring-1 ring-inset ring-white/10 text-navy-100/90" href="#{{ $id }}">{{ $label }}</a>
+                @endforeach
+            </nav>
+        @endif
     </header>
 
     {{ $slot }}
