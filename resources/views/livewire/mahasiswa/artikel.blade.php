@@ -87,7 +87,7 @@
                         <li class="pl-4 relative text-[12.5px]">
                             <span @class(['absolute -left-[7px] top-1 w-3 h-3 rounded-full ring-2 ring-white', 'bg-emerald-500' => in_array($r->status, ['diterima', 'terbit']), 'bg-rose-500' => $r->status === 'ditolak', 'bg-gold' => in_array($r->status, ['review', 'revisi']), 'bg-slate-300' => $r->status === 'disubmit'])></span>
                             <span class="font-semibold text-slate-700">{{ \App\Models\Artikel::STATUS[$r->status][0] }}</span> <span class="text-slate-400">· {{ $r->tanggal->translatedFormat('j M Y') }}</span>
-                            @if ($r->berkas)· <a href="{{ route('berkas.show', [$r->berkas, 'lihat' => 1]) }}" target="_blank" class="link">{{ $r->status === 'diterima' ? 'LoA' : 'berkas' }}</a>@endif
+                            @if ($r->berkas)· <a href="{{ route('berkas.show', [$r->berkas, 'lihat' => 1]) }}" class="link">{{ $r->status === 'diterima' ? 'LoA' : 'berkas' }}</a>@endif
                             @if ($r->catatan)<div class="text-slate-500">{{ $r->catatan }}</div>@endif
                         </li>
                     @endforeach
@@ -114,7 +114,7 @@
                         </form>
                     @else
                         <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-slate-100">
-                            @if ($a->naskah)<a href="{{ route('berkas.show', [$a->naskah, 'lihat' => 1]) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />Naskah</a>@endif
+                            @if ($a->naskah)<a href="{{ route('berkas.show', [$a->naskah, 'lihat' => 1]) }}" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />Naskah</a>@endif
                             <button wire:click="pilih({{ $a->id }})" class="btn btn-sm ml-auto"><x-ikon n="pencil" size="14" />{{ $a->status === 'diterima' ? 'Tandai terbit' : 'Perbarui status' }}</button>
                         </div>
                     @endif

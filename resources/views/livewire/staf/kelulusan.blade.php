@@ -66,7 +66,7 @@
                                 <div class="text-[13px] font-semibold text-slate-800 flex flex-wrap items-center gap-1.5">{{ $p->nama }}
                                     @unless ($p->wajib)<span class="chip chip-neutral !py-0">opsional</span>@endunless
                                     @if ($p->ttd_basah)<span class="chip chip-warn !py-0">cek asli TTD basah</span>@endif</div>
-                                @if ($b?->berkas)<a href="{{ route('berkas.show', [$b->berkas, 'lihat' => 1]) }}" target="_blank" class="text-[12px] link truncate inline-block max-w-full">{{ $b->berkas->nama_asli }} · {{ $b->berkas->ukuranTerbaca() }}</a>
+                                @if ($b?->berkas)<a href="{{ route('berkas.show', [$b->berkas, 'lihat' => 1]) }}" class="text-[12px] link truncate inline-block max-w-full">{{ $b->berkas->nama_asli }} · {{ $b->berkas->ukuranTerbaca() }}</a>
                                 @else<span class="text-[12px] text-slate-400">belum diunggah</span>@endif
                             </div>
                             @if ($b && $ubah)

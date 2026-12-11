@@ -48,7 +48,7 @@
                     <div class="mb-2 flex flex-wrap gap-1.5 text-[12px]">
                         <span class="chip chip-neutral">TOEFL {{ $terpilih->skor_toefl ?? '—' }}</span>
                         <span class="chip chip-neutral">Turnitin {{ $terpilih->persen_turnitin !== null ? rtrim(rtrim(number_format((float) $terpilih->persen_turnitin, 2, ',', ''), '0'), ',').'%' : '—' }}</span>
-                        @if ($loaS)<span class="chip chip-ok">LoA · {{ $loaS->venue }} ({{ $loaS->peringkatLabel() }})</span>@if ($loaS->loa)<a href="{{ route('berkas.show', [$loaS->loa, 'lihat' => 1]) }}" target="_blank" class="link self-center">lihat LoA</a>@endif @endif
+                        @if ($loaS)<span class="chip chip-ok">LoA · {{ $loaS->venue }} ({{ $loaS->peringkatLabel() }})</span>@if ($loaS->loa)<a href="{{ route('berkas.show', [$loaS->loa, 'lihat' => 1]) }}" class="link self-center">lihat LoA</a>@endif @endif
                     </div>
                 @endif
                 <ul class="divide-y divide-slate-100 rounded-lg ring-1 ring-slate-200">
@@ -58,7 +58,7 @@
                                 <div class="text-[13px] font-semibold text-slate-800 flex flex-wrap items-center gap-1.5">{{ $b->persyaratan->nama }}
                                     @if ($b->persyaratan->ttd_basah)<span class="chip chip-warn !py-0">cek asli TTD basah</span>@endif</div>
                                 @if ($b->berkas)
-                                    <a href="{{ route('berkas.show', [$b->berkas, 'lihat' => 1]) }}" target="_blank" class="text-[12px] link truncate inline-block max-w-full">{{ $b->berkas->nama_asli }} · {{ $b->berkas->ukuranTerbaca() }}</a>
+                                    <a href="{{ route('berkas.show', [$b->berkas, 'lihat' => 1]) }}" class="text-[12px] link truncate inline-block max-w-full">{{ $b->berkas->nama_asli }} · {{ $b->berkas->ukuranTerbaca() }}</a>
                                 @endif
                             </div>
                             <div class="flex items-center gap-1">

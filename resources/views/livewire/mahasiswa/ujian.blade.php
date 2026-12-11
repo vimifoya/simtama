@@ -49,7 +49,7 @@
                         @foreach ($kini->berkas->sortBy(fn ($b) => [$b->persyaratan->urutan, $b->persyaratan_id]) as $b)
                             <li class="px-3 py-1.5 flex items-center gap-2 text-[12.5px]">
                                 <span class="flex-1 min-w-0 truncate">{{ $b->persyaratan->nama }}</span>
-                                @if ($b->berkas)<a href="{{ route('berkas.show', [$b->berkas, 'lihat' => 1]) }}" target="_blank" class="link shrink-0">lihat</a>@endif
+                                @if ($b->berkas)<a href="{{ route('berkas.show', [$b->berkas, 'lihat' => 1]) }}" class="link shrink-0">lihat</a>@endif
                                 <span class="chip {{ \App\Models\UjianBerkas::STATUS[$b->status][1] }} shrink-0">{{ \App\Models\UjianBerkas::STATUS[$b->status][0] }}</span>
                             </li>
                         @endforeach

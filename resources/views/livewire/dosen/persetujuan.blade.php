@@ -31,7 +31,7 @@
                                 <div class="flex gap-2 mt-2"><button wire:click="putuskanAcc({{ $ps->id }}, false)" class="btn btn-danger btn-sm">Kembalikan</button><button wire:click="$set('accId', null)" class="btn btn-ghost btn-sm">Batal</button></div></div>
                         @else
                             <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-slate-100">
-                                @if ($p->berkas)<a href="{{ route('berkas.show', $p->berkas) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />{{ $p->perubahan() ? 'Lampiran' : 'Naskah' }}</a>@endif
+                                @if ($p->berkas)<a href="{{ route('berkas.show', $p->berkas) }}" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />{{ $p->perubahan() ? 'Lampiran' : 'Naskah' }}</a>@endif
                                 <button wire:click="$set('accId', {{ $ps->id }})" class="btn btn-ghost btn-sm ml-auto">Perlu perbaikan</button>
                                 <button wire:click="putuskanAcc({{ $ps->id }}, true)" wire:confirm="Setujui {{ lcfirst($p->aturan()['judul']) }} ini?" class="btn btn-sm"><x-ikon n="check" size="14" />Setujui</button>
                             </div>
@@ -53,7 +53,7 @@
                         <div class="text-[12px] text-slate-500"><span class="font-semibold text-slate-700">{{ $log->skripsi->mahasiswa->nama }}</span> · {{ $log->tanggal->translatedFormat('D, j M Y') }} · {{ $log->fase->label() }}</div>
                         <div class="font-semibold text-slate-800 text-[13.5px] leading-snug">{{ $log->topik }}</div>
                         @if ($log->uraian)<p class="text-[12.5px] text-slate-600 mt-0.5 line-clamp-3">{{ $log->uraian }}</p>@endif
-                        @if ($log->berkas)<a href="{{ route('berkas.show', $log->berkas) }}" target="_blank" class="inline-flex items-center gap-1 text-[12px] text-navy-600 hover:underline mt-1"><x-ikon n="file" size="12" />{{ \Illuminate\Support\Str::limit($log->berkas->nama_asli, 36) }}</a>@endif
+                        @if ($log->berkas)<a href="{{ route('berkas.show', $log->berkas) }}" class="inline-flex items-center gap-1 text-[12px] text-navy-600 hover:underline mt-1"><x-ikon n="file" size="12" />{{ \Illuminate\Support\Str::limit($log->berkas->nama_asli, 36) }}</a>@endif
                         <input wire:model="tanggapan.{{ $log->id }}" class="field !h-8 mt-2 text-[12.5px]" placeholder="Tanggapan / saran (opsional)">
                     </div>
                     <div class="flex sm:flex-col gap-1.5 sm:w-28 shrink-0">
@@ -79,8 +79,8 @@
                         </div>
                         @if ($r = $a->riwayat->first())<p class="text-[12px] text-slate-500 mt-1">{{ $r->tanggal->translatedFormat('j M') }}: {{ $r->catatan ?? \App\Models\Artikel::STATUS[$r->status][0] }}</p>@endif
                         <div class="flex gap-2 mt-2">
-                            @if ($a->naskah)<a href="{{ route('berkas.show', [$a->naskah, 'lihat' => 1]) }}" target="_blank" class="link text-[12px]">naskah</a>@endif
-                            @if ($a->loa)<a href="{{ route('berkas.show', [$a->loa, 'lihat' => 1]) }}" target="_blank" class="link text-[12px]">LoA</a>@endif
+                            @if ($a->naskah)<a href="{{ route('berkas.show', [$a->naskah, 'lihat' => 1]) }}" class="link text-[12px]">naskah</a>@endif
+                            @if ($a->loa)<a href="{{ route('berkas.show', [$a->loa, 'lihat' => 1]) }}" class="link text-[12px]">LoA</a>@endif
                         </div>
                     </article>
                 @endforeach

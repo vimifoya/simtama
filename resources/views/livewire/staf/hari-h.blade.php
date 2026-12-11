@@ -5,7 +5,7 @@
         <x-status-chip :status="$u->status" />
         <div class="ml-auto flex flex-wrap gap-2">
             <a href="{{ route('ujian.ba-kosong', $u) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="printer" size="14" />Cetak BA & lembar nilai</a>
-            @if ($u->baScan)<a href="{{ route('berkas.show', [$u->baScan, 'lihat' => 1]) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />BA bertanda tangan</a>@endif
+            @if ($u->baScan)<a href="{{ route('berkas.show', [$u->baScan, 'lihat' => 1]) }}" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />BA bertanda tangan</a>@endif
             @if ($u->dikunci_at)<a href="{{ route('ujian.berita-acara', $u) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />Rekap nilai</a>@endif
         </div>
     </div>
@@ -36,7 +36,7 @@
                             <div class="text-[13px] font-semibold text-slate-800 truncate">{{ $d->dosen->nama_lengkap }}</div>
                             <div class="text-[11.5px] text-slate-400">{{ $d->peranLabel() }}{{ $d->naskah_diterima_at ? ' · naskah diterima' : '' }}{{ $d->dinilai_at ? ' · sudah menilai' : '' }}@if (! $d->dosen->user_id) · <span class="text-amber-600">tanpa akun</span>@endif</div>
                             @if ($d->dinilai_at)<div class="text-[11px] text-slate-500">Nilai <strong class="tabular-nums text-slate-700">{{ number_format((float) $d->nilai, 2, ',', '.') }}</strong></div>@endif
-                            @if ($d->revisi_oleh)<div class="text-[11px] text-slate-500">Revisi dicatat staf atas nama dosen @if ($d->buktiRevisi)· <a href="{{ route('berkas.show', [$d->buktiRevisi, 'lihat' => 1]) }}" target="_blank" class="link">bukti</a>@endif</div>@endif
+                            @if ($d->revisi_oleh)<div class="text-[11px] text-slate-500">Revisi dicatat staf atas nama dosen @if ($d->buktiRevisi)· <a href="{{ route('berkas.show', [$d->buktiRevisi, 'lihat' => 1]) }}" class="link">bukti</a>@endif</div>@endif
                             @if ($layanan->bolehNilaiAtasNama($d))
                                 <button wire:click="bukaAtasNama('nilai', {{ $d->id }})" class="link text-[11.5px]">{{ $d->dinilai_at ? 'Ubah nilai' : 'Isi nilai' }}</button>
                             @elseif ($layanan->bolehRevisiAtasNama($d))

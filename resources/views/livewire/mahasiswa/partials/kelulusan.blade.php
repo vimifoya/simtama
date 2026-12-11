@@ -48,7 +48,7 @@
                     @php $b = $berkasAkhir[$p->id] ?? null; @endphp
                     <li class="px-3 py-1.5 flex items-center gap-2 text-[12.5px]">
                         <span class="flex-1 min-w-0 truncate">{{ $p->nama }}@if ($b?->status === 'ditolak')<span class="block text-rose-700 text-[12px] whitespace-normal">{{ $b->catatan }}</span>@endif</span>
-                        @if ($b?->berkas)<a href="{{ route('berkas.show', [$b->berkas, 'lihat' => 1]) }}" target="_blank" class="link shrink-0">lihat</a>@endif
+                        @if ($b?->berkas)<a href="{{ route('berkas.show', [$b->berkas, 'lihat' => 1]) }}" class="link shrink-0">lihat</a>@endif
                         @if ($b)<span class="chip {{ \App\Models\UjianBerkas::STATUS[$b->status][1] }} shrink-0">{{ \App\Models\UjianBerkas::STATUS[$b->status][0] }}</span>@else<span class="chip chip-neutral shrink-0">belum</span>@endif
                     </li>
                 @endforeach

@@ -62,7 +62,7 @@
                 </ul>
                 <p class="text-[13px] text-slate-700 mb-3"><strong>Tema:</strong> {{ $terpilih->tema }}@if ($terpilih->fokus) <span class="text-slate-500">— {{ $terpilih->fokus }}</span>@endif</p>
                 <div class="flex flex-wrap gap-2 items-start">
-                    @if ($terpilih->transkrip)<a href="{{ route('berkas.show', $terpilih->transkrip) }}" target="_blank" class="btn btn-ghost"><x-ikon n="file" size="15" />Buka transkrip</a>@endif
+                    @if ($terpilih->transkrip)<a href="{{ route('berkas.show', $terpilih->transkrip) }}" class="btn btn-ghost"><x-ikon n="file" size="15" />Buka transkrip</a>@endif
                     <div class="flex-1 min-w-[220px]"><input wire:model="catatan" class="field" placeholder="Catatan bila perlu perbaikan">@error('catatan')<p class="err">{{ $message }}</p>@enderror</div>
                     <button wire:click="perbaikan" class="btn btn-danger">Perlu perbaikan</button>
                     @if ($terpilih->status === S::DisetujuiPa)<button wire:click="valid" class="btn"><x-ikon n="check" size="15" />Valid, jadikan peserta</button>@endif

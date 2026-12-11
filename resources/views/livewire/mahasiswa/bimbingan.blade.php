@@ -80,7 +80,7 @@
                             <span class="font-semibold text-slate-800 text-[13.5px] leading-snug">{{ $log->topik }}</span>
                             <span class="chip {{ $chip }}">{{ $lbl }}</span>
                         </div>
-                        <div class="text-[11.5px] text-slate-500 mt-0.5">{{ strtoupper($s->peranDosen($log->dosen) ?? '') }} {{ $log->dosen->nama }}@if ($log->berkas) · <a href="{{ route('berkas.show', $log->berkas) }}" target="_blank" class="text-navy-600 hover:underline">{{ \Illuminate\Support\Str::limit($log->berkas->nama_asli, 28) }}</a>@endif</div>
+                        <div class="text-[11.5px] text-slate-500 mt-0.5">{{ strtoupper($s->peranDosen($log->dosen) ?? '') }} {{ $log->dosen->nama }}@if ($log->berkas) · <a href="{{ route('berkas.show', $log->berkas) }}" class="text-navy-600 hover:underline">{{ \Illuminate\Support\Str::limit($log->berkas->nama_asli, 28) }}</a>@endif</div>
                         @if ($log->uraian)<p class="text-[12.5px] text-slate-600 mt-1 line-clamp-3">{{ $log->uraian }}</p>@endif
                         @if ($log->tanggapan)<p class="text-[12.5px] mt-1.5 rounded-md bg-navy-50/70 px-2.5 py-1.5 text-navy-700"><strong>Tanggapan:</strong> {{ $log->tanggapan }}</p>@endif
                     </div>
@@ -104,7 +104,7 @@
             @if ($acc)
                 <x-acc-status :p="$acc" />
                 <div class="flex flex-wrap gap-2 mt-3">
-                    @if ($acc->berkas)<a href="{{ route('berkas.show', $acc->berkas) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />Naskah</a>@endif
+                    @if ($acc->berkas)<a href="{{ route('berkas.show', $acc->berkas) }}" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />Naskah</a>@endif
                     @if ($acc->status === 'disetujui')<a href="{{ route('acc.pdf', $acc) }}" target="_blank" class="btn btn-gold btn-sm ml-auto"><x-ikon n="download" size="14" />Lembar ber-QR</a>@endif
                 </div>
             @endif

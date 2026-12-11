@@ -27,7 +27,7 @@
                         </form>
                     @else
                         <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-slate-100">
-                            @if ($k->transkrip)<a href="{{ route('berkas.show', $k->transkrip) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />Transkrip</a>@endif
+                            @if ($k->transkrip)<a href="{{ route('berkas.show', $k->transkrip) }}" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />Transkrip</a>@endif
                             <button wire:click="$set('kembalikanId', {{ $k->id }})" class="btn btn-ghost btn-sm ml-auto">Perlu perbaikan</button>
                             <button wire:click="setujui({{ $k->id }})" class="btn btn-sm"><x-ikon n="check" size="14" />Setujui</button>
                         </div>

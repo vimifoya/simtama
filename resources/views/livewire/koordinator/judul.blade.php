@@ -31,7 +31,7 @@
             <h3 class="text-[15.5px] font-bold text-navy leading-snug">{{ $terpilih->judul }}</h3>
             <p class="text-[13px] text-slate-600 mt-1.5 whitespace-pre-line">{{ $terpilih->ringkasan }}</p>
             <div class="flex flex-wrap gap-2 mt-2">
-                @if ($terpilih->proposal)<a href="{{ route('berkas.show', $terpilih->proposal) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />Draf proposal</a>@endif
+                @if ($terpilih->proposal)<a href="{{ route('berkas.show', $terpilih->proposal) }}" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />Draf proposal</a>@endif
                 @if ($terpilih->alasan_usulan)<span class="text-[12.5px] text-slate-500 self-center"><strong>Alasan usulan:</strong> {{ $terpilih->alasan_usulan }}</span>@endif
             </div>
 

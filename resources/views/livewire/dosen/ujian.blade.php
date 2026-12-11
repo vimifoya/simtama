@@ -94,7 +94,7 @@
                             </div>
                             @if ($rubrikArtikel)
                                 <div class="eyebrow mt-3 mb-1.5 flex flex-wrap items-center gap-1.5">Publikasi ilmiah (Lamp. 30)
-                                    @if ($artikel)<span class="normal-case tracking-normal font-normal text-slate-500">· {{ $artikel->venue }}, {{ $artikel->peringkatLabel() }}@if ($artikel->loa) · <a href="{{ route('berkas.show', [$artikel->loa, 'lihat' => 1]) }}" target="_blank" class="link">LoA</a>@endif</span>@endif</div>
+                                    @if ($artikel)<span class="normal-case tracking-normal font-normal text-slate-500">· {{ $artikel->venue }}, {{ $artikel->peringkatLabel() }}@if ($artikel->loa) · <a href="{{ route('berkas.show', [$artikel->loa, 'lihat' => 1]) }}" class="link">LoA</a>@endif</span>@endif</div>
                                 <div class="grid gap-1.5">
                                     @foreach ($rubrikArtikel as $r)
                                         <label class="flex items-center gap-2 text-[12.5px]">
@@ -128,7 +128,7 @@
                         <div class="mt-3 rounded-xl bg-gold-50/50 ring-1 ring-inset ring-gold/30 p-3">
                             @if ($rev)
                                 <div class="text-[12.5px] flex flex-wrap items-center gap-2"><x-ikon n="file" size="14" class="text-navy" />Versi {{ $rev->versi }} · {{ $rev->created_at->translatedFormat('j M H:i') }}
-                                    @if ($rev->berkas)<a href="{{ route('berkas.show', [$rev->berkas, 'lihat' => 1]) }}" target="_blank" class="link">buka naskah</a>@endif</div>
+                                    @if ($rev->berkas)<a href="{{ route('berkas.show', [$rev->berkas, 'lihat' => 1]) }}" class="link">buka naskah</a>@endif</div>
                                 @if ($rev->catatan)<p class="text-[12px] text-slate-500 mt-1">“{{ $rev->catatan }}”</p>@endif
                             @endif
                             <textarea wire:model="catatan" rows="2" class="field mt-2" placeholder="Catatan (wajib bila masih perlu diperbaiki)"></textarea>

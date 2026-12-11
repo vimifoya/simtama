@@ -13,7 +13,7 @@
     <header class="bg-navy text-navy-100 border-t-[3px] border-gold shrink-0">
         <div class="flex items-center gap-2 md:gap-3 px-3 md:px-4 h-14">
             @if ($kembali)
-                <a href="{{ $kembali }}" class="btn btn-line btn-icon !h-9 !w-9 shrink-0" title="Kembali" aria-label="Kembali"><x-ikon n="arrow-left" size="17" /></a>
+                <a href="{{ $kembali }}" onclick="if (history.length > 1) { history.back(); return false; }" class="btn btn-line btn-icon !h-9 !w-9 shrink-0" title="Kembali" aria-label="Kembali"><x-ikon n="arrow-left" size="17" /></a>
             @endif
             <span class="w-9 h-9 rounded-lg bg-white/10 text-gold flex items-center justify-center shrink-0"><x-ikon :n="$jenis === 'pdf' ? 'file' : 'eye'" size="17" /></span>
             <div class="min-w-0 flex-1">
