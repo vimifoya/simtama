@@ -42,6 +42,9 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   Pindah jalur: skripsi sama; `tahapPindah` Penelitian/Semhas ↔ Artikel; ke publikasi wajib lampiran Lamp. 20. Diblokir bila ujian berjalan/revisi belum selesai, permohonan lain menunggu, atau tahap ≥ Sidang (pindah) / ≥ administrasi akhir.
 - Kelulusan: `App\Services\LayananKelulusan` (berkas syarat `untuk = akhir` di tabel `berkas_akhir`, staf periksa, sahkan → nilai akhir dari `config('simtama.nilai_akhir')`
   + huruf `SkalaNilai`, `skripsi.kode_lulus` untuk QR lembar nilai, mahasiswa.status = lulus). Halaman staf `/kelola/kelulusan` (izin `kelola-kelulusan`).
+- Mahasiswa transisi: `Skripsi::isTransisi()` (kolom `transisi` null=otomatis/true/false; otomatis bila `data_migrasi` atau `tgl_mulai` < pengaturan `kompre.transisi_sebelum`).
+  Kompre: syarat Sempro untuk biasa, syarat Sidang untuk transisi (`LayananUjian::cek`). Halaman staf `/kelola/transisi` (izin `kelola-master`) + impor CSV
+  `App\Services\ImporMigrasi` (skripsi langsung ke tahapnya, Sempro/Semhas lama = ujian `data_migrasi` RevisiDisetujui, log kartu kertas opsional). Rekap: `transisiBelumKompre()`.
 - Absen audiens QR (opsional, nonaktif default): `App\Services\HadirQr`. Diizinkan di pengaturan `ujian.qr_audiens` (halaman Syarat), staf menyalakan per seminar
   di hari-H (`ujian.qr_aktif`, rahasia baru tiap dinyalakan). Kode = HMAC(rahasia, slot `ujian.qr_detik`), sah 2 slot ke belakang; halaman `/hadir/{ujian.kode}/{kode}`
   (`Mahasiswa\Hadir`) → "Saya hadir" → `tambahAudiens(..., 'qr')`. QR memakai APP_URL, jadi APP_URL harus alamat yang bisa dibuka dari HP.

@@ -80,6 +80,28 @@
                 </ul>
             </section>
         </div>
+
+        <section class="card !p-0 overflow-hidden">
+            <div class="card-head px-4 pt-4 !mb-2">
+                <span class="card-ikon !bg-gold-50 !text-gold-700 !ring-gold/30"><x-ikon n="clipboard" size="16" /></span>
+                <div class="flex-1"><div class="card-title">Mahasiswa transisi belum lulus Kompre</div><div class="card-sub">Skripsi sudah berjalan sebelum aturan Kompre-sebelum-Sempro; wajib lulus Kompre sebelum daftar Sidang</div></div>
+                <span class="chip {{ $transisi->isEmpty() ? 'chip-ok' : 'chip-warn' }}">{{ $transisi->count() }}</span>
+                <a href="{{ route('laporan.csv', ['jenis' => 'transisi', 'tahun' => $tahun]) }}" class="btn btn-ghost btn-sm"><x-ikon n="download" size="14" />CSV</a>
+            </div>
+            <ul class="divide-y divide-slate-100 grid sm:grid-cols-2 sm:divide-y-0 sm:gap-x-4 px-0 sm:px-4 sm:pb-3">
+                @forelse ($transisi as $s)
+                    <li class="px-4 sm:px-0 py-2 flex items-center gap-2.5 sm:border-b sm:border-slate-100" wire:key="tr{{ $s->id }}">
+                        <div class="min-w-0 flex-1">
+                            <div class="text-[13px] font-semibold text-slate-800 leading-tight truncate">{{ $s->mahasiswa->nama }} <span class="font-mono font-normal text-[11.5px] text-slate-400">{{ $s->mahasiswa->nim }}</span></div>
+                            <div class="text-[12px] text-slate-500">{{ $s->tahap->label() }} · {{ $s->jalur->label() }}{{ $s->data_migrasi ? ' · data migrasi' : '' }}</div>
+                        </div>
+                        @if ($s->tahap === \App\Enums\TahapSkripsi::Sidang)<span class="chip chip-bad shrink-0">Sidang terkunci</span>@endif
+                    </li>
+                @empty
+                    <li class="sm:col-span-2"><x-kosong ikon="check-circle" judul="Tidak ada" pesan="Semua mahasiswa transisi sudah lulus Kompre." class="!py-5" /></li>
+                @endforelse
+            </ul>
+        </section>
     @elseif ($tab === 'ujian')
         @php
             $total = collect($jenisUjian)->mapWithKeys(fn ($j) => [$j->value => collect(['daftar', 'terlaksana', 'minor', 'major', 'ulang', 'batal'])

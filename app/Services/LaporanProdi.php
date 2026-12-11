@@ -99,6 +99,14 @@ class LaporanProdi
         return $hasil->sortBy(fn ($r) => [['lewat' => 0, 'dekat' => 1, 'diam' => 2][$r['tingkat']], $r['tanggal']?->timestamp ?? 0])->values();
     }
 
+    /** Mahasiswa transisi (Kompre sebelum Sidang) yang belum lulus Kompre. @return Collection<int, Skripsi> */
+    public function transisiBelumKompre(): Collection
+    {
+        return $this->berjalan()->load(['mahasiswa.kompre' => fn ($q) => $q->where('status', 'lulus'), 'pembimbingAktif.dosen'])
+            ->filter(fn (Skripsi $s) => $s->isTransisi() && $s->mahasiswa->kompre->isEmpty())
+            ->sortBy(fn (Skripsi $s) => [array_search($s->tahap, TahapSkripsi::cases(), true) * -1, $s->mahasiswa->nim])->values();
+    }
+
     /**
      * Seminar/sidang per bulan periode pendaftaran.
      *
@@ -185,6 +193,9 @@ class LaporanProdi
             'perhatian' => array_merge([['NPM', 'Nama', 'Jalur', 'Tahap', 'Keterangan', 'PU', 'PP']],
                 $this->perhatian()->map(fn ($r) => [$r['skripsi']->mahasiswa->nim, $r['skripsi']->mahasiswa->nama, $r['skripsi']->jalur->label(), $r['skripsi']->tahap->label(), $r['alasan'],
                     $r['skripsi']->pembimbingAktif->firstWhere('peran', 'pu')?->dosen->nama_lengkap, $r['skripsi']->pembimbingAktif->firstWhere('peran', 'pp')?->dosen->nama_lengkap])->all()),
+            'transisi' => array_merge([['NPM', 'Nama', 'Jalur', 'Tahap', 'Data migrasi', 'PU', 'PP']],
+                $this->transisiBelumKompre()->map(fn (Skripsi $s) => [$s->mahasiswa->nim, $s->mahasiswa->nama, $s->jalur->label(), $s->tahap->label(), $s->data_migrasi ? 'Ya' : 'Tidak',
+                    $s->pembimbingAktif->firstWhere('peran', 'pu')?->dosen->nama_lengkap, $s->pembimbingAktif->firstWhere('peran', 'pp')?->dosen->nama_lengkap])->all()),
             'ujian' => array_merge([['Bulan', 'Jenis', 'Mendaftar', 'Terlaksana', 'Minor', 'Major', 'Ulang', 'Batal/gugur']],
                 collect($this->ujianPerBulan($tahun))->flatMap(fn ($r) => collect($r['jenis'])->filter(fn ($v) => $v['daftar'] > 0)
                     ->map(fn ($v, $j) => [$bulan($r['bulan']), JenisUjian::from($j)->singkat(), $v['daftar'], $v['terlaksana'], $v['minor'], $v['major'], $v['ulang'], $v['batal']])->values())->all()),

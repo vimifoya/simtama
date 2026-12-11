@@ -80,12 +80,13 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::livewire('/kelola/kompre', Livewire\Staf\Kompre::class)->middleware('permission:kelola-kompre')->name('kelola.kompre');
+    Route::livewire('/kelola/transisi', Livewire\Staf\Transisi::class)->middleware('permission:kelola-master')->name('kelola.transisi');
     Route::livewire('/koordinator-prodi/rekomendasi-sidang', Livewire\KoordinatorProdi\RekomendasiSidang::class)->middleware('permission:setujui-sidang')->name('kaprodi.sidang');
     Route::livewire('/kelola/kelulusan', Livewire\Staf\Kelulusan::class)->middleware('permission:kelola-kelulusan|setujui-sidang')->name('kelola.kelulusan');
     Route::get('/kelulusan/{skripsi}/lembar-nilai', [KelulusanController::class, 'lembarNilai'])->name('kelulusan.pdf');
     Route::middleware('permission:lihat-laporan')->group(function () {
         Route::livewire('/laporan', Livewire\Laporan\Index::class)->name('laporan');
-        Route::get('/laporan/{jenis}.csv', LaporanController::class)->whereIn('jenis', ['tahap', 'perhatian', 'ujian', 'kelulusan', 'dosen'])->name('laporan.csv');
+        Route::get('/laporan/{jenis}.csv', LaporanController::class)->whereIn('jenis', ['tahap', 'perhatian', 'transisi', 'ujian', 'kelulusan', 'dosen'])->name('laporan.csv');
     });
     Route::middleware('permission:kelola-ujian')->group(function () {
         Route::livewire('/kelola/seminar', Livewire\Staf\Ujian::class)->name('kelola.ujian');

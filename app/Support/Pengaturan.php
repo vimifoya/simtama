@@ -39,6 +39,8 @@ class Pengaturan
         'kompre.ipk_min' => 2.75,
         'kompre.nilai_lulus' => 70,
         'judul.wajib_lulus_kompre' => true,
+        // Mahasiswa transisi: skripsi yang dimulai sebelum tanggal ini (Y-m-d) cukup lulus Kompre sebelum daftar Sidang.
+        'kompre.transisi_sebelum' => null,
 
         // Bimbingan: jumlah log disetujui minimal per fase (pengganti 10 ttd kartu bimbingan).
         'bimbingan.min_log' => 10,

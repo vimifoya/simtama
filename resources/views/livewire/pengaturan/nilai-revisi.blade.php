@@ -11,6 +11,8 @@
         </div>
         <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-100">
             <label class="pilihan"><input type="checkbox" wire:model="wajibKompre" class="cek">Pengajuan judul wajib sudah lulus Kompre</label>
+            <label class="pilihan !h-auto py-1.5 flex-wrap"><span>Mahasiswa transisi: skripsi dimulai sebelum</span><input wire:model="transisiSebelum" type="date" class="field !h-8 !w-auto"><span class="text-[11.5px] text-slate-500 basis-full">Kompre cukup lulus sebelum daftar Sidang. Kosongkan bila tidak ada.</span></label>
+            @error('transisiSebelum')<p class="err basis-full">{{ $message }}</p>@enderror
             <button class="btn ml-auto"><x-ikon n="check" size="16" />Simpan</button>
         </div>
     </form>
