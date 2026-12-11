@@ -59,6 +59,10 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   (`LayananUjian::nilaiAtasNama`, `ujian_dosen.dinilai_oleh`); hasil dikunci staf dengan scan BA bertanda tangan basah wajib (`kunciOlehStaf`, `ujian.ba_scan_id/dikunci_oleh`).
   PDF `ujian.berita-acara` kini "Rekap nilai". Revisi hanya diperiksa PU & PP (`UjianDosen::PERAN_REVISI`); staf bisa mencatat keputusan revisi dengan scan (`revisiAtasNama`).
   Penguji Semhas/Sidang otomatis = penguji ujian sebelumnya (`ujianSebelumnya`), Koordinator Skripsi bisa mengganti di halaman Penguji.
+- Kontrol admin: "Masuk sebagai" pengguna lain (`MasukSebagaiController`, session `penyamar_id`, banner + tombol kembali; tidak bisa ke admin lain/berantai; sandi awal tidak memaksa),
+  koreksi data `/admin/koreksi` (`Livewire\Admin\Koreksi`: tahap/jalur/judul skripsi, status/hasil/jadwal ujian, status/nilai Kompre; tanpa notifikasi, wajib alasan),
+  semua tercatat di `log_admin` (`LogAdmin::catat`, sebelum→sesudah), halaman `/admin/log`. Periode: buka darurat staf (`Staf\BukaDarurat`, `periode.darurat_*`),
+  periode dipersingkat menyimpan `periode.batas_proses` agar pendaftar lama tetap diproses (`Periode::untukPendaftar`, gugur memakai `batasProses()`).
 - Akses unduh berkas privat: `Berkas::bolehDilihat()` menurut pemiliknya (Ujian, Skripsi, Mahasiswa, Persyaratan).
 - PDF: barryvdh/laravel-dompdf (view di `resources/views/pdf`), QR lewat `App\Support\KodeQr::dataUri()` (chillerlan/php-qrcode, perlu ekstensi GD). Verifikasi publik `/verifikasi/{kode}` (ACC proposal atau berita acara ujian).
 - Notifikasi: `App\Notifications\Pemberitahuan` (database langsung + email lewat antrean bila ada email). Lonceng di layout, halaman `/notifikasi`.

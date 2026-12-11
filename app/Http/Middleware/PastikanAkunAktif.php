@@ -22,7 +22,7 @@ class PastikanAkunAktif
             return redirect()->route('login')->withErrors(['login' => 'Akun Anda dinonaktifkan. Hubungi Staf Prodi.']);
         }
 
-        if ($user && $user->must_change_password
+        if ($user && $user->must_change_password && ! $request->session()->has('penyamar_id')
             && ! $request->routeIs('profile.*', 'password.update', 'logout', 'peran.ganti')) {
             return redirect()->route('profile.edit')
                 ->with('status', 'Silakan ganti kata sandi awal Anda sebelum melanjutkan.');

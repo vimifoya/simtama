@@ -61,6 +61,10 @@ class Menu
                 ['label' => 'Pengumuman', 'ikon' => 'megaphone', 'route' => 'kelola.pengumuman', 'aktif' => 'kelola.pengumuman*', 'izin' => Izin::KelolaPengumuman],
                 ['label' => 'Unduhan', 'ikon' => 'download', 'route' => 'kelola.unduhan', 'aktif' => 'kelola.unduhan*', 'izin' => Izin::KelolaPengumuman],
             ]],
+            ['grup' => 'Admin', 'item' => [
+                ['label' => 'Koreksi data', 'ikon' => 'pencil', 'route' => 'admin.koreksi', 'aktif' => 'admin.koreksi', 'izin' => fn (User $u) => $u->hasRole('admin')],
+                ['label' => 'Log admin', 'ikon' => 'clock', 'route' => 'admin.log', 'aktif' => 'admin.log', 'izin' => fn (User $u) => $u->hasRole('admin')],
+            ]],
             ['grup' => 'Pengaturan', 'item' => [
                 ['label' => 'Umum & kalender', 'ikon' => 'calendar', 'route' => 'pengaturan.umum', 'aktif' => 'pengaturan.umum', 'izin' => Izin::KelolaPengaturan],
                 ['label' => 'Nilai & revisi', 'ikon' => 'award', 'route' => 'pengaturan.nilai', 'aktif' => 'pengaturan.nilai', 'izin' => Izin::KelolaPengaturan],

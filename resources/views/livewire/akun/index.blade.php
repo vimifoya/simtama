@@ -65,6 +65,11 @@
                         <div class="aksi">
                             <button wire:click="edit({{ $u->id }})" class="btn btn-ghost btn-sm" title="Ubah"><x-ikon n="pencil" size="14" /><span class="hidden xl:inline">Ubah</span></button>
                             <button wire:click="resetSandi({{ $u->id }})" wire:confirm="Buat kata sandi sementara baru untuk {{ $u->name }}?" class="btn btn-ghost btn-sm" title="Reset sandi"><x-ikon n="refresh" size="14" /><span class="hidden xl:inline">Reset sandi</span></button>
+                            @if (auth()->user()->hasRole('admin') && ! session('penyamar_id') && $u->id !== auth()->id() && $u->is_active && ! $u->hasRole('admin'))
+                                <form method="POST" action="{{ route('masuk-sebagai', $u) }}" class="inline">@csrf
+                                    <button class="btn btn-soft btn-sm" title="Masuk sebagai {{ $u->name }}"><x-ikon n="log-in" size="14" /><span class="hidden xl:inline">Masuk sebagai</span></button>
+                                </form>
+                            @endif
                             @if ($u->id !== auth()->id())
                                 <button wire:click="toggleAktif({{ $u->id }})" class="btn btn-sm {{ $u->is_active ? 'btn-danger' : 'btn-soft' }}" title="{{ $u->is_active ? 'Nonaktifkan' : 'Aktifkan' }}"><x-ikon n="power" size="14" /><span class="hidden xl:inline">{{ $u->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</span></button>
                             @endif

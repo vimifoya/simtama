@@ -5,6 +5,7 @@ use App\Http\Controllers\BerkasController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KelulusanController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\MasukSebagaiController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Publik\BerandaController;
 use App\Http\Controllers\UjianController;
@@ -22,6 +23,8 @@ Route::get('/verifikasi/{kode}', [AccController::class, 'verifikasi'])->name('ve
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::post('/peran', [DashboardController::class, 'gantiPeran'])->name('peran.ganti');
+    Route::post('/masuk-sebagai/kembali', [MasukSebagaiController::class, 'kembali'])->name('masuk-sebagai.kembali');
+    Route::post('/masuk-sebagai/{user}', [MasukSebagaiController::class, 'mulai'])->middleware('role:admin')->name('masuk-sebagai');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -93,6 +96,11 @@ Route::middleware('auth')->group(function () {
         Route::livewire('/kelola/seminar', Livewire\Staf\Ujian::class)->name('kelola.ujian');
         Route::livewire('/kelola/seminar/{ujian}', Livewire\Staf\HariH::class)->name('kelola.ujian.hari');
         Route::livewire('/pengaturan/syarat', Livewire\Pengaturan\Syarat::class)->name('pengaturan.syarat');
+    });
+
+    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::livewire('/koreksi', Livewire\Admin\Koreksi::class)->name('koreksi');
+        Route::livewire('/log', Livewire\Admin\Log::class)->name('log');
     });
 
     Route::prefix('pengaturan')->name('pengaturan.')->group(function () {
