@@ -4,15 +4,22 @@ namespace App\Livewire\Pengaturan;
 
 use App\Models\HariLibur;
 use App\Support\KontakProdi;
+use App\Support\KopSurat;
 use App\Support\Pengaturan;
 use App\Support\PeriodePendaftaran;
 use Carbon\CarbonImmutable;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 #[Title('Pengaturan umum & kalender')]
 class Umum extends Component
 {
+    use WithFileUploads;
+
+    /** Logo kop surat baru (PNG/JPG). */
+    public $logoKop = null;
+
     public string $prodiNama = '';
 
     public string $prodiFakultas = '';
@@ -74,6 +81,29 @@ class Umum extends Component
         $this->hariDosen = array_map('strval', $p->get('kalender.dosen.hari_kerja'));
         $this->hariAwalBulan = (int) $p->get('periode.ujian.hari_awal_bulan');
         $this->hariAkhirBulan = (int) $p->get('periode.kompre.hari_akhir_bulan');
+    }
+
+    public function simpanLogo(Pengaturan $p): void
+    {
+        $this->validate(['logoKop' => ['required', 'image', 'mimes:png,jpg,jpeg', 'max:3072']], [], ['logoKop' => 'logo kop']);
+        $ext = strtolower($this->logoKop->getClientOriginalExtension()) === 'png' ? 'png' : 'jpg';
+        $dir = storage_path('app/kop');
+        is_dir($dir) || mkdir($dir, 0775, true);
+        foreach (glob($dir.'/logo.*') ?: [] as $lama) {
+            @unlink($lama);
+        }
+        file_put_contents(storage_path('app/'.KopSurat::BERKAS_LOGO.'.'.$ext), $this->logoKop->get());
+        $p->set(['prodi.logo_kop' => $ext]);
+        $this->reset('logoKop');
+        session()->flash('status', 'Logo kop disimpan.');
+    }
+
+    public function hapusLogo(Pengaturan $p): void
+    {
+        foreach (glob(storage_path('app/kop/logo.*')) ?: [] as $lama) {
+            @unlink($lama);
+        }
+        $p->set(['prodi.logo_kop' => null]);
     }
 
     public function simpan(Pengaturan $p): void

@@ -3,32 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Lembar Nilai Skripsi {{ $s->mahasiswa->nim }}</title>
+@include('pdf.partials.gaya')
 <style>
-    @page { margin: 2.2cm 2.2cm 2cm; }
-    body { font-family: DejaVu Sans, sans-serif; font-size: 10.5pt; color: #1e293b; line-height: 1.45; }
-    .kop { border-bottom: 3px solid #151B54; padding-bottom: 8px; margin-bottom: 18px; }
-    .kop .univ { font-size: 9pt; color: #475569; letter-spacing: .5px; text-transform: uppercase; }
-    .kop .prodi { font-size: 13pt; font-weight: bold; color: #151B54; }
-    h1 { font-size: 13pt; text-align: center; color: #151B54; margin: 0 0 4px; text-transform: uppercase; letter-spacing: .5px; }
-    .sub { text-align: center; color: #64748b; font-size: 9.5pt; margin-bottom: 18px; }
-    table.data td { padding: 3px 6px 3px 0; vertical-align: top; }
-    table.data td.k { width: 30%; color: #475569; }
-    table.nilai { width: 100%; border-collapse: collapse; margin-top: 16px; }
-    table.nilai th, table.nilai td { border: 1px solid #cbd5e1; padding: 7px 8px; font-size: 9.5pt; }
-    table.nilai th { background: #f1f5f9; color: #334155; text-align: left; }
-    table.nilai td.n { text-align: right; width: 16%; }
-    table.nilai tr.total td { font-weight: bold; background: #f8fafc; color: #151B54; }
-    .huruf { font-size: 22pt; font-weight: bold; color: #151B54; }
-    .verif { margin-top: 26px; border: 1px solid #FFD100; background: #fffbea; padding: 10px; }
-    .verif td { vertical-align: middle; }
-    .kecil { font-size: 8.5pt; color: #64748b; }
+    .huruf { font-size: 18pt; font-weight: bold; }
+    table.garis tr.total td { font-weight: bold; }
 </style>
 </head>
 <body>
-<div class="kop">
-    <div class="univ">{{ pengaturan('prodi.universitas') }} · {{ pengaturan('prodi.fakultas') }}</div>
-    <div class="prodi">Program Studi {{ pengaturan('prodi.nama') }}</div>
-</div>
+@include('pdf.partials.kop')
 
 <h1>Lembar Nilai Akhir Skripsi</h1>
 <div class="sub">Jalur {{ $s->jalur->label() }}</div>
@@ -43,24 +25,24 @@
     <tr><td class="k">Tanggal lulus</td><td>: {{ $s->tgl_lulus->translatedFormat('j F Y') }}</td></tr>
 </table>
 
-<table class="nilai">
-    <tr><th>Komponen</th><th>Keterangan</th><th class="n">Nilai</th><th class="n">Bobot</th><th class="n">Nilai × bobot</th></tr>
+<table class="garis">
+    <tr><th>KOMPONEN</th><th>KETERANGAN</th><th class="n">NILAI</th><th class="n">BOBOT</th><th class="n">NILAI × BOBOT</th></tr>
     @foreach ($r['komponen'] as $k)
         <tr>
             <td>{{ $k['nama'] }}</td>
             <td class="kecil">{{ $k['ket'] }}</td>
-            <td class="n">{{ number_format((float) $k['nilai'], 2, ',', '.') }}</td>
-            <td class="n">{{ $k['bobot'] }}%</td>
-            <td class="n">{{ number_format((float) $k['kontribusi'], 2, ',', '.') }}</td>
+            <td class="kanan-angka">{{ number_format((float) $k['nilai'], 2, ',', '.') }}</td>
+            <td class="kanan-angka">{{ $k['bobot'] }}%</td>
+            <td class="kanan-angka">{{ number_format((float) $k['kontribusi'], 2, ',', '.') }}</td>
         </tr>
     @endforeach
-    <tr class="total"><td colspan="4">Nilai akhir</td><td class="n">{{ number_format((float) $s->nilai_akhir, 2, ',', '.') }}</td></tr>
+    <tr class="total"><td colspan="4">Nilai akhir</td><td class="kanan-angka">{{ number_format((float) $s->nilai_akhir, 2, ',', '.') }}</td></tr>
 </table>
 
 <p style="margin-top:14px">Nilai huruf: <span class="huruf">{{ $s->nilai_huruf }}</span></p>
 <p class="kecil">Nilai seminar & sidang adalah rata-rata nilai rubrik dosen yang hadir. Skor durasi dihitung dari tanggal Seminar Proposal sampai Sidang Skripsi.</p>
 
-<table class="verif" width="100%">
+<table class="verif">
     <tr>
         <td width="110"><img src="{{ $qr }}" width="100" height="100" alt="QR verifikasi"></td>
         <td>

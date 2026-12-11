@@ -15,6 +15,7 @@ use App\Http\Controllers\Publik\BerandaController;
 use App\Http\Controllers\PushController;
 use App\Http\Controllers\UjianController;
 use App\Livewire;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Route;
 
 // ---- Publik -----------------------------------------------------------------
@@ -147,6 +148,7 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('pengaturan')->name('pengaturan.')->group(function () {
         Route::livewire('/umum', Livewire\Pengaturan\Umum::class)->middleware('permission:kelola-pengaturan')->name('umum');
+        Route::get('/kop-pratinjau', fn () => Pdf::loadView('pdf.contoh-kop')->setPaper('a4')->stream('contoh-kop.pdf'))->middleware('permission:kelola-pengaturan')->name('kop');
         Route::livewire('/nilai', Livewire\Pengaturan\NilaiRevisi::class)->middleware('permission:kelola-pengaturan')->name('nilai');
         Route::livewire('/penyimpanan', Livewire\Pengaturan\Penyimpanan::class)->middleware('permission:kelola-penyimpanan')->name('penyimpanan');
     });

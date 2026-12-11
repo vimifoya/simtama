@@ -16,8 +16,14 @@
                 <div class="col-span-2 sm:col-span-3"><label class="label">Pengembang sistem (jawaban asisten untuk "siapa yang membuat SIMTAMA?")</label><textarea wire:model="aplikasiKredit" rows="2" class="field" placeholder="SIMTAMA dikembangkan untuk Program Studi Informatika, Universitas Bengkulu."></textarea>@error('aplikasiKredit')<p class="err">{{ $message }}</p>@enderror</div>
             </div>
             <div class="mt-3"><label class="label">Batas email undangan akun per jam</label><div class="flex items-center gap-2"><input wire:model="undanganPerJam" type="number" min="1" max="1000" class="field !w-24"><span class="muted">email/jam · sesuaikan dengan batas kirim email hosting (undangan dikirim bertahap oleh cron)</span></div>@error('undanganPerJam')<p class="err">{{ $message }}</p>@enderror</div>
-            <div class="eyebrow mt-4 mb-1.5">Kop & tanda tangan berita acara</div>
+            <div class="eyebrow mt-4 mb-1.5 flex items-center gap-2">Kop surat resmi & tanda tangan <a href="{{ route('pengaturan.kop') }}" target="_blank" class="ml-auto normal-case tracking-normal text-[12px] font-semibold text-navy underline">Lihat contoh kop (PDF)</a></div>
             <div class="grid gap-3 grid-cols-2 sm:grid-cols-3">
+                <div class="col-span-2 sm:col-span-3 flex flex-wrap items-center gap-3">
+                    @if ($logoKopSaatIni = \App\Support\KopSurat::logo())<img src="{{ $logoKopSaatIni }}" alt="Logo kop" class="w-14 h-14 object-contain rounded-lg ring-1 ring-slate-200 bg-white p-1">@endif
+                    <div class="flex-1 min-w-[200px]"><label class="label">Logo kop (PNG/JPG, resolusi tinggi)</label><input type="file" wire:model="logoKop" accept="image/png,image/jpeg" class="field !py-1.5">@error('logoKop')<p class="err">{{ $message }}</p>@enderror</div>
+                    <button type="button" wire:click="simpanLogo" wire:loading.attr="disabled" @disabled(! $logoKop) class="btn btn-sm">Simpan logo</button>
+                    @if (pengaturan('prodi.logo_kop'))<button type="button" wire:click="hapusLogo" class="btn btn-ghost btn-sm">Pakai logo bawaan</button>@endif
+                </div>
                 <div class="col-span-2 sm:col-span-3"><label class="label">Kementerian (baris pertama kop)</label><input wire:model="prodiKementerian" class="field"></div>
                 <div class="col-span-2 sm:col-span-3"><label class="label">Alamat (baris bawah kop)</label><input wire:model="prodiAlamat" class="field"></div>
                 @php($kp = \App\Support\KoordinatorProdi::penandaTangan())

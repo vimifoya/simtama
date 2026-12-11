@@ -19,12 +19,13 @@ class Pengaturan
         'prodi.fakultas' => 'Fakultas Teknik',
         'prodi.universitas' => 'Universitas Bengkulu',
         'prodi.email' => null,
-        'prodi.telepon' => null,
+        'prodi.telepon' => '(0736) 123456',
+        'prodi.logo_kop' => null, // ekstensi logo kop unggahan admin (storage/app/kop/logo.*); kosong = public/img/logo-unib-hd.png
         'prodi.instagram' => 'informatikaunib_official',
         'prodi.website' => null,
         'prodi.kementerian' => 'Kementerian Pendidikan Tinggi, Sains, dan Teknologi',
         'aplikasi.kredit' => null, // jawaban asisten "siapa pembuat SIMTAMA"; kosong = kalimat bawaan
-        'prodi.alamat' => 'Dekanat Teknik Lantai 1 Jl. WR Supratman Kandang Limun Bengkulu',
+        'prodi.alamat' => 'Dekanat Teknik Lantai 1 Jl WR Supratman Kandang Limun Bengkulu',
 
         // Kalender kerja (ISO: 1 = Senin ... 7 = Minggu).
         'kalender.staf.hari_kerja' => [1, 2, 3, 4],

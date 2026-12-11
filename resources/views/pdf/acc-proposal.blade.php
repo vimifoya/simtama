@@ -13,30 +13,13 @@
     };
 @endphp
 <title>{{ $judulDok }} {{ $s->mahasiswa->nim }}</title>
+@include('pdf.partials.gaya')
 <style>
-    @page { margin: 2.2cm 2.2cm 2cm; }
-    body { font-family: DejaVu Sans, sans-serif; font-size: 10.5pt; color: #1e293b; line-height: 1.45; }
-    .kop { border-bottom: 3px solid #151B54; padding-bottom: 8px; margin-bottom: 18px; }
-    .kop .univ { font-size: 9pt; color: #475569; letter-spacing: .5px; text-transform: uppercase; }
-    .kop .prodi { font-size: 13pt; font-weight: bold; color: #151B54; }
-    h1 { font-size: 13pt; text-align: center; color: #151B54; margin: 0 0 4px; text-transform: uppercase; letter-spacing: .5px; }
-    .sub { text-align: center; color: #64748b; font-size: 9.5pt; margin-bottom: 18px; }
-    table.data td { padding: 3px 6px 3px 0; vertical-align: top; }
-    table.data td.k { width: 30%; color: #475569; }
-    table.ttd { width: 100%; border-collapse: collapse; margin-top: 18px; }
-    table.ttd th, table.ttd td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; font-size: 9.5pt; }
-    table.ttd th { background: #f1f5f9; color: #334155; }
-    .ok { color: #047857; font-weight: bold; }
-    .verif { margin-top: 26px; border: 1px solid #FFD100; background: #fffbea; padding: 10px; }
-    .verif td { vertical-align: middle; }
-    .kecil { font-size: 8.5pt; color: #64748b; }
+    @page { margin: 1.4cm 2cm 1.6cm; }
 </style>
 </head>
 <body>
-<div class="kop">
-    <div class="univ">{{ pengaturan('prodi.universitas') }} · {{ pengaturan('prodi.fakultas') }}</div>
-    <div class="prodi">Program Studi {{ pengaturan('prodi.nama') }}</div>
-</div>
+@include('pdf.partials.kop')
 
 <h1>{{ $judulDok }}</h1>
 <div class="sub">{{ $subDok }}</div>
@@ -54,7 +37,7 @@
     @endif
     <tr><td class="k">KBK</td><td>: {{ $s->kbk }}</td></tr>
     @if ($p->jenis === 'pindah_jalur')
-        <tr><td class="k">Jalur</td><td>: {{ \App\Enums\Jalur::from($p->data['jalur_lama'])->label() }} → <strong>{{ \App\Enums\Jalur::from($p->data['jalur_baru'])->label() }}</strong></td></tr>
+        <tr><td class="k">Jalur</td><td>: {{ \App\Enums\Jalur::from($p->data['jalur_lama'])->label() }} menjadi <strong>{{ \App\Enums\Jalur::from($p->data['jalur_baru'])->label() }}</strong></td></tr>
     @else
         <tr><td class="k">Jalur</td><td>: {{ $s->jalur->label() }}</td></tr>
     @endif
@@ -63,18 +46,18 @@
     @endif
 </table>
 
-<table class="ttd">
-    <tr><th style="width:28%">Peran</th><th>Nama</th><th style="width:26%">Persetujuan</th></tr>
+<table class="garis">
+    <tr><th style="width:28%">JABATAN</th><th>NAMA LENGKAP</th><th style="width:26%">PERSETUJUAN</th></tr>
     @foreach ($p->persetujuan as $ps)
         <tr>
             <td>{{ \App\Models\Persetujuan::PERAN[$ps->peran] }}</td>
             <td>{{ $ps->dosen?->nama_lengkap ?? $ps->pemutus?->name }}@if ($ps->dosen?->nip)<br><span class="kecil">NIP {{ $ps->dosen->nip }}</span>@endif</td>
-            <td><span class="ok">Disetujui</span><br><span class="kecil">{{ $ps->diputuskan_at?->translatedFormat('j F Y, H:i') }} WIB</span></td>
+            <td><span class="tebal">Disetujui</span><br><span class="kecil">{{ $ps->diputuskan_at?->translatedFormat('j F Y, H:i') }} WIB</span></td>
         </tr>
     @endforeach
 </table>
 
-<table class="verif" width="100%">
+<table class="verif">
     <tr>
         <td width="110"><img src="{{ $qr }}" width="100" height="100" alt="QR verifikasi"></td>
         <td>

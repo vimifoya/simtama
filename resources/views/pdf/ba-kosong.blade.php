@@ -22,53 +22,30 @@
 <head>
 <meta charset="utf-8">
 <title>{{ $judulBa }} {{ $m->nim }}</title>
+@include('pdf.partials.gaya')
 <style>
-    @page { margin: 1.4cm 2cm 1.6cm; }
-    body { font-family: "Times New Roman", times, serif; font-size: 11.5pt; color: #000; line-height: 1.35; }
-    .kop { width: 100%; border-bottom: 2.5px solid #000; padding-bottom: 4px; }
-    .kop td { vertical-align: middle; }
-    .kop .t { text-align: center; line-height: 1.2; }
-    .kop .t1 { font-size: 12.5pt; }
-    .kop .t2 { font-size: 14pt; font-weight: bold; }
-    .kop .t3 { font-size: 8.5pt; }
-    .garis2 { border-top: 1px solid #000; margin-top: 2px; }
-    h1 { text-align: center; font-size: 12pt; margin: 26px 0 18px; font-weight: bold; }
+    body { font-size: 11.5pt; }
     table.data { margin-left: 34px; }
-    table.data td { padding: 1px 4px 1px 0; vertical-align: top; }
-    table.data td.k { width: 160px; }
+    table.data td.k { width: 175px; }
     .ttd { width: 100%; border-collapse: collapse; margin-top: 18px; }
-    .ttd th, .ttd td { border: 1px solid #000; padding: 6px 8px; font-size: 10.5pt; }
+    .ttd th, .ttd td { border: 1px solid #000; padding: 6px 8px; font-size: 10.5pt; font-weight: normal; }
     .ttd td { height: 26px; }
-    .titik { letter-spacing: 1px; color: #333; }
+    .titik { letter-spacing: 1px; }
     .kanan { width: 46%; margin-left: 54%; margin-top: 26px; }
     .pisah { page-break-before: always; }
     table.nilai { width: 100%; border-collapse: collapse; margin-top: 10px; }
     table.nilai th, table.nilai td { border: 1px solid #000; padding: 6px 8px; font-size: 10.5pt; }
     table.nilai td.n { width: 70px; }
-    .kecil { font-size: 9.5pt; }
     .baris { border-bottom: 1px dotted #000; height: 20px; }
 </style>
 </head>
 <body>
 @foreach (array_merge(['ba'], $dosen->keys()->all()) as $halaman)
     @if (! $loop->first)<div class="pisah"></div>@endif
-    <table class="kop">
-        <tr>
-            <td style="width:90px">@if ($logo)<img src="{{ $logo }}" style="width:80px">@endif</td>
-            <td class="t">
-                <div class="t1">{{ mb_strtoupper(pengaturan('prodi.kementerian')) }}</div>
-                <div class="t1">{{ mb_strtoupper(pengaturan('prodi.universitas')) }}</div>
-                <div class="t1">{{ mb_strtoupper(pengaturan('prodi.fakultas')) }}</div>
-                <div class="t2">PROGRAM STUDI S1 {{ mb_strtoupper(pengaturan('prodi.nama')) }}</div>
-                <div class="t3">{{ pengaturan('prodi.alamat') }}{{ pengaturan('prodi.telepon') ? ', Telp '.pengaturan('prodi.telepon') : '' }}</div>
-            </td>
-            <td style="width:10px"></td>
-        </tr>
-    </table>
-    <div class="garis2"></div>
+    @include('pdf.partials.kop')
 
     @if ($halaman === 'ba')
-        <h1>{{ $judulBa }}</h1>
+        <h1 style="margin:26px 0 18px">{{ $judulBa }}</h1>
         <p>Pada hari ini {{ $u->jadwal_mulai?->translatedFormat('l') }} Tanggal {{ $u->jadwal_mulai?->translatedFormat('j F Y') }} Pukul {{ $u->jadwal_mulai?->format('H.i') }} WIB s.d. <span class="titik">{{ $titik(10) }}</span> WIB bertempat di {{ $u->ruang }} telah dilaksanakan {{ $kegiatan }} :</p>
         <table class="data">
             <tr><td class="k">Nama Mahasiswa</td><td>: <strong>{{ mb_strtoupper($m->nama) }}</strong></td></tr>

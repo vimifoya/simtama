@@ -44,14 +44,12 @@ class UjianController extends Controller
         abort_unless($request->user()->can(Izin::KelolaUjian->value), 403);
         abort_unless($ujian->jadwal_mulai && ! in_array($ujian->status, [StatusUjian::Diajukan, StatusUjian::Perbaikan, StatusUjian::Terverifikasi, StatusUjian::PengujiDitetapkan], true), 404);
         $ujian->load(['skripsi.mahasiswa', 'dosen.dosen']);
-        $logo = public_path('img/logo-unib.png');
 
         return Pdf::loadView('pdf.ba-kosong', [
             'u' => $ujian,
             's' => $ujian->skripsi,
             'rubrik' => $layanan->rubrik($ujian->jenis),
             'rubrikArtikel' => $layanan->rubrikArtikel($ujian),
-            'logo' => is_file($logo) ? 'data:image/png;base64,'.base64_encode((string) file_get_contents($logo)) : null,
         ])->setPaper('a4')->stream('ba-'.$ujian->jenis->value.'-'.$ujian->skripsi->mahasiswa->nim.'.pdf');
     }
 }
