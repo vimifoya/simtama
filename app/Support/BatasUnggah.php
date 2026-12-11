@@ -19,6 +19,7 @@ class BatasUnggah
         'artikel_naskah' => ['Naskah artikel', 'Pengiriman artikel ke jurnal/konferensi'],
         'artikel_riwayat' => ['Bukti status artikel', 'LoA, email reviewer, dll.'],
         'perubahan' => ['Lampiran perubahan', 'Ganti judul (Lamp. 24) & pindah jalur (Lamp. 20)'],
+        'bukti_atas_nama' => ['Bukti nilai/persetujuan dosen', 'Scan lembar yang diisi staf atas nama dosen'],
         'template_syarat' => ['Template syarat', 'Unggahan staf di Pengaturan → Syarat'],
     ];
 

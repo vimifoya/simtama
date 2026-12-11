@@ -53,6 +53,9 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   ujian per bulan periode, lulusan, kinerja dosen). Halaman `/laporan` (`Livewire\Laporan\Index`) + CSV `/laporan/{jenis}.csv` (pemisah `;` + BOM), izin `lihat-laporan`.
 - Batas ukuran unggahan: syarat berkas ujian/akhir pakai `persyaratan.maks_mb` (`Persyaratan::maksKb()`); unggahan lain pakai `App\Support\BatasUnggah::kb('jenis')`
   (jenis di `BatasUnggah::JENIS`, nilai di pengaturan `penyimpanan.maks_per_jenis`, diatur di kartu "Batas ukuran unggahan" halaman Syarat). Kosong = batas umum `penyimpanan.maks_mb`.
+- Dosen tanpa akun (mis. luar prodi): `AkunOtomatis::untukDosen()` membuat akun (login NIP/NIDN) saat dosen ditetapkan PU/PP/penguji; ber-email → diarahkan ke "Lupa kata sandi", tanpa email/NIP/NIDN → staf diberi tahu.
+  Cadangan: staf mengisi nilai & keputusan revisi atas nama dosen di halaman hari-H (`LayananUjian::nilaiAtasNama/revisiAtasNama`), wajib scan lembar bertanda tangan
+  (`ujian_dosen.dinilai_oleh/bukti_nilai_id`, `revisi_oleh/bukti_revisi_id`). Nilai yang diisi dosen sendiri tidak bisa ditimpa staf.
 - Akses unduh berkas privat: `Berkas::bolehDilihat()` menurut pemiliknya (Ujian, Skripsi, Mahasiswa, Persyaratan).
 - PDF: barryvdh/laravel-dompdf (view di `resources/views/pdf`), QR lewat `App\Support\KodeQr::dataUri()` (chillerlan/php-qrcode, perlu ekstensi GD). Verifikasi publik `/verifikasi/{kode}` (ACC proposal atau berita acara ujian).
 - Notifikasi: `App\Notifications\Pemberitahuan` (database langsung + email lewat antrean bila ada email). Lonceng di layout, halaman `/notifikasi`.

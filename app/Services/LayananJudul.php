@@ -23,7 +23,7 @@ use Illuminate\Validation\ValidationException;
  */
 class LayananJudul
 {
-    public function __construct(protected Pengaturan $pengaturan, protected BebanBimbingan $beban) {}
+    public function __construct(protected Pengaturan $pengaturan, protected BebanBimbingan $beban, protected AkunOtomatis $akun) {}
 
     /** @return list<string> */
     public function hambatan(Mahasiswa $m): array
@@ -84,6 +84,8 @@ class LayananJudul
 
             return $s;
         });
+        $this->akun->untukDosen($pu);
+        $this->akun->untukDosen($pp);
 
         $mhs = $p->mahasiswa;
         $mhs->user?->notify(new Pemberitahuan('Judul disetujui', "Judul Anda disetujui. PU: {$pu->nama_lengkap}, PP: {$pp->nama_lengkap}. Silakan mulai bimbingan proposal.", route('mahasiswa.skripsi'), 'check-circle'));
@@ -122,6 +124,7 @@ class LayananJudul
             $lama?->update(['aktif' => false, 'berakhir_at' => now(), 'alasan_ganti' => $alasan]);
             $s->pembimbing()->create(['dosen_id' => $baru->id, 'peran' => $peran, 'ditetapkan_oleh' => $koord->id]);
         });
+        $this->akun->untukDosen($baru);
 
         $mhs = $s->mahasiswa;
         $label = Pembimbing::PERAN[$peran];

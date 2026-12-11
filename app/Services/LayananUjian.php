@@ -44,6 +44,7 @@ class LayananUjian
         protected Pengaturan $pengaturan,
         protected KalenderKerja $kalender,
         protected PenyimpananBerkas $penyimpanan,
+        protected AkunOtomatis $akun,
     ) {}
 
     // ---------------------------------------------------------------- Pendaftaran
@@ -413,6 +414,9 @@ class LayananUjian
             throw ValidationException::withMessages($galat);
         }
 
+        $this->akun->untukDosen($ketua);
+        $this->akun->untukDosen($anggota);
+
         DB::transaction(function () use ($u, $ketua, $anggota, $oleh) {
             $lama = $u->dosen->whereIn('peran', ['ketua', 'anggota'])->pluck('dosen_id', 'peran');
             $u->dosen()->whereIn('peran', ['ketua', 'anggota'])->delete();
@@ -661,7 +665,55 @@ class LayananUjian
             [$skorArtikel, $artikel] = $this->hitungRubrik($ra, $skor);
             $bersih += $skorArtikel;
         }
-        $d->update(['skor' => $bersih, 'nilai' => $total, 'nilai_artikel' => $artikel, 'catatan' => $catatan ?: null, 'dinilai_at' => now()]);
+        $d->update(['skor' => $bersih, 'nilai' => $total, 'nilai_artikel' => $artikel, 'catatan' => $catatan ?: null, 'dinilai_at' => now(),
+            'dinilai_oleh' => null, 'bukti_nilai_id' => null]);
+    }
+
+    // ---------------------------------------------------------------- Atas nama dosen (staf)
+
+    /** Dosen yang nilainya boleh diisi staf: hadir, dan belum menilai sendiri lewat akunnya. */
+    public function bolehNilaiAtasNama(UjianDosen $d): bool
+    {
+        return $d->ujian->status === StatusUjian::Berlangsung
+            && in_array($d->kehadiran, ['luring', 'daring'], true)
+            && (! $d->dinilai_at || $d->dinilai_oleh);
+    }
+
+    public function bolehRevisiAtasNama(UjianDosen $d): bool
+    {
+        return $d->ujian->dalamRevisi() && $d->revisi_status === 'menunggu';
+    }
+
+    /**
+     * Staf mengisi nilai dari lembar nilai kertas yang ditandatangani dosen (mis. dosen luar prodi tanpa akun).
+     *
+     * @param  array<string, numeric>  $skor
+     */
+    public function nilaiAtasNama(UjianDosen $d, array $skor, ?string $catatan, UploadedFile $bukti, User $staf): void
+    {
+        abort_unless($this->bolehNilaiAtasNama($d), 422);
+        $u = $d->ujian;
+        $m = $u->skripsi->mahasiswa;
+
+        DB::transaction(function () use ($d, $skor, $catatan, $bukti, $staf, $u, $m) {
+            $this->nilai($d, $skor, $catatan);
+            $b = $this->penyimpanan->simpan($bukti, "ujian/{$m->nim}/{$u->jenis->value}-{$u->percobaan_ke}/atas-nama", $u, $staf->id);
+            $d->update(['dinilai_oleh' => $staf->id, 'bukti_nilai_id' => $b->id]);
+        });
+    }
+
+    /** Staf mencatat keputusan revisi dosen dari lembar persetujuan yang ditandatangani. */
+    public function revisiAtasNama(UjianDosen $d, bool $setuju, ?string $catatan, UploadedFile $bukti, User $staf): void
+    {
+        abort_unless($this->bolehRevisiAtasNama($d), 422);
+        if (! $setuju && blank($catatan)) {
+            throw ValidationException::withMessages(['revisiCatatan' => 'Tulis bagian yang masih perlu diperbaiki.']);
+        }
+        $u = $d->ujian;
+        $m = $u->skripsi->mahasiswa;
+        $b = $this->penyimpanan->simpan($bukti, "ujian/{$m->nim}/{$u->jenis->value}-{$u->percobaan_ke}/atas-nama", $u, $staf->id);
+        $d->update(['revisi_oleh' => $staf->id, 'bukti_revisi_id' => $b->id]);
+        $this->putuskanRevisi($d, $setuju, $catatan, false);
     }
 
     /** @return list<string> */
@@ -711,21 +763,22 @@ class LayananUjian
             if ($d->revisi_status === 'setuju') {
                 continue; // persetujuan sebelumnya tetap berlaku
             }
-            $d->update(['revisi_status' => 'menunggu', 'revisi_catatan' => null, 'revisi_at' => null]);
+            $d->update(['revisi_status' => 'menunggu', 'revisi_catatan' => null, 'revisi_at' => null, 'revisi_oleh' => null, 'bukti_revisi_id' => null]);
             $d->dosen->user?->notify(new Pemberitahuan('Revisi '.$u->jenis->singkat()." {$m->nama}", "Revisi versi {$r->versi} menunggu persetujuan Anda.", route('dosen.ujian'), 'file'));
         }
 
         return $r;
     }
 
-    public function putuskanRevisi(UjianDosen $d, bool $setuju, ?string $catatan): void
+    public function putuskanRevisi(UjianDosen $d, bool $setuju, ?string $catatan, bool $olehDosen = true): void
     {
         $u = $d->ujian;
         abort_unless($u->dalamRevisi() && $d->revisi_status === 'menunggu', 422);
         if (! $setuju && blank($catatan)) {
             throw ValidationException::withMessages(['revisiCatatan' => 'Tulis bagian yang masih perlu diperbaiki.']);
         }
-        $d->update(['revisi_status' => $setuju ? 'setuju' : 'perbaiki', 'revisi_catatan' => $catatan ?: null, 'revisi_at' => now()]);
+        $d->update(['revisi_status' => $setuju ? 'setuju' : 'perbaiki', 'revisi_catatan' => $catatan ?: null, 'revisi_at' => now()]
+            + ($olehDosen ? ['revisi_oleh' => null, 'bukti_revisi_id' => null] : []));
 
         if (! $setuju) {
             $this->kabariMahasiswa($u, 'Revisi perlu diperbaiki', "{$d->dosen->nama} ({$d->peranLabel()}): {$catatan}");

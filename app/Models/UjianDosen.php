@@ -31,6 +31,16 @@ class UjianDosen extends Model
         return $this->belongsTo(Dosen::class);
     }
 
+    public function buktiNilai(): BelongsTo
+    {
+        return $this->belongsTo(Berkas::class, 'bukti_nilai_id');
+    }
+
+    public function buktiRevisi(): BelongsTo
+    {
+        return $this->belongsTo(Berkas::class, 'bukti_revisi_id');
+    }
+
     public function peranLabel(): string
     {
         return Ujian::PERAN[$this->peran] ?? $this->peran;
