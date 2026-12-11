@@ -22,6 +22,7 @@ class BatasUnggah
         'riwayat_transisi' => ['Berkas riwayat transisi', 'Transkrip, SK, kartu bimbingan, BA & LoA lama mahasiswa transisi'],
         'bukti_atas_nama' => ['Scan berita acara & persetujuan', 'Berita acara bertanda tangan, lembar persetujuan revisi'],
         'template_syarat' => ['Template syarat', 'Unggahan staf di Pengaturan → Syarat'],
+        'pengumuman_dosen' => ['Lampiran pengumuman dosen', 'Pengumuman dosen untuk mahasiswa bimbingan'],
     ];
 
     public static function umum(): int

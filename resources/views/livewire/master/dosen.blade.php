@@ -62,7 +62,7 @@
                     <td data-label="KBK" class="td-lebar text-slate-600">{{ $d->kbk ?? '-' }}<div class="text-[11.5px] {{ $d->jabatan ? 'text-slate-400' : 'text-amber-600' }}">{{ $d->jabatan_label ?? 'Jabatan belum diisi' }}{{ $d->pendidikan ? ' · '.strtoupper($d->pendidikan) : '' }}</div></td>
                     <td data-label="Mhs PA" class="text-right tabular-nums font-semibold">{{ $d->jumlah_pa }}</td>
                     <td data-label="Akun" class="hp-sembunyi">@if ($d->user)<span class="chip {{ $d->user->is_active ? 'chip-info' : 'chip-bad' }}">{{ $d->user->is_active ? 'Ada' : 'Nonaktif' }}</span>@else<span class="text-slate-300">-</span>@endif</td>
-                    <td class="td-aksi">@if ($bolehKelola)<div class="aksi"><button wire:click="edit({{ $d->id }})" class="btn btn-ghost btn-sm"><x-ikon n="pencil" size="14" />Ubah</button></div>@endif</td>
+                    <td class="td-aksi">@if ($bolehKelola)<div class="aksi"><a href="{{ route('master.dosen.jadwal', $d) }}" wire:navigate class="btn btn-ghost btn-sm"><x-ikon n="calendar" size="14" />Jadwal</a><button wire:click="edit({{ $d->id }})" class="btn btn-ghost btn-sm"><x-ikon n="pencil" size="14" />Ubah</button></div>@endif</td>
                 </tr>
             @empty
                 <tr><td colspan="7"><x-kosong ikon="briefcase" judul="Tidak ada dosen" pesan="Tambah satu per satu atau impor dari CSV." /></td></tr>

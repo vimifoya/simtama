@@ -17,11 +17,12 @@ class Dosen extends Model
     protected $fillable = [
         'user_id', 'nip', 'nidn', 'nama', 'gelar_depan', 'gelar_belakang',
         'homebase', 'instansi', 'kbk', 'jabatan', 'pendidikan', 'email', 'phone', 'aktif',
+        'kontak_email', 'kontak_wa', 'wa', 'kontak_jam', 'kontak_catatan', 'cuti_dari', 'cuti_sampai', 'cuti_ket',
     ];
 
     protected function casts(): array
     {
-        return ['homebase' => 'boolean', 'aktif' => 'boolean'];
+        return ['homebase' => 'boolean', 'aktif' => 'boolean', 'kontak_email' => 'boolean', 'kontak_wa' => 'boolean', 'cuti_dari' => 'date', 'cuti_sampai' => 'date'];
     }
 
     public function user(): BelongsTo
@@ -32,6 +33,22 @@ class Dosen extends Model
     public function mahasiswaBimbinganAkademik(): HasMany
     {
         return $this->hasMany(Mahasiswa::class, 'dosen_pa_id');
+    }
+
+    public function jadwalBimbingan(): HasMany
+    {
+        return $this->hasMany(JadwalBimbingan::class)->orderBy('hari')->orderBy('mulai');
+    }
+
+    public function pengumumanDosen(): HasMany
+    {
+        return $this->hasMany(PengumumanDosen::class);
+    }
+
+    /** Sedang tidak tersedia untuk bimbingan (cuti/dinas/studi) pada rentang yang diisi. */
+    public function sedangCuti(): bool
+    {
+        return $this->cuti_sampai && ! $this->cuti_sampai->lt(today()) && (! $this->cuti_dari || ! $this->cuti_dari->gt(today()));
     }
 
     public function tawaranJudul(): HasMany

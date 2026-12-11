@@ -76,6 +76,8 @@ class Berkas extends Model
             $p instanceof RiwayatTransisi => $p->mahasiswa->user_id === $user->id
                 || app(LayananTransisi::class)->bolehVerifikasi($user, $p)
                 || ($dosen && $p->skripsi?->peranDosen($dosen) !== null),
+            $p instanceof Dosen => $dosen?->id === $p->id
+                || ($user->mahasiswa && PengumumanDosen::query()->where('lampiran_id', $this->id)->whereHas('penerima', fn ($q) => $q->whereKey($user->mahasiswa->id))->exists()),
             default => false,
         };
     }

@@ -99,6 +99,22 @@
                 </section>
             @endif
 
+            @if ($dariPembimbing->isNotEmpty())
+                <section class="card">
+                    <div class="card-head">
+                        <span class="card-ikon !bg-gold-50 !text-gold-700 !ring-gold/30"><x-ikon n="megaphone" size="16" /></span>
+                        <div class="card-title flex-1">Dari pembimbing</div>
+                        <a href="{{ route('mahasiswa.dosen') }}" wire:navigate class="text-[12px] font-semibold text-navy-500 hover:underline">Semua</a>
+                    </div>
+                    @foreach ($dariPembimbing as $p)
+                        <a href="{{ route('mahasiswa.dosen') }}" wire:navigate class="block py-2 -mx-2 px-2 rounded-lg hover:bg-navy-50/50">
+                            <span class="block text-[11.5px] text-slate-400">{{ $p->dosen->nama_lengkap }} · {{ $p->created_at->translatedFormat('j M') }}@if ($p->disematkan) · <span class="text-gold-700 font-semibold">Disematkan</span>@endif</span>
+                            <span class="block text-[13px] font-semibold text-slate-800">{{ $p->judul }}</span>
+                            <span class="block text-[12.5px] text-slate-500 line-clamp-2">{{ $p->isi }}</span>
+                        </a>
+                    @endforeach
+                </section>
+            @endif
             @if ($mahasiswa)
                 @php
                     $sk = $mahasiswa->skripsiAktif;

@@ -15,6 +15,7 @@ use App\Models\Ujian;
 use App\Models\UjianDosen;
 use App\Models\User;
 use App\Services\BebanBimbingan;
+use App\Services\LayananKontakDosen;
 use App\Support\PeriodePendaftaran;
 use App\Support\Tugas;
 use Illuminate\Http\RedirectResponse;
@@ -46,6 +47,7 @@ class DashboardController extends Controller
             'mahasiswa' => $mhs = $user->mahasiswa()->with(['dosenPa', 'skripsiAktif.pembimbingAktif.dosen'])->first(),
             'kompreSaya' => $mhs?->kompre()->with('periode')->orderByDesc('periode_id')->first(),
             'judulSaya' => $mhs?->pengajuanJudul()->latest()->first(),
+            'dariPembimbing' => $mhs ? app(LayananKontakDosen::class)->pengumumanUntuk($mhs, 3) : collect(),
             'riwayatSaya' => $mhs?->riwayatTransisi()->belumSah()->first(),
             'tugas' => Tugas::untuk($user),
             'beban' => $beban->ringkasan(),
