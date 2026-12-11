@@ -12,7 +12,6 @@ use App\Models\Ujian;
 use App\Models\Unduhan;
 use App\Support\PeriodePendaftaran;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class BerandaController extends Controller
@@ -35,13 +34,13 @@ class BerandaController extends Controller
             ->where('jadwal_mulai', '>=', today())
             ->orderBy('jadwal_mulai')->limit(5)->get();
 
-        // Angka ringkas untuk pita statistik, disimpan 10 menit agar beranda tetap ringan.
-        $angka = Cache::remember('beranda.angka', 600, fn () => [
+        // Angka ringkas untuk pita statistik. Tidak di-cache agar kelulusan/jadwal baru langsung tampil (empat COUNT kecil).
+        $angka = [
             'berjalan' => Skripsi::query()->where('aktif', true)->where('tahap', '!=', TahapSkripsi::Lulus->value)->count(),
             'terjadwal' => Ujian::query()->where('status', StatusUjian::Dijadwalkan)->where('jadwal_mulai', '>=', today())->count(),
-            'lulus' => Skripsi::query()->whereYear('tgl_lulus', today()->year)->count(),
+            'lulus' => Skripsi::query()->where('tahap', TahapSkripsi::Lulus->value)->whereYear('tgl_lulus', today()->year)->count(),
             'dosen' => Dosen::query()->where('aktif', true)->count(),
-        ]);
+        ];
 
         return view('publik.beranda', [
             'jadwal' => $jadwal,

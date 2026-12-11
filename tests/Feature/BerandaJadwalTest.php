@@ -38,4 +38,11 @@ class BerandaJadwalTest extends TestCase
         $this->travel(30)->days();
         $this->get('/')->assertSee('Belum ada jadwal');
     }
+
+    public function test_angka_lulus_langsung_bertambah(): void
+    {
+        $this->get('/')->assertOk()->assertViewHas('angka', fn ($a) => $a['lulus'] === 0);
+        $this->s->update(['tahap' => 'lulus', 'tgl_lulus' => today()->toDateString()]);
+        $this->get('/')->assertViewHas('angka', fn ($a) => $a['lulus'] === 1);
+    }
 }
