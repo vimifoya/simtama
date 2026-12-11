@@ -146,6 +146,7 @@
     .bd-form .field-cari > svg, .bd-form .sandi-mata { @apply text-navy-300; }
     .bd-form .sandi-mata:hover { @apply text-white; }
     .bd-form .err { @apply text-rose-300; }
+    .bd-form .btn-ghost { @apply bg-white/[.06] text-white ring-white/20 shadow-none hover:bg-white/[.12] hover:ring-white/30; }
     .bd-form .cek { @apply bg-white/5 border-white/25 text-gold focus:ring-gold; }
     .bd-form a.text-navy-600, .bd-form .tautan { @apply text-gold; }
     .bd-form a.text-slate-500 { @apply text-navy-100/70 hover:text-white; }

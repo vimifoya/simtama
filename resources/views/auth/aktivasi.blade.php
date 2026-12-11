@@ -1,7 +1,7 @@
 <x-guest-layout>
     <h2 class="text-2xl font-extrabold text-navy tracking-tight">Daftar akun SIMTAMA</h2>
     @if (! $sah)
-        <div class="mt-4 rounded-xl bg-rose-50 ring-1 ring-inset ring-rose-200 p-3 text-[13.5px] text-rose-800 flex gap-2">
+        <div class="mt-4 rounded-xl bg-rose-500/10 ring-1 ring-inset ring-rose-400/30 p-3 text-[13.5px] text-rose-200 flex gap-2">
             <x-ikon n="alert" size="16" class="mt-0.5 shrink-0" />
             <span>QR sudah kedaluwarsa atau sesi pendaftaran ditutup. Pindai ulang QR yang tampil di layar.</span>
         </div>
