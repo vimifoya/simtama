@@ -41,17 +41,36 @@
 
     {{ $slot }}
 
-    <footer class="bg-navy-950 text-navy-100/70 text-[13px] mt-auto border-t-2 border-gold/80">
-        <div class="max-w-6xl mx-auto px-4 md:px-6 py-6 flex gap-6 justify-between flex-wrap leading-relaxed">
+    <footer class="relative bg-[#04061A] text-navy-100/70 text-[13px] mt-auto border-t border-white/[.06]">
+        <div class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/70 to-transparent"></div>
+        <div class="max-w-6xl mx-auto px-4 md:px-6 py-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr] leading-relaxed">
             <div>
-                <strong class="text-white">Program Studi {{ pengaturan('prodi.nama') }}</strong><br>
-                {{ pengaturan('prodi.fakultas') }}, {{ pengaturan('prodi.universitas') }}
-                @if (pengaturan('prodi.email') || pengaturan('prodi.telepon'))
-                    <br>{{ collect([pengaturan('prodi.email'), pengaturan('prodi.telepon')])->filter()->join(' · ') }}
-                @endif
+                <x-logo />
+                <p class="mt-4 max-w-sm text-navy-100/60">Sistem Informasi Tugas Akhir Mahasiswa Program Studi {{ pengaturan('prodi.nama') }}, {{ pengaturan('prodi.fakultas') }}, {{ pengaturan('prodi.universitas') }}.</p>
             </div>
-            <div>Akun dibuat oleh Staf Prodi. Belum punya akun? Hubungi Staf Prodi.<br>
-                <a href="{{ route('login') }}" class="inline-flex items-center gap-1 text-gold font-semibold hover:underline">Masuk ke SIMTAMA <x-ikon n="arrow-right" size="14" /></a></div>
+            <div>
+                <p class="bd-label !text-gold/80 mb-3">Jelajahi</p>
+                <ul class="space-y-1.5">
+                    @foreach (['pengumuman' => 'Pengumuman', 'jadwal' => 'Jadwal ujian', 'unduhan' => 'Unduhan', 'alur' => 'Alur skripsi'] as $id => $label)
+                        <li><a href="{{ route('beranda') }}#{{ $id }}" class="hover:text-white">{{ $label }}</a></li>
+                    @endforeach
+                </ul>
+            </div>
+            <div>
+                <p class="bd-label !text-gold/80 mb-3">Kontak prodi</p>
+                <ul class="space-y-2">
+                    @if (pengaturan('prodi.alamat'))<li class="flex gap-2"><x-ikon n="map-pin" size="15" class="mt-0.5 text-navy-300 shrink-0" />{{ pengaturan('prodi.alamat') }}</li>@endif
+                    @if (pengaturan('prodi.email'))<li class="flex gap-2"><x-ikon n="mail" size="15" class="mt-0.5 text-navy-300 shrink-0" /><a href="mailto:{{ pengaturan('prodi.email') }}" class="hover:text-white break-all">{{ pengaturan('prodi.email') }}</a></li>@endif
+                    @if (pengaturan('prodi.telepon'))<li class="flex gap-2"><x-ikon n="phone" size="15" class="mt-0.5 text-navy-300 shrink-0" />{{ pengaturan('prodi.telepon') }}</li>@endif
+                    <li class="text-navy-100/60">Akun dibuat oleh Staf Prodi. Belum punya akun? Hubungi Staf Prodi.</li>
+                </ul>
+            </div>
+        </div>
+        <div class="border-t border-white/[.06]">
+            <div class="max-w-6xl mx-auto px-4 md:px-6 py-4 flex gap-3 justify-between flex-wrap text-[12px] text-navy-300">
+                <span>© {{ now()->year }} Program Studi {{ pengaturan('prodi.nama') }} · {{ pengaturan('prodi.universitas') }}</span>
+                <a href="{{ route('login') }}" class="inline-flex items-center gap-1 text-gold font-semibold hover:underline">Masuk ke SIMTAMA <x-ikon n="arrow-right" size="14" /></a>
+            </div>
         </div>
     </footer>
 </div>

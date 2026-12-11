@@ -271,7 +271,7 @@ class DemoSeeder extends Seeder
             $ujian->kunci($u->fresh(), HasilUjian::Minor, 'Perbaiki sesuai catatan penguji.');
             $waktu(now()->addDays(14));
             $ujian->unggahRevisi($u->fresh(), UploadedFile::fake()->create('revisi.pdf', 60, 'application/pdf'), null);
-            foreach ($u->fresh()->dosen as $d) {
+            foreach ($u->fresh()->dosen->filter->periksaRevisi() as $d) {
                 $ujian->putuskanRevisi($d, true, null);
             }
         };
