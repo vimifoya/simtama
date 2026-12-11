@@ -90,6 +90,28 @@ class PenyimpananBerkas
         ]);
     }
 
+    /** Simpan isi yang dibuat sistem (mis. foto profil hasil kompresi), bukan unggahan mentah. */
+    public function simpanIsi(string $isi, string $ext, string $mime, string $namaAsli, string $folder, ?Model $pemilik = null, ?int $userId = null): Berkas
+    {
+        $disk = $this->diskAktif();
+        $uuid = (string) Str::uuid();
+        $path = trim($folder, '/').'/'.now()->format('Y/m').'/'.$uuid.'.'.$ext;
+        Storage::disk($disk)->put($path, $isi);
+
+        return Berkas::create([
+            'uuid' => $uuid,
+            'disk' => $disk,
+            'path' => $path,
+            'nama_asli' => Str::limit($namaAsli, 250, ''),
+            'mime' => $mime,
+            'ukuran' => strlen($isi),
+            'sha256' => hash('sha256', $isi),
+            'pemilik_type' => $pemilik?->getMorphClass(),
+            'pemilik_id' => $pemilik?->getKey(),
+            'diunggah_oleh' => $userId ?? auth()->id(),
+        ]);
+    }
+
     /**
      * Kirim berkas lewat aplikasi (berkas tetap privat di cloud).
      * Inline hanya untuk PDF/gambar (pratinjau); jenis lain selalu diunduh agar HTML/SVG unggahan tidak dijalankan browser.

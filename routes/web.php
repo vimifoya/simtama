@@ -4,6 +4,7 @@ use App\Http\Controllers\AccController;
 use App\Http\Controllers\AktivasiController;
 use App\Http\Controllers\BerkasController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FotoController;
 use App\Http\Controllers\KartuAkunController;
 use App\Http\Controllers\KelulusanController;
 use App\Http\Controllers\LaporanController;
@@ -37,6 +38,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('/profile/foto', [FotoController::class, 'update'])->middleware('throttle:20,1')->name('profile.foto');
+    Route::delete('/profile/foto', [FotoController::class, 'destroy'])->name('profile.foto.hapus');
+    Route::get('/foto/{uuid}', [FotoController::class, 'show'])->name('foto.show');
 
     Route::get('/berkas/{berkas}', [BerkasController::class, 'show'])->name('berkas.show');
 

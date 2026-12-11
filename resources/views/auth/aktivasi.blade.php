@@ -7,7 +7,7 @@
         </div>
         <a href="{{ route('login') }}" class="btn btn-ghost w-full mt-4">Ke halaman masuk</a>
     @else
-        <p class="muted mt-1 mb-5">Isi NIM dan {{ strtolower($label) }} sesuai data prodi, lalu buat kata sandi Anda sendiri. Satu NIM hanya bisa diaktifkan sekali.</p>
+        <p class="muted mt-1 mb-5">Isi NIM dan {{ strtolower($label) }} sesuai data prodi, unggah foto profil, lalu buat kata sandi Anda sendiri. Satu NIM hanya bisa diaktifkan sekali.</p>
         <form method="POST" action="{{ route('aktivasi.store') }}" class="space-y-4">
             @csrf
             <div>
@@ -24,6 +24,7 @@
                 @endif
                 @error('bukti')<p class="err">{{ $message }}</p>@enderror
             </div>
+            <x-unggah-foto wajib class="rounded-xl ring-1 ring-slate-200 p-3" />
             <div>
                 <label class="label" for="password">Kata sandi baru</label>
                 <x-input-sandi id="password" class="!h-10" required autocomplete="new-password" />

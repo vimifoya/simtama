@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Peran;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -33,6 +34,21 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'must_change_password' => 'boolean',
         ];
+    }
+
+    public function foto(): BelongsTo
+    {
+        return $this->belongsTo(Berkas::class, 'foto_id');
+    }
+
+    public function fotoUrl(): ?string
+    {
+        return $this->foto_id && $this->foto ? route('foto.show', $this->foto->uuid) : null;
+    }
+
+    public function inisial(): string
+    {
+        return collect(explode(' ', preg_replace('/[^A-Za-z ]/', '', $this->name)))->filter()->take(2)->map(fn ($k) => strtoupper($k[0]))->join('') ?: 'U';
     }
 
     public function dosen(): HasOne

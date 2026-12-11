@@ -23,6 +23,9 @@ return [
     ],
 
     // Disk default bila admin belum memilih.
+    // Foto profil wajib untuk akun mahasiswa (aturan prodi). Peran lain opsional.
+    'foto_wajib_mahasiswa' => true,
+
     'disk_default' => env('BERKAS_DISK', 'berkas_lokal'),
 
     // Kuota bimbingan dosen homebase (keputusan prodi, bukan pengaturan admin):

@@ -16,7 +16,6 @@
     $user = auth()->user();
     $peranAktif = $user->peranAktif();
     $belumDibaca = $user->unreadNotifications()->count();
-    $inisial = collect(explode(' ', preg_replace('/[^A-Za-z ]/', '', $user->name)))->filter()->take(2)->map(fn ($k) => strtoupper($k[0]))->join('');
 @endphp
 <div x-data="{ laci: false }" @keydown.escape.window="laci = false" class="min-h-screen lg:flex">
 
@@ -28,7 +27,7 @@
             <x-ikon n="bell" size="17" />
             @if ($belumDibaca)<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-navy text-[10.5px] font-extrabold flex items-center justify-center ring-2 ring-navy">{{ $belumDibaca > 9 ? '9+' : $belumDibaca }}</span>@endif
         </a>
-        <span class="w-8 h-8 rounded-full bg-gold text-navy text-xs font-extrabold flex items-center justify-center">{{ $inisial ?: 'U' }}</span>
+        <a href="{{ route('profile.edit') }}" aria-label="Profil"><x-avatar :user="$user" :size="8" warna="bg-gold text-navy" class="ring-2 ring-gold/70" /></a>
     </div>
 
     {{-- Latar gelap laci --}}
@@ -66,7 +65,7 @@
         {{-- Kartu pengguna --}}
         <div class="relative m-3 mt-0 rounded-xl bg-white/[.06] ring-1 ring-white/10 p-2.5" x-data="{ buka: false }">
             <button type="button" @click="buka = !buka" class="w-full flex items-center gap-2.5 text-left">
-                <span class="w-9 h-9 rounded-full bg-gradient-to-br from-gold to-gold-600 text-navy text-xs font-extrabold flex items-center justify-center shrink-0">{{ $inisial ?: 'U' }}</span>
+                <x-avatar :user="$user" :size="9" class="ring-2 ring-gold/60" />
                 <span class="min-w-0 flex-1">
                     <span class="block text-[13px] font-semibold text-white truncate">{{ $user->name }}</span>
                     <span class="block text-[11.5px] text-navy-100/70 truncate">{{ $peranAktif?->label() }} · {{ $user->username }}</span>

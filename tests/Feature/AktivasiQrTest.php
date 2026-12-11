@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -27,6 +28,7 @@ class AktivasiQrTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Storage::fake(config('simtama.disk_default'));
         $this->seed(PeranIzinSeeder::class);
         $this->staf = User::factory()->create();
         $this->staf->assignRole(Peran::Staf->value);
@@ -39,7 +41,7 @@ class AktivasiQrTest extends TestCase
 
     private function kirim(array $data)
     {
-        return $this->post(route('aktivasi.store'), $data + ['password' => 'rahasia123', 'password_confirmation' => 'rahasia123']);
+        return $this->post(route('aktivasi.store'), $data + ['password' => 'rahasia123', 'password_confirmation' => 'rahasia123', 'foto' => FotoProfilTest::dataUrl()]);
     }
 
     public function test_impor_menyimpan_data_verifikasi_tanpa_akun(): void
@@ -74,6 +76,7 @@ class AktivasiQrTest extends TestCase
         $this->assertFalse($u->must_change_password);
         $this->assertNotNull($u->diaktifkan_at);
         $this->assertTrue($u->hasRole('mahasiswa'));
+        $this->assertNotNull($u->foto_id); // foto wajib ikut tersimpan saat aktivasi
 
         // Satu kali saja.
         $this->get(route('aktivasi', $a->kode()));

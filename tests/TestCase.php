@@ -11,5 +11,7 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
         // Tes tidak membutuhkan aset hasil build (public/build).
         $this->withoutVite();
+        // Kewajiban foto mahasiswa diuji khusus di FotoProfilTest.
+        config(['simtama.foto_wajib_mahasiswa' => false]);
     }
 }
