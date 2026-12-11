@@ -16,9 +16,10 @@
                     </div>
                     <span class="chip {{ \App\Models\PermohonanAcc::STATUS[$p->status][1] }}">{{ \App\Models\PermohonanAcc::STATUS[$p->status][0] }}</span>
                 </div>
+                @if ($p->perubahan())<x-isi-perubahan :p="$p" class="mt-2.5" />@endif
                 <x-acc-status :p="$p" class="mt-3" />
                 <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-slate-100">
-                    @if ($p->berkas)<a href="{{ route('berkas.show', $p->berkas) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />Naskah</a>@endif
+                    @if ($p->berkas)<a href="{{ route('berkas.show', $p->berkas) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />{{ $p->perubahan() ? 'Lampiran' : 'Naskah' }}</a>@endif
                     @if ($p->status === 'disetujui')<a href="{{ route('acc.pdf', $p) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="download" size="14" />Lembar persetujuan</a>@endif
                     @if ($tab === 'menunggu' && $ks)
                         @if ($tolakId === $ks->id)

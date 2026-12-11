@@ -61,7 +61,7 @@ class Berkas extends Model
                 || ($dosen && $p->dosen()->where('dosen_id', $dosen->id)->exists())
                 || $user->can(Izin::KelolaUjian->value) || $user->can(Izin::PutuskanJudul->value),
             $p instanceof Skripsi => $p->mahasiswa->user_id === $user->id
-                || ($dosen && $p->peranDosen($dosen) !== null)
+                || ($dosen && $p->pembimbing()->where('dosen_id', $dosen->id)->exists()) // termasuk pembimbing sebelum perubahan judul
                 || $user->can(Izin::PutuskanJudul->value) || $user->can(Izin::SetujuiSidang->value) || $user->can(Izin::KelolaKelulusan->value),
             $p instanceof Mahasiswa => $p->user_id === $user->id
                 || ($dosen && $p->dosen_pa_id === $dosen->id)

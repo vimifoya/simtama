@@ -35,6 +35,10 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   (`App\Services\LayananArtikel`, tabel `artikel` + `artikel_riwayat`; peringkat di `config('simtama.peringkat_publikasi')`). Status diterima wajib LoA → tahap Sidang.
   Sidang publikasi: ≥ `sidang.publikasi_min_bulan` (3) setelah Sempro, lewat `sidang.publikasi_maks_bulan` (6) → syarat lewat_batas; rekomendasi sidang memakai log fase artikel.
   Dosen menilai rubrik sidang + `config('simtama.rubrik_artikel')` (Lamp. 30, kode `a_*`) → `ujian.nilai_artikel` = komponen "artikel" nilai akhir (20/25/25/30).
+- Perubahan judul (Lamp. 24) & pindah jalur: `App\Services\LayananPerubahan`, permohonan `ganti_judul`/`pindah_jalur` (`PermohonanAcc::PERUBAHAN`, isi di `permohonan_acc.data`,
+  tanpa syarat log) PU & PP → Koordinator Skripsi (halaman `koord.acc`), diterapkan di `LayananBimbingan::putuskanAcc` saat disetujui lengkap.
+  Ganti judul: skripsi lama `aktif=false, berakhir=ganti_judul`, skripsi baru (`skripsi_asal_id`, PU/PP sama, tahap Proposal) → log, ACC proposal, Sempro diulang.
+  Pindah jalur: skripsi sama; `tahapPindah` Penelitian/Semhas ↔ Artikel; ke publikasi wajib lampiran Lamp. 20. Diblokir bila ujian berjalan/revisi belum selesai, permohonan lain menunggu, atau tahap ≥ Sidang (pindah) / ≥ administrasi akhir.
 - Kelulusan: `App\Services\LayananKelulusan` (berkas syarat `untuk = akhir` di tabel `berkas_akhir`, staf periksa, sahkan → nilai akhir dari `config('simtama.nilai_akhir')`
   + huruf `SkalaNilai`, `skripsi.kode_lulus` untuk QR lembar nilai, mahasiswa.status = lulus). Halaman staf `/kelola/kelulusan` (izin `kelola-kelulusan`).
 - Akses unduh berkas privat: `Berkas::bolehDilihat()` menurut pemiliknya (Ujian, Skripsi, Mahasiswa, Persyaratan).

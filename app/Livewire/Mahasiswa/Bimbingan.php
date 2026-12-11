@@ -107,7 +107,7 @@ class Bimbingan extends Component
 
         $logs = $s->log()->with(['dosen', 'berkas'])->where('fase', $fase->value)->orderByDesc('tanggal')->orderByDesc('id')->get();
         // Kartu persetujuan mengikuti tahap; bila tahap ini tidak butuh persetujuan, tampilkan yang terakhir.
-        $jenis = $layanan->jenisAcc($s) ?? $s->permohonanAcc()->latest('id')->value('jenis') ?? 'acc_proposal';
+        $jenis = $layanan->jenisAcc($s) ?? $s->permohonanAcc()->whereNotIn('jenis', PermohonanAcc::PERUBAHAN)->latest('id')->value('jenis') ?? 'acc_proposal';
         $acc = $s->permohonanAcc()->with(['persetujuan.dosen', 'persetujuan.pemutus', 'berkas'])->where('jenis', $jenis)->latest()->get();
 
         return view('livewire.mahasiswa.bimbingan', [

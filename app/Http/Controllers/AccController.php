@@ -21,7 +21,7 @@ class AccController extends Controller
         $user = $request->user();
         $s = $permohonan->skripsi()->with(['mahasiswa', 'pembimbingAktif'])->first();
         $boleh = $s->mahasiswa->user_id === $user->id
-            || $s->peranDosen($user->dosen)
+            || ($user->dosen && $s->pembimbing()->where('dosen_id', $user->dosen->id)->exists())
             || $user->can(Izin::PutuskanJudul->value)
             || $user->can(Izin::SetujuiSidang->value)
             || $user->can(Izin::LihatMaster->value);

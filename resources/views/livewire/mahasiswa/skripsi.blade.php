@@ -35,6 +35,71 @@
                 </div>
                 <x-ikon n="chevron-right" size="18" class="text-slate-300 group-hover:text-navy-600" />
             </a>
+
+            @php($alasanUbah = collect($hambatanUbah)->flatten()->unique())
+            <section class="card">
+                <div class="flex flex-wrap items-start gap-3">
+                    <span class="card-ikon"><x-ikon n="switch" size="16" /></span>
+                    <div class="min-w-0 flex-1">
+                        <div class="card-title">Perubahan judul & jalur</div>
+                        <div class="card-sub">Disetujui PU & PP, lalu Koordinator Skripsi. Judul baru mengulang dari bimbingan proposal dan Seminar Proposal (Lamp. 24).</div>
+                    </div>
+                    @if (! $ubah)
+                        <div class="flex gap-1.5 w-full sm:w-auto">
+                            <button wire:click="bukaUbah('ganti_judul')" @disabled($hambatanUbah['ganti_judul'] ?? true) class="btn btn-soft btn-sm flex-1 sm:flex-none"><x-ikon n="pencil" size="14" />Ganti judul</button>
+                            <button wire:click="bukaUbah('pindah_jalur')" @disabled($hambatanUbah['pindah_jalur'] ?? true) class="btn btn-soft btn-sm flex-1 sm:flex-none"><x-ikon n="route" size="14" />Pindah jalur</button>
+                        </div>
+                    @endif
+                </div>
+                @if (! $ubah && $alasanUbah->isNotEmpty() && ! $perubahan->contains('status', 'menunggu'))
+                    <ul class="mt-2.5 space-y-0.5">@foreach ($alasanUbah as $h)<li class="text-[12px] text-slate-500 flex gap-1.5"><x-ikon n="info" size="13" class="text-navy-300 mt-0.5 shrink-0" />{{ $h }}</li>@endforeach</ul>
+                @endif
+                @foreach ($perubahan->take(3) as $p)
+                    <div class="mt-3 pt-3 border-t border-slate-100" wire:key="ub{{ $p->id }}">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="font-semibold text-[13px] text-slate-800 flex-1">{{ $p->aturan()['judul'] }} <span class="font-normal text-slate-400 text-[12px]">· {{ $p->created_at->translatedFormat('j M Y') }}</span></span>
+                            <span class="chip {{ \App\Models\PermohonanAcc::STATUS[$p->status][1] }}">{{ \App\Models\PermohonanAcc::STATUS[$p->status][0] }}</span>
+                        </div>
+                        <x-isi-perubahan :p="$p" />
+                        @if ($p->status !== 'disetujui')<x-acc-status :p="$p" class="mt-2" />@endif
+                        @if ($p->status === 'disetujui')<a href="{{ route('acc.pdf', $p) }}" target="_blank" class="btn btn-ghost btn-sm mt-2"><x-ikon n="download" size="14" />Lembar persetujuan</a>@endif
+                    </div>
+                @endforeach
+            </section>
+
+            @if ($ubah)
+                <x-form-panel wire:submit="kirimUbah" :judul="$ubah === 'ganti_judul' ? 'Ajukan perubahan judul' : 'Ajukan pindah jalur'" :ikon="$ubah === 'ganti_judul' ? 'pencil' : 'route'" tutup="$set('ubah', null)">
+                    @error('perubahan')<p class="err mb-2">{{ $message }}</p>@enderror
+                    <div class="grid gap-3">
+                        @if ($ubah === 'ganti_judul')
+                            <div class="rounded-lg bg-amber-50 ring-1 ring-inset ring-amber-200 text-amber-900 px-3 py-2 text-[12.5px] flex gap-2"><x-ikon n="alert" size="15" class="mt-0.5 shrink-0" /><div>Setelah disetujui, skripsi dengan judul lama ditutup. Anda mulai lagi dari <strong>bimbingan proposal</strong> (log minimal {{ $minLog }}), ACC proposal, lalu <strong>Seminar Proposal ulang</strong>. PU dan PP tetap.</div></div>
+                            <div><label class="label">Judul baru</label><textarea wire:model="judulBaru" rows="2" class="field font-semibold"></textarea>@error('judulBaru')<p class="err">{{ $message }}</p>@enderror</div>
+                            <div><label class="label">Ringkasan judul baru</label><textarea wire:model="ringkasanBaru" rows="3" class="field"></textarea>@error('ringkasanBaru')<p class="err">{{ $message }}</p>@enderror</div>
+                        @else
+                            <div><span class="label">Pindah ke jalur</span>
+                                <div class="flex gap-1.5">@foreach (\App\Enums\Jalur::options() as $v => $l)<label @class(['pilihan flex-1 justify-center', 'opacity-50' => $v === $skripsi->jalur->value])><input type="radio" wire:model.live="jalurBaru" value="{{ $v }}" @disabled($v === $skripsi->jalur->value) class="text-navy focus:ring-navy-600">{{ $l }}</label>@endforeach</div>
+                                @error('jalurBaru')<p class="err">{{ $message }}</p>@enderror
+                                @php($tahapBaru = app(\App\Services\LayananPerubahan::class)->tahapPindah($skripsi->tahap, \App\Enums\Jalur::tryFrom($jalurBaru) ?? $skripsi->jalur))
+                                <p class="text-[12px] text-slate-500 mt-1.5">Tahap setelah pindah: <strong class="text-slate-700">{{ $tahapBaru->label() }}</strong>. Log bimbingan dihitung sesuai fase jalur baru.</p>
+                            </div>
+                        @endif
+                        <div><label class="label">Alasan</label><textarea wire:model="alasanUbah" rows="2" class="field" placeholder="{{ $ubah === 'ganti_judul' ? 'mis. data penelitian tidak tersedia, melewati batas waktu Semhas' : 'mis. artikel sudah siap dikirim ke jurnal' }}"></textarea>@error('alasanUbah')<p class="err">{{ $message }}</p>@enderror</div>
+                        <div>
+                            <span class="label">{{ $ubah === 'ganti_judul' ? 'Draf proposal judul baru (PDF, opsional)' : ($jalurBaru === 'publikasi' ? 'Pernyataan komitmen jalur publikasi, Lamp. 20 (PDF, wajib)' : 'Lampiran pendukung (PDF, opsional)') }}</span>
+                            <label class="flex items-center gap-3 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 cursor-pointer hover:border-navy-300 hover:bg-navy-50/40">
+                                <span class="w-9 h-9 rounded-lg bg-white ring-1 ring-slate-200 text-navy-300 flex items-center justify-center"><x-ikon n="upload" size="17" /></span>
+                                <span class="min-w-0"><span class="block text-[13px] font-semibold text-navy truncate">{{ $berkasUbah ? $berkasUbah->getClientOriginalName() : 'Pilih berkas PDF' }}</span><span class="block text-[11.5px] text-slate-400">maks {{ $maksMb }} MB</span></span>
+                                <input type="file" wire:model="berkasUbah" accept="application/pdf" class="sr-only">
+                            </label>
+                            @error('berkasUbah')<p class="err">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+                    <div class="flex gap-2 mt-4 pt-3 border-t border-slate-100">
+                        <button class="btn" wire:loading.attr="disabled" wire:target="berkasUbah,kirimUbah"><x-ikon n="send" size="15" />Kirim ke PU & PP</button>
+                        <button type="button" wire:click="$set('ubah', null)" class="btn btn-ghost">Batal</button>
+                    </div>
+                </x-form-panel>
+            @endif
         @else
             <section class="card">
                 <div class="flex flex-wrap items-start gap-3">
@@ -117,7 +182,7 @@
                 @forelse ($pengajuan as $p)
                     <li class="pl-4 relative" wire:key="pj{{ $p->id }}">
                         <span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full ring-2 ring-white {{ ['diajukan' => 'bg-amber-400', 'revisi' => 'bg-sky-500', 'ditolak' => 'bg-rose-500', 'disetujui' => 'bg-emerald-500'][$p->status->value] }}"></span>
-                        <div class="text-[11.5px] text-slate-400">{{ $p->created_at->translatedFormat('j M Y') }} · {{ $p->status->label() }}</div>
+                        <div class="text-[11.5px] text-slate-400">{{ $p->created_at->translatedFormat('j M Y') }} · {{ $p->jenis === 'ganti' ? 'Perubahan judul disetujui' : $p->status->label() }}</div>
                         <div class="text-[13px] font-semibold text-slate-800 leading-snug">{{ $p->judul }}</div>
                         @if ($p->usulPu || $p->usulPp)<div class="text-[11.5px] text-slate-500 mt-0.5">Usulan: {{ collect([$p->usulPu?->nama, $p->usulPp?->nama])->filter()->join(', ') }}</div>@endif
                     </li>
