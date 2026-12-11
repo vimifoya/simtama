@@ -100,6 +100,9 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   koreksi data `/admin/koreksi` (`Livewire\Admin\Koreksi`: tahap/jalur/judul skripsi, status/hasil/jadwal ujian, status/nilai Kompre; tanpa notifikasi, wajib alasan),
   semua tercatat di `log_admin` (`LogAdmin::catat`, sebelum→sesudah), halaman `/admin/log`. Periode: buka darurat staf (`Staf\BukaDarurat`, `periode.darurat_*`),
   periode dipersingkat menyimpan `periode.batas_proses` agar pendaftar lama tetap diproses (`Periode::untukPendaftar`, gugur memakai `batasProses()`).
+- Reset sandi oleh staf/admin (tunggal & massal): `App\Support\SandiReset::terapkan` = tanggal lahir ddmmyyyy (mahasiswa `tgl_lahir`, dosen 8 digit awal NIP yyyymmdd), tanpa tanggal sah = kode acak.
+  Kartu akun/CSV menulis `SandiReset::KETERANGAN`, bukan sandinya. `users.sandi_sementara_sampai` = sekarang + pengaturan `akun.sandi_sementara_hari` (3); lewat → login ditolak, dihapus saat sandi diganti (sandi baru wajib beda).
+  Login: salah sandi dihitung per akun (`LoginRequest::throttleKey`, 5 kali → kunci 15 menit), bukan per IP.
 - Akun massal: impor CSV bisa membuat akun (sandi sementara → `App\Support\KartuAkun` di sesi → `/akun/kartu` cetak + CSV), sandi massal untuk akun
   belum aktif tanpa email (halaman Akun), undangan email lewat antrean `users.undangan_antri_at` dikirim scheduler `AkunOtomatis::kirimAntrean`
   maks `email.undangan_per_jam` (broker sandi `undangan`, 7 hari). Pendaftaran mandiri mahasiswa lewat QR saat sosialisasi (`AktivasiAkun::daftar`, layar staf `/kelola/aktivasi`,

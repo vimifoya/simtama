@@ -42,6 +42,8 @@ class Umum extends Component
 
     public int $undanganPerJam = 40;
 
+    public int $sandiHari = 3;
+
     public string $templatWa = '';
 
     public string $templatEmail = '';
@@ -75,6 +77,7 @@ class Umum extends Component
         $this->prodiAlamat = (string) $p->get('prodi.alamat');
         $this->aplikasiKredit = (string) $p->get('aplikasi.kredit');
         $this->undanganPerJam = (int) $p->get('email.undangan_per_jam');
+        $this->sandiHari = (int) $p->get('akun.sandi_sementara_hari');
         $this->templatWa = (string) $p->get('kontak.templat_wa');
         $this->templatEmail = (string) $p->get('kontak.templat_email');
         $this->hariStaf = array_map('strval', $p->get('kalender.staf.hari_kerja'));
@@ -120,6 +123,7 @@ class Umum extends Component
             'prodiAlamat' => ['nullable', 'string', 'max:200'],
             'aplikasiKredit' => ['nullable', 'string', 'max:500'],
             'undanganPerJam' => ['required', 'integer', 'between:1,1000'],
+            'sandiHari' => ['required', 'integer', 'between:1,30'],
             'templatWa' => ['required', 'string', 'max:500'],
             'templatEmail' => ['required', 'string', 'max:200'],
             'hariStaf' => ['required', 'array', 'min:1'],
@@ -128,7 +132,7 @@ class Umum extends Component
             'hariDosen.*' => ['integer', 'between:1,7'],
             'hariAwalBulan' => ['required', 'integer', 'between:1,15'],
             'hariAkhirBulan' => ['required', 'integer', 'between:1,15'],
-        ], [], ['templatWa' => 'pesan WhatsApp', 'templatEmail' => 'subjek email', 'hariStaf' => 'hari kerja staf', 'hariDosen' => 'hari kerja dosen']);
+        ], [], ['sandiHari' => 'masa berlaku sandi reset', 'templatWa' => 'pesan WhatsApp', 'templatEmail' => 'subjek email', 'hariStaf' => 'hari kerja staf', 'hariDosen' => 'hari kerja dosen']);
 
         $urut = fn (array $h) => collect($h)->map(fn ($x) => (int) $x)->unique()->sort()->values()->all();
 
@@ -144,6 +148,7 @@ class Umum extends Component
             'prodi.alamat' => $this->prodiAlamat ?: null,
             'aplikasi.kredit' => trim($this->aplikasiKredit) ?: null,
             'email.undangan_per_jam' => $this->undanganPerJam,
+            'akun.sandi_sementara_hari' => $this->sandiHari,
             'kontak.templat_wa' => $this->templatWa,
             'kontak.templat_email' => $this->templatEmail,
             'kalender.staf.hari_kerja' => $urut($this->hariStaf),

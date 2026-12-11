@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Support\SandiReset;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,6 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
 {
+    public const MAKS_SALAH = 5;
+
+    public const KUNCI_DETIK = 900;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -47,13 +52,21 @@ class LoginRequest extends FormRequest
         $kolom = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
 
         if (! Auth::attempt([$kolom => $login, 'password' => $this->input('password'), 'is_active' => true], $this->boolean('remember'))) {
-            RateLimiter::hit($this->throttleKey());
+            RateLimiter::hit($this->throttleKey(), self::KUNCI_DETIK);
 
             // Pesan "dinonaktifkan" hanya bila sandinya benar, agar penebak sandi tidak tahu akun itu ada.
             $nonaktif = Auth::validate([$kolom => $login, 'password' => $this->input('password'), 'is_active' => false]);
 
             throw ValidationException::withMessages([
                 'login' => $nonaktif ? 'Akun Anda dinonaktifkan. Hubungi Staf Prodi.' : trans('auth.failed'),
+            ]);
+        }
+
+        if (SandiReset::kedaluwarsa(Auth::user())) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'login' => 'Sandi sementara sudah kedaluwarsa. Hubungi Staf Prodi untuk reset ulang, atau pakai "Lupa kata sandi" bila akun Anda ber-email.',
             ]);
         }
 
@@ -69,7 +82,7 @@ class LoginRequest extends FormRequest
      */
     public function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        if (! RateLimiter::tooManyAttempts($this->throttleKey(), self::MAKS_SALAH)) {
             return;
         }
 
@@ -78,18 +91,13 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'login' => trans('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
+            'login' => 'Terlalu banyak salah sandi untuk akun ini. Coba lagi dalam '.max(1, (int) ceil($seconds / 60)).' menit.',
         ]);
     }
 
-    /**
-     * Get the rate limiting throttle key for the request.
-     */
+    /** Batas salah sandi dihitung per akun (bukan per alamat IP). */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('login')).'|'.$this->ip());
+        return 'masuk|'.Str::transliterate(Str::lower(trim((string) $this->input('login'))));
     }
 }

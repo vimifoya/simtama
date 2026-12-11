@@ -7,6 +7,7 @@ use App\Enums\Peran;
 use App\Models\User;
 use App\Services\AkunOtomatis;
 use App\Support\KartuAkun;
+use App\Support\SandiReset;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -141,11 +142,14 @@ class Index extends Component
     {
         $u = User::query()->findOrFail($id);
         $this->pastikanBolehUbah($u);
-        $sandi = $this->sandiAcak();
-        $u->update(['password' => $sandi, 'must_change_password' => true]);
-        $this->sandiBaru = $sandi;
+        $r = SandiReset::terapkan($u);
+        $tampil = $r['lahir'] ? SandiReset::KETERANGAN : $r['sandi'];
+        $this->sandiBaru = $tampil;
         $this->sandiUntuk = $u->username;
-        KartuAkun::tambah($u->username, $sandi, $u->name, $u->getRoleNames()->map(fn ($r) => Peran::from($r)->label())->join(', '));
+        KartuAkun::tambah($u->username, $tampil, $u->name, $u->getRoleNames()->map(fn ($r) => Peran::from($r)->label())->join(', '));
+        session()->flash('status', $r['lahir']
+            ? "Sandi {$u->name} direset ke tanggal lahir (ddmmyyyy), segera ganti setelah login."
+            : "Tanggal lahir {$u->name} belum tercatat, sandi direset ke kode acak di atas. Lengkapi tanggal lahir di data master agar reset berikutnya memakai tanggal lahir.");
     }
 
     public function toggleAktif(int $id): void
@@ -174,9 +178,8 @@ class Index extends Component
             ->when($this->peran, fn ($w) => $w->role($this->peran));
         $n = 0;
         $q->orderBy('username')->each(function (User $u) use (&$n) {
-            $sandi = $this->sandiAcak();
-            $u->update(['password' => $sandi, 'must_change_password' => true]);
-            KartuAkun::tambah($u->username, $sandi, $u->name, $u->getRoleNames()->map(fn ($r) => Peran::from($r)->label())->join(', '));
+            $r = SandiReset::terapkan($u);
+            KartuAkun::tambah($u->username, $r['lahir'] ? SandiReset::KETERANGAN : $r['sandi'], $u->name, $u->getRoleNames()->map(fn ($r) => Peran::from($r)->label())->join(', '));
             $n++;
         });
         if (! $n) {
@@ -195,8 +198,7 @@ class Index extends Component
 
     protected function sandiAcak(): string
     {
-        // Mudah dibacakan: tanpa karakter mirip (0/O, 1/l).
-        return collect(str_split('abcdefghjkmnpqrstuvwxyz23456789'))->random(10)->join('');
+        return SandiReset::acak();
     }
 
     public function render()

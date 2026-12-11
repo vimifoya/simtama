@@ -39,9 +39,9 @@
                     <table class="text-[13px] w-full">
                         <tr><td class="text-slate-500 w-32 py-0.5">Alamat</td><td class="font-mono">{{ route('login') }}</td></tr>
                         <tr><td class="text-slate-500 py-0.5">Nama pengguna</td><td class="font-mono font-bold">{{ $r['username'] }}</td></tr>
-                        <tr><td class="text-slate-500 py-0.5">Sandi sementara</td><td class="font-mono font-bold tracking-wider">{{ $r['sandi'] }}</td></tr>
+                        <tr><td class="text-slate-500 py-0.5">Sandi sementara</td><td @class(['font-bold', 'font-mono tracking-wider' => $r['sandi'] !== \App\Support\SandiReset::KETERANGAN])>{{ $r['sandi'] }}</td></tr>
                     </table>
-                    <p class="text-[11px] text-slate-500 mt-2">Setelah masuk pertama kali Anda wajib mengganti sandi. Jangan bagikan kartu ini.</p>
+                    <p class="text-[11px] text-slate-500 mt-2">Setelah masuk pertama kali Anda wajib mengganti sandi.@if ($r['sandi'] === \App\Support\SandiReset::KETERANGAN) Sandi ini berlaku {{ pengaturan('akun.sandi_sementara_hari') }} hari.@endif Jangan bagikan kartu ini.</p>
                 </div>
             @endforeach
         </div>

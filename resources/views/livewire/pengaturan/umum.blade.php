@@ -15,7 +15,10 @@
                 <div class="col-span-2"><label class="label">Website</label><div class="field-cari"><x-ikon n="globe" size="15" /><input wire:model="prodiWebsite" class="field" placeholder="informatika.unib.ac.id"></div></div>
                 <div class="col-span-2 sm:col-span-3"><label class="label">Pengembang sistem (jawaban asisten untuk "siapa yang membuat SIMTAMA?")</label><textarea wire:model="aplikasiKredit" rows="2" class="field" placeholder="SIMTAMA dikembangkan untuk Program Studi Informatika, Universitas Bengkulu."></textarea>@error('aplikasiKredit')<p class="err">{{ $message }}</p>@enderror</div>
             </div>
-            <div class="mt-3"><label class="label">Batas email undangan akun per jam</label><div class="flex items-center gap-2"><input wire:model="undanganPerJam" type="number" min="1" max="1000" class="field !w-24"><span class="muted">email/jam · sesuaikan dengan batas kirim email hosting (undangan dikirim bertahap oleh cron)</span></div>@error('undanganPerJam')<p class="err">{{ $message }}</p>@enderror</div>
+            <div class="mt-3 flex flex-wrap gap-x-6 gap-y-3">
+                <div><label class="label">Batas email undangan akun per jam</label><div class="flex items-center gap-2"><input wire:model="undanganPerJam" type="number" min="1" max="1000" class="field !w-24"><span class="muted">email/jam</span></div>@error('undanganPerJam')<p class="err">{{ $message }}</p>@enderror</div>
+                <div><label class="label">Sandi hasil reset berlaku</label><div class="flex items-center gap-2"><input wire:model="sandiHari" type="number" min="1" max="30" class="field !w-24"><span class="muted">hari</span></div>@error('sandiHari')<p class="err">{{ $message }}</p>@enderror</div>
+            </div>
             <div class="eyebrow mt-4 mb-1.5 flex items-center gap-2">Kop surat resmi & tanda tangan <a href="{{ route('pengaturan.kop') }}" target="_blank" class="ml-auto normal-case tracking-normal text-[12px] font-semibold text-navy underline">Lihat contoh kop (PDF)</a></div>
             <div class="grid gap-3 grid-cols-2 sm:grid-cols-3">
                 <div class="col-span-2 sm:col-span-3 flex flex-wrap items-center gap-3">
