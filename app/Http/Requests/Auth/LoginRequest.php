@@ -49,8 +49,11 @@ class LoginRequest extends FormRequest
         if (! Auth::attempt([$kolom => $login, 'password' => $this->input('password'), 'is_active' => true], $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
+            // Pesan "dinonaktifkan" hanya bila sandinya benar, agar penebak sandi tidak tahu akun itu ada.
+            $nonaktif = Auth::validate([$kolom => $login, 'password' => $this->input('password'), 'is_active' => false]);
+
             throw ValidationException::withMessages([
-                'login' => trans('auth.failed'),
+                'login' => $nonaktif ? 'Akun Anda dinonaktifkan. Hubungi Staf Prodi.' : trans('auth.failed'),
             ]);
         }
 

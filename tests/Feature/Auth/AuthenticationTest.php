@@ -66,8 +66,13 @@ class AuthenticationTest extends TestCase
     {
         $user = User::factory()->create(['is_active' => false]);
 
-        $this->post('/login', ['login' => $user->username, 'password' => 'password'])->assertSessionHasErrors('login');
+        $this->post('/login', ['login' => $user->username, 'password' => 'password'])
+            ->assertSessionHasErrors(['login' => 'Akun Anda dinonaktifkan. Hubungi Staf Prodi.']);
+        $this->assertGuest();
 
+        // Sandi salah: pesan umum, status akun tidak dibocorkan.
+        $this->post('/login', ['login' => $user->username, 'password' => 'salah'])
+            ->assertSessionHasErrors(['login' => trans('auth.failed')]);
         $this->assertGuest();
     }
 
