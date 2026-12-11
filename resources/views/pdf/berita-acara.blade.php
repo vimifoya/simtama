@@ -30,7 +30,7 @@
     <div class="prodi">Program Studi {{ pengaturan('prodi.nama') }}</div>
 </div>
 
-<h1>Berita Acara {{ $u->jenis->label() }}</h1>
+<h1>Rekap Nilai {{ $u->jenis->label() }}</h1>
 <div class="sub">Jalur {{ $u->jalur->label() }}{{ $u->percobaan_ke > 1 ? ' · percobaan ke-'.$u->percobaan_ke : '' }}</div>
 
 <table class="data">
@@ -73,7 +73,7 @@
     <tr>
         <td width="100"><img src="{{ $qr }}" width="90" height="90" alt="QR verifikasi"></td>
         <td>
-            <strong>Dikunci secara elektronik di SIMTAMA</strong> oleh Ketua Penguji pada {{ $u->dikunci_at->translatedFormat('j F Y, H:i') }} WIB.<br>
+            <strong>Rekap nilai SIMTAMA</strong>, dikunci staf prodi berdasarkan berita acara bertanda tangan pada {{ $u->dikunci_at->translatedFormat('j F Y, H:i') }} WIB.<br>
             Pindai QR atau buka alamat di bawah untuk memeriksa keaslian.<br>
             <span class="kecil">{{ $url }}</span>
         </td>

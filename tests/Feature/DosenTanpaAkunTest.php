@@ -73,7 +73,7 @@ class DosenTanpaAkunTest extends TestCase
         Notification::assertSentTo($this->staf, Pemberitahuan::class, fn ($n) => str_contains(json_encode($n->toArray($this->staf)), 'belum punya akun'));
     }
 
-    public function test_staf_isi_nilai_dan_revisi_atas_nama_dosen(): void
+    public function test_staf_isi_nilai_dan_revisi_pp_atas_nama_dosen(): void
     {
         $l = app(LayananUjian::class);
         $luar = $this->dosenLuar();
@@ -82,41 +82,31 @@ class DosenTanpaAkunTest extends TestCase
         $udLuar = $u->dosen->firstWhere('dosen_id', $luar->id);
         $isi = array_fill_keys(array_column($l->rubrik(JenisUjian::Sempro), 'kode'), 80);
 
-        // Bukti wajib; tanpa bukti nilai tidak tersimpan.
         Livewire::actingAs($this->staf)->test(HariH::class, ['ujian' => $u])
             ->call('bukaAtasNama', 'nilai', $udLuar->id)->set('skor', $isi)
-            ->call('simpanNilaiAtasNama')->assertHasErrors('bukti');
-        $this->assertNull($udLuar->fresh()->dinilai_at);
-
-        Livewire::actingAs($this->staf)->test(HariH::class, ['ujian' => $u])
-            ->call('bukaAtasNama', 'nilai', $udLuar->id)->set('skor', $isi)
-            ->set('bukti', UploadedFile::fake()->create('lembar.pdf', 50, 'application/pdf'))
             ->call('simpanNilaiAtasNama')->assertHasNoErrors();
         $udLuar->refresh();
         $this->assertNotNull($udLuar->dinilai_at);
         $this->assertSame($this->staf->id, $udLuar->dinilai_oleh);
-        $this->assertNotNull($udLuar->bukti_nilai_id);
 
-        // Dosen lain menilai sendiri; nilai mereka tidak bisa ditimpa staf.
         foreach ($u->fresh()->dosen->where('id', '!=', $udLuar->id) as $d) {
-            $l->nilai($d, $isi, null);
-            $this->assertFalse($l->bolehNilaiAtasNama($d->fresh()));
+            $l->nilaiAtasNama($d, $isi, null, $this->staf);
         }
         $this->assertSame([], $l->hambatanKunci($u->fresh()));
         $l->kunci($u->fresh(), HasilUjian::Minor, null);
         $l->unggahRevisi($u->fresh(), UploadedFile::fake()->create('rev.pdf', 10, 'application/pdf'), null);
-        foreach ($u->fresh()->dosen->where('id', '!=', $udLuar->id) as $d) {
-            $l->putuskanRevisi($d, true, null);
-        }
+        $udPp = $u->fresh()->dosen->firstWhere('peran', 'pp');
+        $l->putuskanRevisi($u->fresh()->dosen->firstWhere('peran', 'pu'), true, null);
+        $this->assertFalse($l->bolehRevisiAtasNama($udLuar->fresh())); // penguji tidak memeriksa revisi
 
         Livewire::actingAs($this->staf)->test(HariH::class, ['ujian' => $u->fresh()])
-            ->call('bukaAtasNama', 'revisi', $udLuar->id)
+            ->call('bukaAtasNama', 'revisi', $udPp->id)
             ->set('bukti', UploadedFile::fake()->create('setuju.pdf', 50, 'application/pdf'))
             ->call('simpanRevisiAtasNama', false)->assertHasErrors('revisiCatatan')
             ->call('simpanRevisiAtasNama', true)->assertHasNoErrors();
 
         $this->assertSame(StatusUjian::RevisiDisetujui, $u->fresh()->status);
-        $this->assertSame($this->staf->id, $udLuar->fresh()->revisi_oleh);
+        $this->assertSame($this->staf->id, $udPp->fresh()->revisi_oleh);
     }
 
     public function test_lupa_sandi_menghapus_kewajiban_ganti_sandi(): void

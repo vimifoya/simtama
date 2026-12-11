@@ -3,7 +3,11 @@
     <div class="flex flex-wrap items-center gap-2">
         <a href="{{ route('kelola.ujian', ['periode' => $u->periode_id]) }}" wire:navigate class="btn btn-ghost btn-sm"><x-ikon n="arrow-left" size="14" />Kelola seminar</a>
         <x-status-chip :status="$u->status" />
-        @if ($u->dikunci_at)<a href="{{ route('ujian.berita-acara', $u) }}" target="_blank" class="btn btn-ghost btn-sm ml-auto"><x-ikon n="file" size="14" />Berita acara</a>@endif
+        <div class="ml-auto flex flex-wrap gap-2">
+            <a href="{{ route('ujian.ba-kosong', $u) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="printer" size="14" />Cetak BA & lembar nilai</a>
+            @if ($u->baScan)<a href="{{ route('berkas.show', [$u->baScan, 'lihat' => 1]) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />BA bertanda tangan</a>@endif
+            @if ($u->dikunci_at)<a href="{{ route('ujian.berita-acara', $u) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />Rekap nilai</a>@endif
+        </div>
     </div>
 
     <section class="card">
@@ -31,12 +35,12 @@
                         <div class="min-w-0 flex-1 basis-[180px]">
                             <div class="text-[13px] font-semibold text-slate-800 truncate">{{ $d->dosen->nama_lengkap }}</div>
                             <div class="text-[11.5px] text-slate-400">{{ $d->peranLabel() }}{{ $d->naskah_diterima_at ? ' · naskah diterima' : '' }}{{ $d->dinilai_at ? ' · sudah menilai' : '' }}@if (! $d->dosen->user_id) · <span class="text-amber-600">tanpa akun</span>@endif</div>
-                            @if ($d->dinilai_oleh)<div class="text-[11px] text-slate-500">Nilai diisi staf atas nama dosen @if ($d->buktiNilai)· <a href="{{ route('berkas.show', [$d->buktiNilai, 'lihat' => 1]) }}" target="_blank" class="link">bukti</a>@endif</div>@endif
+                            @if ($d->dinilai_at)<div class="text-[11px] text-slate-500">Nilai <strong class="tabular-nums text-slate-700">{{ number_format((float) $d->nilai, 2, ',', '.') }}</strong></div>@endif
                             @if ($d->revisi_oleh)<div class="text-[11px] text-slate-500">Revisi dicatat staf atas nama dosen @if ($d->buktiRevisi)· <a href="{{ route('berkas.show', [$d->buktiRevisi, 'lihat' => 1]) }}" target="_blank" class="link">bukti</a>@endif</div>@endif
                             @if ($layanan->bolehNilaiAtasNama($d))
-                                <button wire:click="bukaAtasNama('nilai', {{ $d->id }})" class="link text-[11.5px]">{{ $d->dinilai_oleh ? 'Ubah nilai atas nama dosen' : 'Isi nilai atas nama dosen' }}</button>
+                                <button wire:click="bukaAtasNama('nilai', {{ $d->id }})" class="link text-[11.5px]">{{ $d->dinilai_at ? 'Ubah nilai' : 'Isi nilai' }}</button>
                             @elseif ($layanan->bolehRevisiAtasNama($d))
-                                <button wire:click="bukaAtasNama('revisi', {{ $d->id }})" class="link text-[11.5px]">Catat keputusan revisi atas nama dosen</button>
+                                <button wire:click="bukaAtasNama('revisi', {{ $d->id }})" class="link text-[11.5px]">Catat keputusan revisi (lembar bertanda tangan)</button>
                             @endif
                         </div>
                         <div class="flex gap-1">
@@ -49,8 +53,8 @@
             </ul>
             @if ($terpilih)
                 <form wire:submit="{{ $atasNamaAksi === 'nilai' ? 'simpanNilaiAtasNama' : 'simpanRevisiAtasNama(true)' }}" class="mt-3 rounded-xl bg-gold-50/50 ring-1 ring-inset ring-gold/30 p-3" wire:key="an{{ $terpilih->id }}">
-                    <div class="text-[13px] font-bold text-navy">{{ $atasNamaAksi === 'nilai' ? 'Nilai' : 'Keputusan revisi' }} atas nama {{ $terpilih->dosen->nama_lengkap }} <span class="font-normal text-slate-500">({{ $terpilih->peranLabel() }})</span></div>
-                    <p class="text-[11.5px] text-slate-500 mb-2">Salin dari lembar yang sudah ditandatangani dosen, lalu unggah scan-nya sebagai bukti.</p>
+                    <div class="text-[13px] font-bold text-navy">{{ $atasNamaAksi === 'nilai' ? 'Nilai' : 'Keputusan revisi' }} · {{ $terpilih->dosen->nama_lengkap }} <span class="font-normal text-slate-500">({{ $terpilih->peranLabel() }})</span></div>
+                    <p class="text-[11.5px] text-slate-500 mb-2">{{ $atasNamaAksi === 'nilai' ? 'Salin dari lembar penilaian yang diisi dosen.' : 'Salin dari lembar persetujuan bertanda tangan, lalu unggah scan-nya.' }}</p>
                     @if ($atasNamaAksi === 'nilai')
                         <div class="grid gap-1.5">
                             @foreach (array_merge($rubrik, $rubrikArtikel) as $r)
@@ -66,12 +70,14 @@
                         <textarea wire:model="revisiCatatan" rows="2" class="field" placeholder="Bagian yang masih perlu diperbaiki (wajib bila belum disetujui)"></textarea>
                         @error('revisiCatatan')<p class="err">{{ $message }}</p>@enderror
                     @endif
+                    @if ($atasNamaAksi === 'revisi')
                     <label class="block mt-2 text-[12.5px]">
                         <span class="font-semibold text-slate-700">Scan lembar bertanda tangan</span> <span class="text-slate-400">(PDF/JPG/PNG, maks. {{ \App\Support\BatasUnggah::mb('bukti_atas_nama') }} MB)</span>
                         <input type="file" wire:model="bukti" accept=".pdf,.jpg,.jpeg,.png" class="field mt-1 !h-auto !py-1.5">
                     </label>
                     <div wire:loading wire:target="bukti" class="text-[11.5px] text-slate-400">Mengunggah…</div>
                     @error('bukti')<p class="err">{{ $message }}</p>@enderror
+                    @endif
                     <div class="flex flex-wrap gap-2 mt-2 justify-end">
                         <button type="button" wire:click="tutupAtasNama" class="btn btn-ghost btn-sm">Batal</button>
                         @if ($atasNamaAksi === 'nilai')
@@ -90,10 +96,27 @@
                 </div>
             @endif
             @if ($u->status === S::Berlangsung)
-                <div class="mt-3 rounded-lg bg-sky-50 ring-1 ring-inset ring-sky-100 px-3 py-2 text-[12.5px] text-sky-800">
-                    Dosen mengisi nilai di akun masing-masing, lalu Ketua Penguji mengunci keputusan. Dosen tanpa akun: isi nilai atas nama dosen dari lembar nilai bertanda tangan.
-                    @if ($hambatanKunci)<ul class="mt-1">@foreach ($hambatanKunci as $h)<li>• {{ $h }}</li>@endforeach</ul>@endif
-                </div>
+                <form wire:submit="kunciHasil" class="mt-3 rounded-xl bg-navy-50/60 ring-1 ring-inset ring-navy-100 p-3">
+                    <div class="text-[13px] font-bold text-navy">Kunci hasil {{ $u->jenis->singkat() }}</div>
+                    <p class="text-[11.5px] text-slate-500 mb-2">Isi nilai keempat dosen dari lembar penilaian, lalu unggah scan berita acara yang sudah ditandatangani basah.</p>
+                    @if ($hambatanKunci)
+                        <ul class="text-[12px] text-amber-700">@foreach ($hambatanKunci as $h)<li>• {{ $h }}</li>@endforeach</ul>
+                    @else
+                        <div class="text-[12.5px] mb-2">Nilai rata-rata <strong class="tabular-nums">{{ number_format((float) $u->dosen->whereNotNull('nilai')->avg('nilai'), 2, ',', '.') }}</strong></div>
+                        <div class="flex flex-wrap gap-1.5">
+                            @foreach (\App\Enums\HasilUjian::cases() as $h)<label class="pilihan"><input type="radio" wire:model="hasil" value="{{ $h->value }}" class="sr-only">{{ $h->label() }}</label>@endforeach
+                        </div>
+                        @error('hasil')<p class="err">{{ $message }}</p>@enderror
+                        <textarea wire:model="catatanHasil" rows="2" class="field mt-2" placeholder="Catatan / rekomendasi sesuai berita acara (opsional)"></textarea>
+                        <label class="block mt-2 text-[12.5px]">
+                            <span class="font-semibold text-slate-700">Scan berita acara bertanda tangan</span> <span class="text-slate-400">(PDF/JPG/PNG, maks. {{ \App\Support\BatasUnggah::mb('bukti_atas_nama') }} MB)</span>
+                            <input type="file" wire:model="ba" accept=".pdf,.jpg,.jpeg,.png" class="field mt-1 !h-auto !py-1.5">
+                        </label>
+                        <div wire:loading wire:target="ba" class="text-[11.5px] text-slate-400">Mengunggah…</div>
+                        @error('ba')<p class="err">{{ $message }}</p>@enderror
+                        <div class="flex justify-end mt-2"><button class="btn btn-sm" wire:loading.attr="disabled" wire:target="ba" wire:confirm="Kunci hasil? Nilai tidak bisa diubah lagi."><x-ikon n="lock" size="14" />Kunci hasil</button></div>
+                    @endif
+                </form>
             @endif
         </section>
 

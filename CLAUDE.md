@@ -25,7 +25,7 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
 - Bimbingan & ACC: `App\Services\LayananBimbingan`. Log per fase (enum `FaseBimbingan`, `Skripsi::faseBimbingan()`), disetujui dosen yang dicatat; ACC butuh log disetujui ≥ `bimbingan.min_log` (gabungan PU+PP).
   ACC berjenjang di `permohonan_acc` + `persetujuan` (peran pu, pp, koord): PU & PP dulu, lalu Koordinator Skripsi. Tolak wajib catatan.
 - Seminar/sidang: `App\Services\LayananUjian`, tabel generik `ujian` (jenis sempro|semhas|sidang, `percobaan_ke`), `ujian_dosen` (pu, pp, ketua, anggota + kehadiran, skor rubrik, status revisi), `ujian_berkas`, `kehadiran_audiens`, `revisi_ujian`, `dosen_tidak_tersedia`. Status di enum `StatusUjian`, hasil `HasilUjian`.
-  Alur: daftar di periode `ujian` (awal bulan) → staf verifikasi per berkas → Koord. Skripsi tetapkan ketua (syarat PU) & anggota (syarat PP) → staf jadwal (bentrok dosen/ruang ditolak, tanggal tidak tersedia = peringatan) → hari-H kuorum ≥3 luring → tiap dosen hadir menilai rubrik (`config('simtama.rubrik')`) → ketua mengunci Minor/Major/Ulang → revisi disetujui keempat dosen → tahap berikutnya. Batal kuorum: daftar ulang memakai berkas valid & penguji lama. Belum valid saat periode tutup → gugur (scheduler harian).
+  Alur: daftar di periode `ujian` (awal bulan) → staf verifikasi per berkas → Koord. Skripsi tetapkan ketua (syarat PU) & anggota (syarat PP) → staf jadwal (bentrok dosen/ruang ditolak, tanggal tidak tersedia = peringatan) → hari-H kuorum ≥3 luring → staf mengisi nilai rubrik tiap dosen (`config('simtama.rubrik')`) → staf mengunci Minor/Major/Ulang + scan BA → revisi disetujui PU & PP → tahap berikutnya. Batal kuorum: daftar ulang memakai berkas valid & penguji lama. Belum valid saat periode tutup → gugur (scheduler harian).
   Syarat berkas = tabel `persyaratan` (diatur di Pengaturan → Syarat, izin `kelola-ujian`), default dari `PersyaratanAwalSeeder`.
 - Fase 4 (jalur reguler): persetujuan berjenjang umum di `PermohonanAcc::ATURAN` (acc_proposal → Koord. Skripsi; rekomendasi_semhas cukup PU+PP;
   rekomendasi_sidang → Koordinator Prodi, izin `setujui-sidang`, halaman `KoordinatorProdi\RekomendasiSidang`). Jenis dipilih dari tahap (`LayananBimbingan::jenisAcc`).
@@ -54,8 +54,11 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
 - Batas ukuran unggahan: syarat berkas ujian/akhir pakai `persyaratan.maks_mb` (`Persyaratan::maksKb()`); unggahan lain pakai `App\Support\BatasUnggah::kb('jenis')`
   (jenis di `BatasUnggah::JENIS`, nilai di pengaturan `penyimpanan.maks_per_jenis`, diatur di kartu "Batas ukuran unggahan" halaman Syarat). Kosong = batas umum `penyimpanan.maks_mb`.
 - Dosen tanpa akun (mis. luar prodi): `AkunOtomatis::untukDosen()` membuat akun (login NIP/NIDN) saat dosen ditetapkan PU/PP/penguji; ber-email → diarahkan ke "Lupa kata sandi", tanpa email/NIP/NIDN → staf diberi tahu.
-  Cadangan: staf mengisi nilai & keputusan revisi atas nama dosen di halaman hari-H (`LayananUjian::nilaiAtasNama/revisiAtasNama`), wajib scan lembar bertanda tangan
-  (`ujian_dosen.dinilai_oleh/bukti_nilai_id`, `revisi_oleh/bukti_revisi_id`). Nilai yang diisi dosen sendiri tidak bisa ditimpa staf.
+- Keputusan prodi 2026-12 (menggantikan alur dosen menilai & ketua mengunci): setelah dijadwalkan staf mencetak BA kosong + lembar penilaian per dosen
+  (`/ujian/{ujian}/ba-kosong`, `pdf/ba-kosong`, kop & koordinator prodi dari pengaturan `prodi.*`). SEMUA nilai diisi staf di halaman hari-H
+  (`LayananUjian::nilaiAtasNama`, `ujian_dosen.dinilai_oleh`); hasil dikunci staf dengan scan BA bertanda tangan basah wajib (`kunciOlehStaf`, `ujian.ba_scan_id/dikunci_oleh`).
+  PDF `ujian.berita-acara` kini "Rekap nilai". Revisi hanya diperiksa PU & PP (`UjianDosen::PERAN_REVISI`); staf bisa mencatat keputusan revisi dengan scan (`revisiAtasNama`).
+  Penguji Semhas/Sidang otomatis = penguji ujian sebelumnya (`ujianSebelumnya`), Koordinator Skripsi bisa mengganti di halaman Penguji.
 - Akses unduh berkas privat: `Berkas::bolehDilihat()` menurut pemiliknya (Ujian, Skripsi, Mahasiswa, Persyaratan).
 - PDF: barryvdh/laravel-dompdf (view di `resources/views/pdf`), QR lewat `App\Support\KodeQr::dataUri()` (chillerlan/php-qrcode, perlu ekstensi GD). Verifikasi publik `/verifikasi/{kode}` (ACC proposal atau berita acara ujian).
 - Notifikasi: `App\Notifications\Pemberitahuan` (database langsung + email lewat antrean bila ada email). Lonceng di layout, halaman `/notifikasi`.

@@ -11,6 +11,9 @@ class UjianDosen extends Model
 
     protected $guarded = ['id'];
 
+    /** Revisi setelah seminar/sidang hanya diperiksa pembimbing (keputusan prodi 2026-12). */
+    public const PERAN_REVISI = ['pu', 'pp'];
+
     public const KEHADIRAN = ['luring' => 'Luring', 'daring' => 'Daring', 'tidak' => 'Tidak hadir'];
 
     protected function casts(): array
@@ -44,6 +47,11 @@ class UjianDosen extends Model
     public function peranLabel(): string
     {
         return Ujian::PERAN[$this->peran] ?? $this->peran;
+    }
+
+    public function periksaRevisi(): bool
+    {
+        return in_array($this->peran, self::PERAN_REVISI, true);
     }
 
     public function penguji(): bool

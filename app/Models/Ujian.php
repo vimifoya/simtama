@@ -110,6 +110,11 @@ class Ujian extends Model
     }
 
     /** Selesai dengan hasil minor/major dan revisi belum disetujui semua. */
+    public function baScan(): BelongsTo
+    {
+        return $this->belongsTo(Berkas::class, 'ba_scan_id');
+    }
+
     public function dalamRevisi(): bool
     {
         return $this->status === StatusUjian::Selesai && $this->hasil && $this->hasil !== HasilUjian::Ulang;

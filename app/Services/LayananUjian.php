@@ -262,10 +262,15 @@ class LayananUjian
                 $s->update(['tahap' => $tahap[1]]);
             }
 
-            if ($baru && $sebelum) {
-                // Penguji yang sama ditetapkan kembali.
-                foreach ($sebelum->dosen->whereIn('peran', ['ketua', 'anggota']) as $d) {
-                    $u->dosen()->firstOrCreate(['peran' => $d->peran], ['dosen_id' => $d->dosen_id, 'ditetapkan_oleh' => $d->ditetapkan_oleh]);
+            // Penguji: daftar ulang setelah batal kuorum memakai penguji lama; Semhas/Sidang mengikuti penguji
+            // ujian sebelumnya (Sempro/Semhas). Koordinator Skripsi tetap bisa menggantinya.
+            $asal = $baru ? ($sebelum ?? $this->ujianSebelumnya($s, $jenis)) : null;
+            if ($asal) {
+                $pembimbing = $u->dosen()->whereIn('peran', ['pu', 'pp'])->pluck('dosen_id');
+                foreach ($asal->dosen->whereIn('peran', ['ketua', 'anggota']) as $d) {
+                    if (! $pembimbing->contains($d->dosen_id)) {
+                        $u->dosen()->firstOrCreate(['peran' => $d->peran], ['dosen_id' => $d->dosen_id, 'ditetapkan_oleh' => $d->ditetapkan_oleh]);
+                    }
                 }
             }
             $this->periksaLengkap($u->fresh());
@@ -275,6 +280,19 @@ class LayananUjian
 
             return $u->fresh();
         });
+    }
+
+    /** Ujian terakhir yang sudah dilaksanakan (selain jenis ini) sebagai sumber penguji default Semhas/Sidang. */
+    protected function ujianSebelumnya(Skripsi $s, JenisUjian $jenis): ?Ujian
+    {
+        if ($jenis === JenisUjian::Sempro) {
+            return null;
+        }
+
+        return $s->ujian()->where('jenis', '!=', $jenis->value)
+            ->whereIn('status', [StatusUjian::Selesai, StatusUjian::RevisiDisetujui])
+            ->where('hasil', '!=', HasilUjian::Ulang->value)
+            ->with('dosen')->latest('jadwal_mulai')->latest('id')->first();
     }
 
     /**
@@ -371,6 +389,10 @@ class LayananUjian
 
         $punyaPenguji = $u->dosen()->whereIn('peran', ['ketua', 'anggota'])->count() === 2;
         $u->update(['status' => $punyaPenguji ? StatusUjian::PengujiDitetapkan : StatusUjian::Terverifikasi, 'diverifikasi_at' => $u->diverifikasi_at ?? now()]);
+        if ($punyaPenguji && $u->jenis !== JenisUjian::Sempro) {
+            $m = $u->skripsi->mahasiswa;
+            $this->kabariPeran(Peran::KoordinatorSkripsi, 'Penguji '.$u->jenis->singkat().' mengikuti penguji sebelumnya', "{$m->nama} ({$m->nim}) lolos verifikasi. Penguji otomatis sama dengan ujian sebelumnya; ganti di halaman Penguji bila perlu.", route('koord.penguji'));
+        }
         $this->kabariMahasiswa($u, 'Berkas '.$u->jenis->singkat().' lengkap', $punyaPenguji
             ? 'Berkas Anda valid. Jadwal diumumkan setelah periode pendaftaran ditutup.'
             : 'Berkas Anda valid. Koordinator Skripsi akan menetapkan dosen penguji.');
@@ -669,36 +691,47 @@ class LayananUjian
             'dinilai_oleh' => null, 'bukti_nilai_id' => null]);
     }
 
-    // ---------------------------------------------------------------- Atas nama dosen (staf)
+    // ---------------------------------------------------------------- Nilai & keputusan oleh staf
 
-    /** Dosen yang nilainya boleh diisi staf: hadir, dan belum menilai sendiri lewat akunnya. */
+    /**
+     * Semua nilai diisi staf dari lembar penilaian yang diisi dosen (keputusan prodi 2026-12),
+     * selama ujian berlangsung dan dosen tercatat hadir.
+     */
     public function bolehNilaiAtasNama(UjianDosen $d): bool
     {
         return $d->ujian->status === StatusUjian::Berlangsung
-            && in_array($d->kehadiran, ['luring', 'daring'], true)
-            && (! $d->dinilai_at || $d->dinilai_oleh);
+            && in_array($d->kehadiran, ['luring', 'daring'], true);
     }
 
     public function bolehRevisiAtasNama(UjianDosen $d): bool
     {
-        return $d->ujian->dalamRevisi() && $d->revisi_status === 'menunggu';
+        return $d->ujian->dalamRevisi() && $d->revisi_status === 'menunggu' && $d->periksaRevisi();
+    }
+
+    /** @param  array<string, numeric>  $skor */
+    public function nilaiAtasNama(UjianDosen $d, array $skor, ?string $catatan, User $staf): void
+    {
+        abort_unless($this->bolehNilaiAtasNama($d), 422);
+        DB::transaction(function () use ($d, $skor, $catatan, $staf) {
+            $this->nilai($d, $skor, $catatan);
+            $d->update(['dinilai_oleh' => $staf->id]);
+        });
     }
 
     /**
-     * Staf mengisi nilai dari lembar nilai kertas yang ditandatangani dosen (mis. dosen luar prodi tanpa akun).
-     *
-     * @param  array<string, numeric>  $skor
+     * Staf mengunci keputusan setelah berita acara ditandatangani basah, dipindai, dan diunggah.
      */
-    public function nilaiAtasNama(UjianDosen $d, array $skor, ?string $catatan, UploadedFile $bukti, User $staf): void
+    public function kunciOlehStaf(Ujian $u, HasilUjian $hasil, ?string $catatan, UploadedFile $ba, User $staf): void
     {
-        abort_unless($this->bolehNilaiAtasNama($d), 422);
-        $u = $d->ujian;
+        $u->load('dosen');
+        if ($h = $this->hambatanKunci($u)) {
+            throw ValidationException::withMessages(['hasil' => $h]);
+        }
         $m = $u->skripsi->mahasiswa;
-
-        DB::transaction(function () use ($d, $skor, $catatan, $bukti, $staf, $u, $m) {
-            $this->nilai($d, $skor, $catatan);
-            $b = $this->penyimpanan->simpan($bukti, "ujian/{$m->nim}/{$u->jenis->value}-{$u->percobaan_ke}/atas-nama", $u, $staf->id);
-            $d->update(['dinilai_oleh' => $staf->id, 'bukti_nilai_id' => $b->id]);
+        DB::transaction(function () use ($u, $hasil, $catatan, $ba, $staf, $m) {
+            $b = $this->penyimpanan->simpan($ba, "ujian/{$m->nim}/{$u->jenis->value}-{$u->percobaan_ke}/berita-acara", $u, $staf->id);
+            $u->update(['ba_scan_id' => $b->id, 'dikunci_oleh' => $staf->id]);
+            $this->kunci($u, $hasil, $catatan);
         });
     }
 
@@ -746,7 +779,7 @@ class LayananUjian
 
         $pesan = $hasil === HasilUjian::Ulang
             ? 'Hasil: '.$u->jenis->label().' ulang. Silakan perbaiki naskah bersama pembimbing dan daftar kembali'.($u->jenis === JenisUjian::Sempro ? ' (paling lama 6 bulan).' : '.')
-            : "Hasil: {$hasil->label()}. Unggah revisi paling lambat {$batas->translatedFormat('j F Y')} untuk disetujui PU, PP, dan 2 penguji.";
+            : "Hasil: {$hasil->label()}. Unggah revisi paling lambat {$batas->translatedFormat('j F Y')} untuk disetujui PU dan PP.";
         $this->kabariMahasiswa($u, 'Hasil '.$u->jenis->label(), $pesan);
     }
 
@@ -759,7 +792,7 @@ class LayananUjian
         $b = $this->penyimpanan->simpan($file, "ujian/{$m->nim}/{$u->jenis->value}-{$u->percobaan_ke}/revisi", $u);
         $r = $u->revisi()->create(['versi' => (int) $u->revisi()->max('versi') + 1, 'berkas_id' => $b->id, 'catatan' => $catatan ?: null]);
 
-        foreach ($u->dosen()->with('dosen.user')->get() as $d) {
+        foreach ($u->dosen()->whereIn('peran', UjianDosen::PERAN_REVISI)->with('dosen.user')->get() as $d) {
             if ($d->revisi_status === 'setuju') {
                 continue; // persetujuan sebelumnya tetap berlaku
             }
@@ -773,7 +806,7 @@ class LayananUjian
     public function putuskanRevisi(UjianDosen $d, bool $setuju, ?string $catatan, bool $olehDosen = true): void
     {
         $u = $d->ujian;
-        abort_unless($u->dalamRevisi() && $d->revisi_status === 'menunggu', 422);
+        abort_unless($u->dalamRevisi() && $d->revisi_status === 'menunggu' && $d->periksaRevisi(), 422);
         if (! $setuju && blank($catatan)) {
             throw ValidationException::withMessages(['revisiCatatan' => 'Tulis bagian yang masih perlu diperbaiki.']);
         }
@@ -785,7 +818,8 @@ class LayananUjian
 
             return;
         }
-        if ($u->dosen()->where('revisi_status', 'setuju')->count() < $u->dosen()->count()) {
+        $pemeriksa = $u->dosen()->whereIn('peran', UjianDosen::PERAN_REVISI);
+        if ((clone $pemeriksa)->where('revisi_status', 'setuju')->count() < $pemeriksa->count()) {
             return;
         }
 
@@ -795,8 +829,8 @@ class LayananUjian
         });
         $lanjut = strtolower($this->tahapSetelah($u)->label());
         $pesan = $u->jenis === JenisUjian::Sidang
-            ? 'Semua dosen menyetujui revisi sidang. Lengkapi administrasi akhir (naskah final) agar kelulusan bisa disahkan.'
-            : "Semua dosen menyetujui revisi. Skripsi Anda masuk tahap {$lanjut}.";
+            ? 'PU & PP menyetujui revisi sidang. Lengkapi administrasi akhir (naskah final) agar kelulusan bisa disahkan.'
+            : "PU & PP menyetujui revisi. Skripsi Anda masuk tahap {$lanjut}.";
         $this->kabariMahasiswa($u, 'Revisi '.$u->jenis->singkat().' disetujui', $pesan);
     }
 

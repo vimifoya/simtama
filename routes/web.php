@@ -30,6 +30,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/acc/{permohonan}/pdf', [AccController::class, 'pdf'])->name('acc.pdf');
     Route::get('/ujian/{ujian}/berita-acara', [UjianController::class, 'beritaAcara'])->name('ujian.berita-acara');
+    Route::get('/ujian/{ujian}/ba-kosong', [UjianController::class, 'baKosong'])->name('ujian.ba-kosong');
 
     Route::livewire('/notifikasi', Livewire\Notifikasi\Index::class)->name('notifikasi.index');
     Route::get('/notifikasi/{id}', function (string $id) {

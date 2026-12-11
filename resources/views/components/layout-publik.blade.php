@@ -20,7 +20,7 @@
         <div class="max-w-6xl mx-auto px-4 md:px-6 flex items-center gap-3 h-16">
             <a href="{{ route('beranda') }}"><x-logo /></a>
             <nav class="hidden md:flex gap-0.5 ml-4 text-[13.5px] font-semibold" aria-label="Bagian halaman">
-                @foreach (['pengumuman' => 'Pengumuman', 'alur' => 'Alur skripsi', 'unduhan' => 'Unduhan', 'jadwal' => 'Jadwal ujian'] as $id => $label)
+                @foreach (['pengumuman' => 'Pengumuman', 'jadwal' => 'Jadwal ujian', 'unduhan' => 'Unduhan', 'alur' => 'Alur skripsi'] as $id => $label)
                     <a class="px-3 py-2 rounded-lg text-navy-100/85 hover:bg-white/[.07] hover:text-white" href="{{ route('beranda') }}#{{ $id }}">{{ $label }}</a>
                 @endforeach
             </nav>

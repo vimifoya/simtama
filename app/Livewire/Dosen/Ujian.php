@@ -15,7 +15,7 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-/** Dosen (PU/PP/penguji): jadwal, konfirmasi naskah, nilai rubrik, kunci keputusan (ketua), revisi, ketersediaan. */
+/** Dosen (PU/PP/penguji): jadwal, konfirmasi naskah, revisi (PU/PP), ketersediaan. Nilai & kunci hasil diisi staf. */
 #[Title('Seminar & ujian')]
 class Ujian extends Component
 {
@@ -82,21 +82,15 @@ class Ujian extends Component
         $layanan->konfirmasiNaskah($this->milikSaya($id));
     }
 
-    public function simpanNilai(LayananUjian $layanan): void
+    /** Nilai & keputusan kini diisi staf (lembar penilaian + berita acara bertanda tangan). */
+    public function simpanNilai(): void
     {
-        $layanan->nilai($this->milikSaya($this->pilihId), $this->skor, $this->catatan);
-        $this->tutup();
-        session()->flash('status', 'Nilai disimpan.');
+        abort(403, 'Nilai diisi oleh staf prodi.');
     }
 
-    public function kunci(LayananUjian $layanan): void
+    public function kunci(): void
     {
-        $ud = $this->milikSaya($this->pilihId);
-        abort_unless($ud->peran === 'ketua', 403);
-        $this->validate(['hasil' => ['required', Rule::enum(HasilUjian::class)], 'catatan' => ['nullable', 'string', 'max:2000']], [], ['hasil' => 'keputusan']);
-        $layanan->kunci($ud->ujian, HasilUjian::from($this->hasil), $this->catatan);
-        $this->tutup();
-        session()->flash('status', 'Keputusan dikunci. Berita acara terbit dan mahasiswa diberi tahu.');
+        abort(403, 'Hasil dikunci oleh staf prodi setelah berita acara diunggah.');
     }
 
     public function putuskanRevisi(bool $setuju, LayananUjian $layanan): void

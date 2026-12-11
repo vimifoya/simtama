@@ -64,19 +64,17 @@
                             <button wire:click="naskah({{ $ud->id }})" @class(['btn btn-sm', 'btn-ghost' => ! $ud->naskah_diterima_at, '!bg-emerald-600 !text-white' => $ud->naskah_diterima_at])><x-ikon :n="$ud->naskah_diterima_at ? 'check-circle' : 'book'" size="14" />{{ $ud->naskah_diterima_at ? 'Naskah diterima' : 'Konfirmasi naskah diterima' }}</button>
                             <span class="text-[11.5px] text-slate-400">batas {{ $layanan->batasNaskah($u)->translatedFormat('D, j M') }}</span>
                         @elseif ($u->status === S::Berlangsung)
-                            @if (in_array($ud->kehadiran, ['luring', 'daring'], true))
-                                <button wire:click="buka('nilai', {{ $ud->id }})" @class(['btn btn-sm', 'btn-gold' => ! $ud->dinilai_at, 'btn-ghost' => $ud->dinilai_at])><x-ikon n="award" size="14" />{{ $ud->dinilai_at ? 'Ubah nilai ('.number_format((float) $ud->nilai, 1, ',', '.').')' : 'Isi nilai' }}</button>
-                            @else
-                                <span class="text-[12px] text-slate-400">Tercatat tidak hadir</span>
-                            @endif
-                            @if ($ud->peran === 'ketua')<button wire:click="buka('kunci', {{ $ud->id }})" class="btn btn-sm ml-auto"><x-ikon n="lock" size="14" />Kunci keputusan</button>@endif
+                            <span class="text-[12px] text-slate-500">{{ in_array($ud->kehadiran, ['luring', 'daring'], true) ? 'Isi lembar penilaian dan tanda tangani berita acara; nilai dimasukkan staf.' : 'Tercatat tidak hadir' }}</span>
+                            @if ($ud->dinilai_at)<span class="text-[12px] tabular-nums font-semibold ml-auto">Nilai Anda {{ number_format((float) $ud->nilai, 1, ',', '.') }}</span>@endif
+                        @elseif ($u->dalamRevisi() && ! $ud->periksaRevisi())
+                            <span class="text-[12px] text-slate-400">Revisi diperiksa PU & PP</span>
                         @elseif ($u->dalamRevisi())
                             @if ($ud->revisi_status === 'menunggu')
                                 <button wire:click="buka('revisi', {{ $ud->id }})" class="btn btn-gold btn-sm"><x-ikon n="file" size="14" />Periksa revisi v{{ $rev?->versi }}</button>
                             @else
                                 <span class="text-[12px] {{ $ud->revisi_status === 'setuju' ? 'text-emerald-700' : 'text-slate-500' }}">{{ ['setuju' => 'Anda menyetujui revisi', 'perbaiki' => 'Menunggu perbaikan mahasiswa', null => 'Menunggu mahasiswa mengunggah revisi'][$ud->revisi_status] }}</span>
                             @endif
-                            <span class="text-[11.5px] text-slate-400 ml-auto">{{ $u->dosen->where('revisi_status', 'setuju')->count() }}/4 setuju</span>
+                            <span class="text-[11.5px] text-slate-400 ml-auto">{{ $u->dosen->whereIn('peran', \App\Models\UjianDosen::PERAN_REVISI)->where('revisi_status', 'setuju')->count() }}/2 setuju</span>
                         @else
                             <span class="text-[12px] text-slate-400">{{ $u->status === S::Terverifikasi ? 'Menunggu penetapan penguji' : ($u->status === S::PengujiDitetapkan ? 'Menunggu jadwal dari staf' : '') }}</span>
                         @endif

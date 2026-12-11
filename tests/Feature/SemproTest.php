@@ -171,25 +171,34 @@ class SemproTest extends TestCase
             ->set('nim', $aud->nim)->call('tambah')->assertHasNoErrors();
         $this->assertSame(1, app(LayananUjian::class)->komposisiAudiens($u)['belum_sempro']);
 
-        // Penilaian: ketua belum bisa mengunci sebelum semua yang hadir menilai.
+        // Cetak berita acara kosong + lembar penilaian (staf).
+        $this->actingAs($this->staf)->get(route('ujian.ba-kosong', $u))->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->actingAs($ketua->user)->get(route('ujian.ba-kosong', $u))->assertForbidden();
+
+        // Penilaian: semua nilai diisi staf; dosen tidak bisa mengisi/mengunci sendiri.
         $skor = ['sistematika' => 80, 'materi' => 80, 'metodologi' => 80, 'penyampaian' => 80, 'menjawab' => 80, 'etika' => 80];
-        $this->actingAs($ketua->user);
-        Livewire::test(DosenUjian::class)->call('buka', 'nilai', $udKetua->id)->set('skor', $skor)->call('simpanNilai')->assertHasNoErrors();
+        Livewire::test(DosenUjian::class)->call('simpanNilai')->assertForbidden();
+        Livewire::test(DosenUjian::class)->call('kunci')->assertForbidden();
+
+        $this->actingAs($this->staf);
+        $hari_h = fn () => Livewire::test(HariH::class, ['ujian' => $u->fresh()]);
+        $hari_h()->call('bukaAtasNama', 'nilai', $udKetua->id)->set('skor', $skor)->call('simpanNilaiAtasNama')->assertHasNoErrors();
         $this->assertEquals(80, $udKetua->fresh()->nilai);
-        Livewire::test(DosenUjian::class)->call('buka', 'kunci', $udKetua->id)->set('hasil', 'minor')->call('kunci')->assertHasErrors('hasil');
+        $this->assertSame($this->staf->id, $udKetua->fresh()->dinilai_oleh);
+        $hari_h()->set('hasil', 'minor')->set('ba', UploadedFile::fake()->create('ba.pdf', 40, 'application/pdf'))->call('kunciHasil')->assertHasErrors('hasil');
 
         foreach ($u->dosen()->where('peran', '!=', 'ketua')->get() as $i => $ud) {
-            $this->actingAs($ud->dosen->user);
-            Livewire::test(DosenUjian::class)->call('buka', 'nilai', $ud->id)->set('skor', array_map(fn ($v) => $v - $i * 2, $skor))->call('simpanNilai')->assertHasNoErrors();
+            $hari_h()->call('bukaAtasNama', 'nilai', $ud->id)->set('skor', array_map(fn ($v) => $v - $i * 2, $skor))->call('simpanNilaiAtasNama')->assertHasNoErrors();
         }
-        // Anggota tidak bisa mengunci.
-        Livewire::test(DosenUjian::class)->call('buka', 'kunci', $ud->id)->set('hasil', 'minor')->call('kunci')->assertForbidden();
-
-        $this->actingAs($ketua->user);
-        Livewire::test(DosenUjian::class)->call('buka', 'kunci', $udKetua->id)->set('hasil', 'minor')->set('catatan', 'Perbaiki bab 3')->call('kunci')->assertHasNoErrors();
+        // Scan BA wajib.
+        $hari_h()->set('hasil', 'minor')->call('kunciHasil')->assertHasErrors('ba');
+        $hari_h()->set('hasil', 'minor')->set('catatanHasil', 'Perbaiki bab 3')
+            ->set('ba', UploadedFile::fake()->create('ba.pdf', 40, 'application/pdf'))->call('kunciHasil')->assertHasNoErrors();
         $u->refresh();
         $this->assertSame(StatusUjian::Selesai, $u->status);
         $this->assertSame(HasilUjian::Minor, $u->hasil);
+        $this->assertNotNull($u->ba_scan_id);
+        $this->assertSame($this->staf->id, $u->dikunci_oleh);
         $this->assertEquals(78.5, (float) $u->nilai); // (80 + 80 + 78 + 76) / 4
         $this->assertSame(today()->addDays(30)->toDateString(), $u->batas_revisi->toDateString());
 
@@ -197,24 +206,23 @@ class SemproTest extends TestCase
         $this->actingAs($this->s->mahasiswa->user);
         $this->get(route('ujian.berita-acara', $u))->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->actingAs($aud->user)->get(route('ujian.berita-acara', $u))->assertForbidden();
-        $this->get(route('verifikasi', $u->kode))->assertOk()->assertSee('Berita Acara Seminar Proposal')->assertSee('Minor Correction');
+        $this->get(route('verifikasi', $u->kode))->assertOk()->assertSee('Seminar Proposal')->assertSee('Minor Correction');
 
-        // Revisi: satu dosen minta perbaikan, lalu semua setuju → tahap penelitian.
+        // Revisi hanya ke PU & PP: PU minta perbaikan, PP setuju; penguji tidak ikut memeriksa.
         $this->actingAs($this->s->mahasiswa->user);
         Livewire::test(MhsUjian::class)->set('revisiFile', UploadedFile::fake()->create('rev.pdf', 30, 'application/pdf'))->call('kirimRevisi')->assertHasNoErrors();
+        $this->assertSame(['anggota' => null, 'ketua' => null, 'pp' => 'menunggu', 'pu' => 'menunggu'], $u->dosen()->pluck('revisi_status', 'peran')->sortKeys()->all());
         $this->actingAs($this->pu->user);
         $udPu = $u->dosen()->where('peran', 'pu')->first();
         Livewire::test(DosenUjian::class)->call('buka', 'revisi', $udPu->id)->call('putuskanRevisi', false)->assertHasErrors('catatan')
             ->set('catatan', 'Tabel 3.1')->call('putuskanRevisi', false)->assertHasNoErrors();
-        foreach ($u->dosen()->where('peran', '!=', 'pu')->get() as $ud) {
-            $this->actingAs($ud->dosen->user);
-            Livewire::test(DosenUjian::class)->call('buka', 'revisi', $ud->id)->call('putuskanRevisi', true);
-        }
+        $this->actingAs($this->pp->user);
+        Livewire::test(DosenUjian::class)->call('buka', 'revisi', $udPp->id)->call('putuskanRevisi', true);
         $this->assertSame(StatusUjian::Selesai, $u->fresh()->status);
 
         $this->actingAs($this->s->mahasiswa->user);
         Livewire::test(MhsUjian::class)->set('revisiFile', UploadedFile::fake()->create('rev2.pdf', 30, 'application/pdf'))->call('kirimRevisi');
-        $this->assertSame(['anggota' => 'setuju', 'ketua' => 'setuju', 'pp' => 'setuju', 'pu' => 'menunggu'], $u->dosen()->pluck('revisi_status', 'peran')->sortKeys()->all());
+        $this->assertSame(['anggota' => null, 'ketua' => null, 'pp' => 'setuju', 'pu' => 'menunggu'], $u->dosen()->pluck('revisi_status', 'peran')->sortKeys()->all());
         $this->actingAs($this->pu->user);
         Livewire::test(DosenUjian::class)->call('buka', 'revisi', $udPu->id)->call('putuskanRevisi', true);
 

@@ -17,7 +17,7 @@ return [
             'tahap' => [
                 ['Seminar Hasil', 'Minimal 138 SKS, paling lambat 12 bulan setelah Sempro. Cukup persetujuan Pembimbing Utama dan Pendamping.'],
                 ['Sidang Skripsi', 'Paling lambat 3 bulan setelah Semhas. Syarat: TOEFL minimal 430, Turnitin maksimal 20%, bukti lulus Kompre, pernyataan penggunaan AI.'],
-                ['Revisi dan unggah naskah final', 'Revisi disetujui pembimbing dan penguji, lalu nilai keluar dan naskah final diunggah.'],
+                ['Revisi dan unggah naskah final', 'Revisi disetujui Pembimbing Utama dan Pendamping, lalu nilai keluar dan naskah final diunggah.'],
                 ['Selesai', 'Bobot nilai: Sempro 20%, Semhas 20%, Sidang 30%, durasi pengerjaan 30%.'],
             ],
         ],
@@ -28,7 +28,7 @@ return [
                 ['Penulisan dan submit artikel', 'Tulis artikel dari hasil penelitian bersama pembimbing, lalu submit ke jurnal.'],
                 ['Letter of Acceptance (LoA)', 'LoA dari jurnal wajib ada sebelum mendaftar Sidang.'],
                 ['Sidang Skripsi', 'Paling cepat 3 dan paling lambat 6 bulan setelah Sempro. Syarat: LoA, TOEFL minimal 430, Turnitin maksimal 20%, bukti lulus Kompre, pernyataan penggunaan AI.'],
-                ['Revisi dan unggah naskah final', 'Revisi disetujui pembimbing dan penguji, lalu nilai keluar dan naskah final diunggah. Bobot nilai 20/25/25 ditambah durasi 30%.'],
+                ['Revisi dan unggah naskah final', 'Revisi disetujui Pembimbing Utama dan Pendamping, lalu nilai keluar dan naskah final diunggah. Bobot nilai 20/25/25 ditambah durasi 30%.'],
             ],
         ],
     ],

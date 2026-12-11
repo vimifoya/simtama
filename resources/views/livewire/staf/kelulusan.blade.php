@@ -21,7 +21,7 @@
                     @endif
                 </button>
             @empty
-                <x-kosong ikon="graduation" judul="Tidak ada mahasiswa" pesan="Mahasiswa muncul di sini setelah revisi sidang disetujui keempat dosen." class="!py-8" />
+                <x-kosong ikon="graduation" judul="Tidak ada mahasiswa" pesan="Mahasiswa muncul di sini setelah revisi sidang disetujui PU &amp; PP." class="!py-8" />
             @endforelse
         </div>
 

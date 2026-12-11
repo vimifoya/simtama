@@ -125,7 +125,8 @@
     </section>
 
     <main class="relative max-w-6xl mx-auto w-full px-4 md:px-6 pb-14">
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start">
+        {{-- Pengumuman, jadwal, dan unduhan dibuat bagian terpisah selebar halaman (bukan berdampingan). --}}
+        <div class="flex flex-col gap-5">
 
             {{-- ================= PENGUMUMAN ================= --}}
             <section id="pengumuman" class="min-w-0 bd-kaca p-4 md:p-5 scroll-mt-28 bd-muncul" aria-labelledby="hPeng">
@@ -144,7 +145,7 @@
                         @endforeach
                     </div>
                 </div>
-                <div class="space-y-0.5">
+                <div class="grid gap-x-4 gap-y-0.5 md:grid-cols-2">
                     @forelse ($pengumuman as $p)
                         <a href="{{ route('pengumuman.show', $p) }}" class="group bd-baris">
                             <span class="flex gap-1.5 items-center flex-wrap mb-1.5">
@@ -159,13 +160,12 @@
                             <span class="block text-[13px] text-slate-400 mt-1 line-clamp-2 leading-relaxed">{{ \Illuminate\Support\Str::limit(strip_tags($p->isi), 180) }}</span>
                         </a>
                     @empty
-                        @include('publik.partials.kosong-gelap', ['ikon' => 'megaphone', 'judul' => 'Belum ada pengumuman', 'pesan' => 'Pengumuman di kategori ini akan muncul di sini.'])
+                        <div class="md:col-span-2">@include('publik.partials.kosong-gelap', ['ikon' => 'megaphone', 'judul' => 'Belum ada pengumuman', 'pesan' => 'Pengumuman di kategori ini akan muncul di sini.'])</div>
                     @endforelse
                 </div>
                 <p class="text-[12px] text-navy-300 mt-3 pt-3 border-t border-white/[.06] flex items-center gap-1.5"><x-ikon n="bell" size="13" />Mahasiswa yang sudah masuk juga menerima pengumuman lewat email dan notifikasi.</p>
             </section>
 
-            <div class="min-w-0 flex flex-col gap-4">
                 {{-- ================= JADWAL ================= --}}
                 <section id="jadwal" class="bd-kaca p-4 md:p-5 scroll-mt-28 bd-muncul" aria-labelledby="hJadwal">
                     <div class="flex items-center gap-2.5 mb-3">
@@ -175,9 +175,10 @@
                             <p class="text-[12px] text-navy-300">Seminar terbuka untuk audiens, sah bila dihadiri minimal 15 mahasiswa.</p>
                         </div>
                     </div>
+                    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     @forelse ($jadwal as $u)
-                        <div class="flex gap-3 py-2.5 border-t border-white/[.06] first:border-t-0">
-                            <div class="w-12 shrink-0 rounded-xl bg-white/[.04] ring-1 ring-inset ring-white/[.08] text-center py-1.5">
+                        <div class="flex gap-3 rounded-xl p-3 bg-white/[.03] ring-1 ring-inset ring-white/[.07]">
+                            <div class="w-12 shrink-0 rounded-xl bg-white/[.04] ring-1 ring-inset ring-white/[.08] text-center py-1.5 self-start">
                                 <div class="text-[10px] font-bold uppercase text-gold/90 leading-none">{{ $u->jadwal_mulai->translatedFormat('M') }}</div>
                                 <div class="text-lg font-extrabold text-white leading-tight tabular-nums">{{ $u->jadwal_mulai->format('j') }}</div>
                             </div>
@@ -195,8 +196,9 @@
                             </div>
                         </div>
                     @empty
-                        @include('publik.partials.kosong-gelap', ['ikon' => 'calendar', 'judul' => 'Belum ada jadwal', 'pesan' => 'Jadwal diterbitkan Staf Prodi setelah periode pendaftaran ditutup.'])
+                        <div class="sm:col-span-2 lg:col-span-3">@include('publik.partials.kosong-gelap', ['ikon' => 'calendar', 'judul' => 'Belum ada jadwal', 'pesan' => 'Jadwal diterbitkan Staf Prodi setelah periode pendaftaran ditutup.'])</div>
                     @endforelse
+                    </div>
                 </section>
 
                 {{-- ================= UNDUHAN ================= --}}
@@ -218,9 +220,9 @@
                             <span class="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center group-hover:bg-gold group-hover:text-navy"><x-ikon n="download" size="16" /></span>
                         </a>
                     @endif
-                    <div class="mt-1.5">
+                    <div class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                         @foreach ($unduhan as $u)
-                            <a href="{{ route('unduh.show', $u) }}" class="group flex items-center gap-3 py-2 px-2 -mx-2 rounded-lg hover:bg-white/[.04]" aria-label="Buka {{ $u->judul }}">
+                            <a href="{{ route('unduh.show', $u) }}" class="group flex items-center gap-3 p-2.5 rounded-xl bg-white/[.02] ring-1 ring-inset ring-white/[.06] hover:bg-white/[.05] hover:ring-white/[.12]" aria-label="Buka {{ $u->judul }}">
                                 <span class="w-9 h-9 rounded-lg bg-white/[.05] text-navy-100 flex items-center justify-center shrink-0 ring-1 ring-inset ring-white/[.08] group-hover:text-gold"><x-ikon n="file" size="16" /></span>
                                 <span class="flex-1 min-w-0">
                                     <span class="block font-semibold text-[13.5px] text-slate-100 leading-snug">{{ $u->judul }}</span>
@@ -234,11 +236,10 @@
                         @include('publik.partials.kosong-gelap', ['ikon' => 'file', 'judul' => 'Belum ada berkas', 'pesan' => 'Panduan dan template akan tersedia di sini.'])
                     @endif
                 </section>
-            </div>
         </div>
 
         {{-- ================= ALUR ================= --}}
-        <section id="alur" class="min-w-0 bd-kaca p-4 md:p-6 mt-4 scroll-mt-28 bd-muncul" aria-labelledby="hAlur">
+        <section id="alur" class="min-w-0 bd-kaca p-4 md:p-6 mt-5 scroll-mt-28 bd-muncul" aria-labelledby="hAlur">
             <div class="flex justify-between items-start gap-3 flex-wrap mb-5">
                 <div class="flex items-center gap-2.5">
                     <span class="bd-ikon"><x-ikon n="route" size="17" /></span>

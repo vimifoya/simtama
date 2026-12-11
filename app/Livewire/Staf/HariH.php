@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Staf;
 
+use App\Enums\HasilUjian;
 use App\Enums\StatusUjian;
 use App\Models\KehadiranAudiens;
 use App\Models\Ujian;
@@ -10,13 +11,15 @@ use App\Services\HadirQr;
 use App\Services\LayananUjian;
 use App\Support\BatasUnggah;
 use App\Support\KodeQr;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
 /**
  * Staf prodi, hari pelaksanaan: kehadiran dosen (kuorum 3 dari 4 luring), daftar hadir audiens,
- * dan cadangan "atas nama dosen" (nilai & keputusan revisi dari lembar bertanda tangan, mis. dosen luar prodi tanpa akun).
+ * nilai tiap dosen (diisi staf dari lembar penilaian), kunci hasil dengan scan berita acara bertanda tangan,
+ * dan keputusan revisi PU/PP atas nama dosen bila diperlukan.
  */
 #[Title('Hari pelaksanaan')]
 class HariH extends Component
@@ -38,6 +41,12 @@ class HariH extends Component
 
     public $bukti = null;
 
+    public string $hasil = '';
+
+    public string $catatanHasil = '';
+
+    public $ba = null;
+
     /** @var array<int, string|null> ujian_dosen.id => kehadiran */
     public array $hadir = [];
 
@@ -54,7 +63,7 @@ class HariH extends Component
         $layanan->catatKehadiran($this->ujian->load('dosen'), $this->hadir);
         $this->ujian->refresh();
         session()->flash('status', $this->ujian->status === StatusUjian::Berlangsung
-            ? 'Kuorum terpenuhi. Dosen dapat mengisi nilai.'
+            ? 'Kuorum terpenuhi. Isi nilai tiap dosen dari lembar penilaian.'
             : 'Kuorum tidak terpenuhi. Mahasiswa diminta daftar ulang bulan berikutnya.');
     }
 
@@ -71,8 +80,8 @@ class HariH extends Component
         $this->reset('bukti', 'revisiCatatan');
         $this->atasNamaAksi = $aksi;
         $this->atasNamaId = $d->id;
-        $this->skor = $d->dinilai_oleh ? (array) ($d->skor ?? []) : [];
-        $this->catatan = $d->dinilai_oleh ? (string) $d->catatan : '';
+        $this->skor = (array) ($d->skor ?? []);
+        $this->catatan = (string) $d->catatan;
     }
 
     public function tutupAtasNama(): void
@@ -90,11 +99,23 @@ class HariH extends Component
 
     public function simpanNilaiAtasNama(LayananUjian $layanan): void
     {
-        $this->validasiBukti();
-        $layanan->nilaiAtasNama($this->dosenUjian($this->atasNamaId), $this->skor, $this->catatan, $this->bukti, auth()->user());
+        $layanan->nilaiAtasNama($this->dosenUjian($this->atasNamaId), $this->skor, $this->catatan, auth()->user());
         $this->tutupAtasNama();
         $this->ujian->refresh();
-        session()->flash('status', 'Nilai disimpan atas nama dosen.');
+        session()->flash('status', 'Nilai disimpan.');
+    }
+
+    public function kunciHasil(LayananUjian $layanan): void
+    {
+        $this->validate([
+            'hasil' => ['required', Rule::enum(HasilUjian::class)],
+            'catatanHasil' => ['nullable', 'string', 'max:2000'],
+            'ba' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:'.BatasUnggah::kb('bukti_atas_nama')],
+        ], [], ['hasil' => 'keputusan', 'ba' => 'scan berita acara']);
+        $layanan->kunciOlehStaf($this->ujian->load('dosen'), HasilUjian::from($this->hasil), $this->catatanHasil, $this->ba, auth()->user());
+        $this->reset('hasil', 'catatanHasil', 'ba');
+        $this->ujian->refresh();
+        session()->flash('status', 'Hasil dikunci. Mahasiswa diberi tahu dan revisi dikirim ke PU & PP.');
     }
 
     public function simpanRevisiAtasNama(bool $setuju, LayananUjian $layanan): void
@@ -132,7 +153,7 @@ class HariH extends Component
 
     public function render(LayananUjian $layanan)
     {
-        $this->ujian->load(['skripsi.mahasiswa', 'dosen.dosen.user', 'dosen.buktiNilai', 'dosen.buktiRevisi', 'periode']);
+        $this->ujian->load(['skripsi.mahasiswa', 'dosen.dosen.user', 'dosen.buktiRevisi', 'periode', 'baScan']);
         $terpilih = $this->atasNamaId ? $this->ujian->dosen->firstWhere('id', $this->atasNamaId) : null;
 
         return view('livewire.staf.hari-h', [

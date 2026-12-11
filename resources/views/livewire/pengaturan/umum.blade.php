@@ -12,6 +12,13 @@
                 <div class="col-span-2"><label class="label">Email prodi</label><div class="field-cari"><x-ikon n="mail" size="15" /><input wire:model="prodiEmail" class="field"></div>@error('prodiEmail')<p class="err">{{ $message }}</p>@enderror</div>
                 <div class="col-span-2 sm:col-span-1"><label class="label">Telepon / WA</label><div class="field-cari"><x-ikon n="phone" size="15" /><input wire:model="prodiTelepon" class="field"></div></div>
             </div>
+            <div class="eyebrow mt-4 mb-1.5">Kop & tanda tangan berita acara</div>
+            <div class="grid gap-3 grid-cols-2 sm:grid-cols-3">
+                <div class="col-span-2 sm:col-span-3"><label class="label">Kementerian (baris pertama kop)</label><input wire:model="prodiKementerian" class="field"></div>
+                <div class="col-span-2 sm:col-span-3"><label class="label">Alamat (baris bawah kop)</label><input wire:model="prodiAlamat" class="field"></div>
+                <div class="col-span-2"><label class="label">Koordinator Program Studi (nama & gelar)</label><input wire:model="koordinatorNama" class="field" placeholder="mis. Ir. Nama Lengkap, S.T., M.T., Ph.D"></div>
+                <div class="col-span-2 sm:col-span-1"><label class="label">NIP koordinator</label><input wire:model="koordinatorNip" class="field font-mono"></div>
+            </div>
         </section>
 
         <section class="card">

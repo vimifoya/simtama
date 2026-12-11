@@ -143,7 +143,7 @@ trait AlurSkripsi
         }
         $l->kunci($u->fresh(), HasilUjian::Minor, null);
         $l->unggahRevisi($u->fresh(), UploadedFile::fake()->create('rev.pdf', 10, 'application/pdf'), null);
-        foreach ($u->fresh()->dosen as $d) {
+        foreach ($u->fresh()->dosen->whereIn('peran', ['pu', 'pp']) as $d) {
             $l->putuskanRevisi($d, true, null);
         }
 

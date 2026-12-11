@@ -134,4 +134,26 @@ class RegulerTest extends TestCase
         $this->assertSame(TahapSkripsi::Penelitian, $this->s->fresh()->tahap);
         $this->assertSame(StatusUjian::Dibatalkan, $u->fresh()->status);
     }
+
+    public function test_penguji_semhas_mengikuti_sempro_dan_bisa_diganti(): void
+    {
+        $l = app(LayananUjian::class);
+        $this->jalani(JenisUjian::Sempro, 0, 80);
+        $this->rekomendasi('hasil');
+        $p = $this->keBulan(5);
+        $u = $l->daftar($this->s->fresh(), JenisUjian::Semhas, $p, $this->berkas(JenisUjian::Semhas));
+        foreach ($u->berkas as $b) {
+            $l->periksaBerkas($b, 'valid', null, $this->staf);
+        }
+        $l->selesaiVerifikasi($u->fresh(), $this->staf);
+
+        $u = $u->fresh('dosen');
+        $this->assertSame(StatusUjian::PengujiDitetapkan, $u->status);
+        $this->assertSame($this->ketua->id, $u->dosen->firstWhere('peran', 'ketua')->dosen_id);
+        $this->assertSame($this->anggota->id, $u->dosen->firstWhere('peran', 'anggota')->dosen_id);
+
+        $baru = $this->dosen();
+        $l->tetapkanPenguji($u, $this->ketua, $baru, $this->koord);
+        $this->assertSame($baru->id, $u->fresh('dosen')->dosen->firstWhere('peran', 'anggota')->dosen_id);
+    }
 }
