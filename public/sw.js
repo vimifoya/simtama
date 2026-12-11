@@ -1,5 +1,5 @@
 // Service worker SIMTAMA: aplikasi terpasang (PWA), halaman offline, dan push notification.
-const CACHE = 'simtama-v1';
+const CACHE = 'simtama-v2';
 const OFFLINE = '/offline.html';
 
 self.addEventListener('install', (e) => {
