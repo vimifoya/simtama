@@ -63,16 +63,28 @@
             @endif
 
             @if ($mhsSaya->isNotEmpty())
-                @php $nBim = $mhsSaya->filter(fn ($r) => array_intersect(['PU', 'PP'], $r['peran']))->count(); @endphp
-                <section class="card">
+                @php
+                    $kelompok = fn ($r) => $r['urut'] === 99 ? ['lulus'] : array_values(array_filter([
+                        array_intersect(['PU', 'PP'], $r['peran']) ? 'bimbingan' : null, in_array('PA', $r['peran']) ? 'pa' : null,
+                    ]));
+                    $jml = ['bimbingan' => 0, 'pa' => 0, 'lulus' => 0];
+                    foreach ($mhsSaya as $r) { foreach ($kelompok($r) as $k) { $jml[$k]++; } }
+                    $awal = $jml['bimbingan'] ? 'bimbingan' : ($jml['pa'] ? 'pa' : 'semua');
+                @endphp
+                <section class="card" x-data="{ f: '{{ $awal }}' }">
                     <div class="card-head !mb-2">
                         <span class="card-ikon"><x-ikon n="users" size="16" /></span>
-                        <div><div class="card-title">Mahasiswa saya</div><div class="card-sub">{{ $nBim }} bimbingan skripsi · {{ $mhsSaya->filter(fn ($r) => in_array('PA', $r['peran']))->count() }} mahasiswa PA</div></div>
+                        <div class="card-title">Mahasiswa saya</div>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 mb-2.5">
+                        @foreach (['bimbingan' => 'Bimbingan', 'pa' => 'PA', 'lulus' => 'Lulus', 'semua' => 'Semua'] as $k => $l)
+                            <button type="button" @click="f = '{{ $k }}'" class="tab !h-7 !text-[12.5px]" :class="f === '{{ $k }}' && 'tab-on'">{{ $l }} <span class="ml-1 opacity-60 tabular-nums">{{ $k === 'semua' ? $mhsSaya->count() : $jml[$k] }}</span></button>
+                        @endforeach
                     </div>
                     <div class="grid sm:grid-cols-2 2xl:grid-cols-3 gap-1.5">
                         @foreach ($mhsSaya as $r)
                             @php $m = $r['mhs']; @endphp
-                            <div class="flex items-center gap-2.5 rounded-lg ring-1 ring-inset ring-slate-100 px-2.5 py-2">
+                            <div x-show="f === 'semua' || @js($kelompok($r)).includes(f)" class="flex items-center gap-2.5 rounded-lg ring-1 ring-inset ring-slate-100 px-2.5 py-2">
                                 <x-avatar :user="$m->user" :nama="$m->nama" :size="10" warna="bg-navy-50 text-navy" perbesar />
                                 <div class="flex-1 min-w-0">
                                     <div class="text-[13px] font-semibold text-slate-800 truncate">{{ $m->nama }}</div>
