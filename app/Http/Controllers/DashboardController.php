@@ -11,6 +11,7 @@ use App\Models\BimbinganLog;
 use App\Models\Dosen;
 use App\Models\KomprePendaftaran;
 use App\Models\Mahasiswa;
+use App\Models\Pembimbing;
 use App\Models\PengajuanJudul;
 use App\Models\Pengumuman;
 use App\Models\PermohonanAcc;
@@ -52,7 +53,52 @@ class DashboardController extends Controller
             'judulSaya' => $mhs?->pengajuanJudul()->latest()->first(),
             'tugas' => $this->tugas($user),
             'beban' => $beban->ringkasan(),
+            'jadwal' => Ujian::query()->with('skripsi.mahasiswa.user.foto')
+                ->whereIn('status', [StatusUjian::Dijadwalkan, StatusUjian::Berlangsung])
+                ->where('jadwal_mulai', '>=', today())->orderBy('jadwal_mulai')->limit(8)->get(),
+            'jadwalSaya' => $user->dosen ? $this->jadwalDosen($user->dosen) : collect(),
+            'mhsSaya' => $user->dosen ? $this->mahasiswaDosen($user->dosen) : collect(),
         ]);
+    }
+
+    /** Jadwal menguji/mendampingi seminar & Kompre milik dosen, mulai hari ini. */
+    protected function jadwalDosen(Dosen $dosen)
+    {
+        $ujian = UjianDosen::query()->where('dosen_id', $dosen->id)
+            ->whereHas('ujian', fn ($q) => $q->whereIn('status', [StatusUjian::Dijadwalkan, StatusUjian::Berlangsung])->where('jadwal_mulai', '>=', today()))
+            ->with('ujian.skripsi.mahasiswa.user.foto')->get()
+            ->map(fn (UjianDosen $ud) => [
+                'waktu' => $ud->ujian->jadwal_mulai, 'jenis' => $ud->ujian->jenis->singkat(), 'peran' => Ujian::PERAN[$ud->peran] ?? $ud->peran,
+                'ruang' => $ud->ujian->ruang, 'mhs' => $ud->ujian->skripsi->mahasiswa, 'url' => route('dosen.ujian'),
+            ]);
+        $kompre = KomprePendaftaran::query()->where('penguji_id', $dosen->id)->where('jadwal', '>=', today())
+            ->with('mahasiswa.user.foto')->get()
+            ->map(fn ($k) => [
+                'waktu' => $k->jadwal, 'jenis' => 'Kompre', 'peran' => 'Penguji', 'ruang' => $k->ruang, 'mhs' => $k->mahasiswa, 'url' => route('dosen.kompre'),
+            ]);
+
+        return $ujian->concat($kompre)->sortBy('waktu')->values()->take(10);
+    }
+
+    /** Mahasiswa bimbingan skripsi (PU/PP aktif) & mahasiswa PA aktif, untuk kartu berfoto. */
+    protected function mahasiswaDosen(Dosen $dosen)
+    {
+        $daftar = [];
+        $bimbingan = Pembimbing::query()->where('dosen_id', $dosen->id)->where('aktif', true)
+            ->whereHas('skripsi', fn ($q) => $q->where('aktif', true))
+            ->with('skripsi.mahasiswa.user.foto')->get();
+        foreach ($bimbingan as $p) {
+            $m = $p->skripsi->mahasiswa;
+            $daftar[$m->id] ??= ['mhs' => $m, 'peran' => [], 'tahap' => $p->skripsi->tahap->label(), 'bimbingan' => true];
+            $daftar[$m->id]['peran'][] = strtoupper($p->peran);
+        }
+        $pa = Mahasiswa::query()->aktif()->where('dosen_pa_id', $dosen->id)->with('user.foto', 'skripsiAktif')->orderBy('nim')->get();
+        foreach ($pa as $m) {
+            $daftar[$m->id] ??= ['mhs' => $m, 'peran' => [], 'tahap' => $m->skripsiAktif?->tahap->label(), 'bimbingan' => false];
+            $daftar[$m->id]['peran'][] = 'PA';
+        }
+
+        return collect($daftar)->sortBy([['bimbingan', 'desc'], fn ($a, $b) => strcmp($a['mhs']->nim, $b['mhs']->nim)])->values();
     }
 
     /** Daftar hal yang menunggu tindakan pengguna, sesuai peran & data. */

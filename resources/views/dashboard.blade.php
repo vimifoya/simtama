@@ -33,6 +33,63 @@
                 </section>
             @endif
 
+            @if ($jadwalSaya->isNotEmpty())
+                <section class="card">
+                    <div class="card-head !mb-1.5">
+                        <span class="card-ikon !bg-gold-50 !text-gold-700 !ring-gold/30"><x-ikon n="calendar" size="16" /></span>
+                        <div><div class="card-title">Jadwal saya</div><div class="card-sub">Seminar & Kompre yang Anda hadiri</div></div>
+                    </div>
+                    <div class="divide-y divide-slate-100">
+                        @foreach ($jadwalSaya as $j)
+                            <a href="{{ $j['url'] }}" wire:navigate class="group flex items-center gap-3 py-2.5 -mx-2 px-2 rounded-lg hover:bg-navy-50/50">
+                                <span @class(['w-12 shrink-0 rounded-lg text-center py-1 leading-none', 'bg-gold text-navy' => $j['waktu']->isToday(), 'bg-navy-50 text-navy' => ! $j['waktu']->isToday()])>
+                                    <span class="block text-[10px] font-bold uppercase">{{ $j['waktu']->isToday() ? 'Hari ini' : $j['waktu']->translatedFormat('D') }}</span>
+                                    <span class="block text-[17px] font-extrabold tabular-nums">{{ $j['waktu']->format('d') }}</span>
+                                    <span class="block text-[10px] font-semibold">{{ $j['waktu']->translatedFormat('M') }}</span>
+                                </span>
+                                <x-avatar :user="$j['mhs']?->user" :nama="$j['mhs']?->nama" :size="10" warna="bg-navy-50 text-navy" />
+                                <span class="flex-1 min-w-0">
+                                    <span class="block text-[13px] font-semibold text-slate-800 truncate">{{ $j['mhs']?->nama }}</span>
+                                    <span class="block text-[12px] text-slate-500 truncate">{{ $j['jenis'] }} · {{ $j['peran'] }}</span>
+                                </span>
+                                <span class="text-right shrink-0">
+                                    <span class="block text-[13px] font-bold text-navy tabular-nums">{{ $j['waktu']->format('H.i') }}</span>
+                                    <span class="block text-[11.5px] text-slate-500 max-w-[160px] truncate">{{ $j['ruang'] ?? '-' }}</span>
+                                </span>
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
+            @if ($mhsSaya->isNotEmpty())
+                @php $nBim = $mhsSaya->where('bimbingan', true)->count(); @endphp
+                <section class="card">
+                    <div class="card-head !mb-2">
+                        <span class="card-ikon"><x-ikon n="users" size="16" /></span>
+                        <div><div class="card-title">Mahasiswa saya</div><div class="card-sub">{{ $nBim }} bimbingan skripsi · {{ $mhsSaya->filter(fn ($r) => in_array('PA', $r['peran']))->count() }} mahasiswa PA</div></div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-2">
+                        @foreach ($mhsSaya as $r)
+                            @php $m = $r['mhs']; @endphp
+                            <div class="rounded-xl ring-1 ring-inset ring-slate-100 bg-slate-50/50 p-2.5 flex flex-col items-center text-center">
+                                @if ($u = $m->user?->fotoUrl())
+                                    <a href="{{ $u }}" target="_blank" title="Lihat foto {{ $m->nama }}"><x-avatar :user="$m->user" :size="20" class="ring-2 ring-white shadow" /></a>
+                                @else
+                                    <x-avatar :user="$m->user" :nama="$m->nama" :size="20" warna="bg-navy-50 text-navy" class="ring-2 ring-white" />
+                                @endif
+                                <div class="mt-2 text-[12.5px] font-semibold text-slate-800 leading-tight line-clamp-2">{{ $m->nama }}</div>
+                                <div class="font-mono text-[11px] text-slate-400">{{ $m->nim }}</div>
+                                <div class="flex flex-wrap justify-center gap-1 mt-1.5">
+                                    @foreach ($r['peran'] as $pr)<span @class(['chip !text-[10.5px] !px-1.5', 'chip-navy' => $pr !== 'PA', 'chip-neutral' => $pr === 'PA'])>{{ $pr }}</span>@endforeach
+                                </div>
+                                @if ($r['tahap'])<div class="text-[11px] text-slate-500 mt-1 leading-tight">{{ $r['tahap'] }}</div>@endif
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
             @if ($mahasiswa)
                 @php
                     $sk = $mahasiswa->skripsiAktif;
@@ -83,6 +140,31 @@
 
         <div class="flex flex-col gap-4 min-w-0">
             <x-periode-card :periode="$periode" />
+            <section class="card">
+                <div class="card-head !mb-1">
+                    <span class="card-ikon"><x-ikon n="calendar" size="16" /></span>
+                    <div><div class="card-title">Jadwal seminar</div><div class="card-sub">Terbuka untuk audiens</div></div>
+                </div>
+                <div class="divide-y divide-slate-100">
+                    @forelse ($jadwal as $u)
+                        @php $w = ['sempro' => 'bg-sky-500', 'semhas' => 'bg-violet-500', 'sidang' => 'bg-gold'][$u->jenis->value] ?? 'bg-slate-300'; @endphp
+                        <div class="flex items-center gap-2.5 py-2.5">
+                            <span class="w-1 self-stretch rounded-full {{ $w }} shrink-0"></span>
+                            <x-avatar :user="$u->skripsi->mahasiswa->user" :nama="$u->skripsi->mahasiswa->nama" :size="9" warna="bg-navy-50 text-navy" />
+                            <span class="flex-1 min-w-0">
+                                <span class="block text-[13px] font-semibold text-slate-800 truncate">{{ $u->skripsi->mahasiswa->nama }}</span>
+                                <span class="block text-[11.5px] text-slate-500 truncate">{{ $u->jenis->singkat() }} · {{ $u->ruang ?? '-' }}</span>
+                            </span>
+                            <span class="text-right shrink-0 leading-tight">
+                                <span @class(['block text-[12px] font-bold', 'text-gold-700' => $u->jadwal_mulai->isToday(), 'text-navy' => ! $u->jadwal_mulai->isToday()])>{{ $u->jadwal_mulai->isToday() ? 'Hari ini' : $u->jadwal_mulai->translatedFormat('D, j M') }}</span>
+                                <span class="block text-[11.5px] text-slate-500 tabular-nums">{{ $u->jadwal_mulai->format('H.i') }}</span>
+                            </span>
+                        </div>
+                    @empty
+                        <x-kosong ikon="calendar" judul="Belum ada seminar terjadwal" class="!py-5" />
+                    @endforelse
+                </div>
+            </section>
             <section class="card">
                 <div class="card-head !mb-1">
                     <span class="card-ikon"><x-ikon n="megaphone" size="16" /></span>
