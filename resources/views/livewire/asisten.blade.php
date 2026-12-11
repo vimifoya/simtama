@@ -16,6 +16,17 @@
                             @if (! empty($p['tautan']))
                                 <div class="flex flex-wrap gap-1.5">@foreach ($p['tautan'] as [$label, $url])@php($luar = ! str_starts_with($url, url('/')))<a href="{{ $url }}" @if ($luar) target="_blank" rel="noopener" @endif class="btn btn-gold btn-sm !h-7">{{ $label }} <x-ikon n="{{ str_starts_with($url, 'mailto:') ? 'mail' : ($luar ? 'phone' : 'arrow-right') }}" size="13" /></a>@endforeach</div>
                             @endif
+                            @if (! empty($p['log']))
+                                <div class="flex items-center gap-1 text-[11.5px] text-slate-400">
+                                    @if ($p['nilai'] === null)
+                                        <span>Membantu?</span>
+                                        <button type="button" wire:click="nilai({{ $i }}, 1)" class="w-6 h-6 rounded-md hover:bg-emerald-50 hover:text-emerald-600" aria-label="Membantu">👍</button>
+                                        <button type="button" wire:click="nilai({{ $i }}, -1)" class="w-6 h-6 rounded-md hover:bg-rose-50 hover:text-rose-600" aria-label="Kurang tepat">👎</button>
+                                    @else
+                                        <span>{{ $p['nilai'] > 0 ? 'Terima kasih!' : 'Terima kasih, akan diperbaiki staf.' }}</span>
+                                    @endif
+                                </div>
+                            @endif
                             @if (! empty($p['saran']) && $loop->last)
                                 <div class="flex flex-wrap gap-1.5">@foreach ($p['saran'] as $s)<button type="button" wire:click="kirim(@js($s))" class="text-left text-[12px] font-semibold text-navy bg-navy-50 hover:bg-navy-100 ring-1 ring-inset ring-navy-100 rounded-full px-2.5 py-1">{{ $s }}</button>@endforeach</div>
                             @endif

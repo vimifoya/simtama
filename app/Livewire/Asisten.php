@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\AsistenLog;
 use App\Services\AsistenSimtama;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -17,11 +18,15 @@ class Asisten extends Component
     #[Locked]
     public array $pesan = [];
 
+    /** Pertanyaan sebelumnya untuk pertanyaan lanjutan. */
+    #[Locked]
+    public array $konteks = [];
+
     public function mount(): void
     {
         $this->pesan = [[
             'dari' => 'bot',
-            'teks' => auth()->check() ? 'Halo! Saya Asisten SIMTAMA. Tanyakan syarat, jadwal, atau status skripsi Anda.' : 'Halo! Saya Asisten SIMTAMA. Tanyakan seputar alur dan syarat skripsi.',
+            'teks' => auth()->check() ? (auth()->user()->mahasiswa ? 'Halo! Aku Asisten SIMTAMA. Tanyakan syarat, jadwal, atau status skripsimu.' : 'Halo! Aku Asisten SIMTAMA. Tanyakan alur, syarat, atau cek mahasiswa.') : 'Halo! Aku Asisten SIMTAMA. Tanyakan seputar alur dan syarat skripsi.',
             'saran' => app(AsistenSimtama::class)->saranAwal(auth()->user()),
         ]];
     }
@@ -35,10 +40,22 @@ class Asisten extends Component
         }
         $this->tanya = '';
         $this->pesan[] = ['dari' => 'saya', 'teks' => mb_substr($teks, 0, 300)];
-        $j = $asisten->jawab($teks, auth()->user());
-        $this->pesan[] = ['dari' => 'bot', 'teks' => $j['teks'], 'tautan' => $j['tautan'], 'saran' => $j['saran']];
+        $j = $asisten->jawab($teks, auth()->user(), true, $this->konteks);
+        $this->konteks = $j['konteks'];
+        $this->pesan[] = ['dari' => 'bot', 'teks' => $j['teks'], 'tautan' => $j['tautan'], 'saran' => $j['saran'], 'log' => $j['log_id'], 'nilai' => null];
         $this->pesan = array_slice($this->pesan, -30);
         $this->dispatch('asisten-gulir');
+    }
+
+    /** Umpan balik 👍 (1) / 👎 (-1) untuk jawaban ke-$i. */
+    public function nilai(int $i, int $nilai): void
+    {
+        $log = $this->pesan[$i]['log'] ?? null;
+        if (! $log || ! in_array($nilai, [1, -1], true)) {
+            return;
+        }
+        AsistenLog::query()->whereKey($log)->when(auth()->id(), fn ($q, $id) => $q->where('user_id', $id), fn ($q) => $q->whereNull('user_id'))->update(['nilai' => $nilai]);
+        $this->pesan[$i]['nilai'] = $nilai;
     }
 
     public function render()

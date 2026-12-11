@@ -27,7 +27,21 @@ class RapikanTanya
         'pembimbing1' => 'pu', 'pembimbing2' => 'pp', 'p1' => 'pu', 'p2' => 'pp', 'dpa' => 'pa', 'emailnya' => 'email', 'nomornya' => 'nomor', 'kontaknya' => 'kontak',
         'ig' => 'instagram', 'insta' => 'instagram', 'instagramnya' => 'instagram', 'web' => 'website', 'situs' => 'website', 'webnya' => 'website', 'websitenya' => 'website',
         'yt' => 'youtube', 'fb' => 'facebook', 'sosmed' => 'medsos', 'socmed' => 'medsos', 'jurusan' => 'prodi', 'informatika' => 'prodi',
+        'ubah' => 'ganti', 'mengubah' => 'ganti', 'merubah' => 'ganti', 'ngubah' => 'ganti', 'rubah' => 'ganti', 'tukar' => 'ganti', 'mengganti' => 'ganti', 'gonta' => 'ganti',
+        'ngajuin' => 'ajukan', 'ngajukan' => 'ajukan', 'submit' => 'ajukan', 'mengajukan' => 'ajukan', 'liat' => 'lihat', 'ngeliat' => 'lihat', 'cek' => 'lihat', 'ngecek' => 'lihat',
+        'nentuin' => 'tentukan', 'menentukan' => 'tentukan', 'abis' => 'setelah', 'habis' => 'setelah', 'sesudah' => 'setelah', 'sblm' => 'sebelum', 'sebelom' => 'sebelum',
+        'remed' => 'gagal', 'remedial' => 'gagal', 'ngulang' => 'ulang', 'mengulang' => 'ulang', 'kalo' => 'kalau', 'klo' => 'kalau', 'knp' => 'kenapa', 'napa' => 'kenapa', 'kenapa' => 'kenapa', 'mengapa' => 'kenapa',
+        'direject' => 'ditolak', 'reject' => 'ditolak', 'acc' => 'acc', 'install' => 'pasang', 'instal' => 'pasang', 'penonton' => 'audiens', 'dateng' => 'datang',
+        'milih' => 'pilih', 'memilih' => 'pilih', 'pake' => 'pakai', 'memakai' => 'pakai', 'menggunakan' => 'pakai', 'penggunaan' => 'pakai', 'gunain' => 'pakai', 'make' => 'pakai',
         'deadline' => 'batas', 'dedlen' => 'batas', 'tenggat' => 'batas', 'upload' => 'unggah', 'aplod' => 'unggah', 'download' => 'unduh',
+    ];
+
+    /** Frasa → satu konsep (setelah kata dirapikan). */
+    public const FRASA = [
+        'tidak lulus' => 'gagal', 'belum lulus' => 'gagal', 'seminar hasil' => 'semhas', 'seminar proposal' => 'sempro', 'ujian komprehensif' => 'kompre',
+        'pembimbing utama' => 'pu', 'pembimbing pendamping' => 'pp', 'dosen pembimbing' => 'pembimbing', 'dosen pa' => 'pa', 'pembimbing akademik' => 'pa',
+        'setelah sidang' => 'pascasidang', 'tidak bisa' => 'takbisa', 'gak bisa' => 'takbisa', 'untuk apa' => 'fungsi', 'buat apa' => 'fungsi', 'gunanya' => 'fungsi',
+        'kata sandi' => 'sandi', 'nomor hp' => 'nomor telepon', 'qr code' => 'qr', 'berapa kali' => 'berapakali',
     ];
 
     /** Kata pengisi yang dibuang. */
@@ -48,7 +62,12 @@ class RapikanTanya
             }
         }
 
-        return implode(' ', $hasil);
+        $teks = ' '.implode(' ', $hasil).' ';
+        foreach (self::FRASA as $frasa => $ganti) {
+            $teks = str_replace(" {$frasa} ", " {$ganti} ", $teks);
+        }
+
+        return trim(preg_replace('/\s+/', ' ', $teks));
     }
 
     /** @param array<string, true> $kenal */

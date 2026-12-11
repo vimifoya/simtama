@@ -3,6 +3,8 @@
         <div class="flex gap-1.5">
             <button wire:click="$set('tab', 'faq')" @class(['tab', 'tab-on' => $tab === 'faq'])>FAQ · {{ $faq->count() }}</button>
             <button wire:click="$set('tab', 'tanya')" @class(['tab', 'tab-on' => $tab === 'tanya'])>Belum terjawab @if ($jumlahTanya)<span class="chip chip-warn !py-0 ml-1">{{ $jumlahTanya }}</span>@endif</button>
+            <button wire:click="$set('tab', 'umpan')" @class(['tab', 'tab-on' => $tab === 'umpan'])>Kurang tepat @if ($jumlahUmpan)<span class="chip chip-warn !py-0 ml-1">{{ $jumlahUmpan }}</span>@endif</button>
+            <button wire:click="$set('tab', 'statistik')" @class(['tab', 'tab-on' => $tab === 'statistik'])>Statistik</button>
         </div>
         <button wire:click="baru" class="btn btn-sm ml-auto"><x-ikon n="plus" size="14" />FAQ baru</button>
     </div>
@@ -56,23 +58,59 @@
                 </tbody>
             </table>
         </div>
+    @elseif ($tab === 'statistik')
+        <div class="grid gap-3 grid-cols-2 lg:grid-cols-4">
+            @foreach ([['Pertanyaan (30 hari)', $statistik['total'], 'sparkles'], ['Terjawab', $statistik['terjawab'] !== null ? $statistik['terjawab'].'%' : '–', 'check-circle'], ['Dinilai membantu', $statistik['membantu'] !== null ? $statistik['membantu'].'% dari '.$statistik['dinilai'] : '–', 'award'], ['Pengguna', $statistik['pengguna'], 'users']] as [$l, $v, $ik])
+                <div class="card !p-3"><div class="flex items-center gap-2 text-[12px] text-slate-500"><x-ikon n="{{ $ik }}" size="14" />{{ $l }}</div><div class="text-xl font-bold text-navy mt-1 tabular-nums">{{ $v }}</div></div>
+            @endforeach
+        </div>
+        <div class="grid gap-4 lg:grid-cols-2">
+            <section class="tbl-wrap">
+                <div class="px-3 pt-3 card-title">Pertanyaan teratas</div>
+                <table class="tbl tbl-r"><thead><tr><th>Pertanyaan</th><th>Jumlah</th><th>Belum paham</th></tr></thead><tbody>
+                @forelse ($statistik['teratas'] as $r)
+                    <tr><td class="td-utama">{{ $r->p }}</td><td data-label="Jumlah" class="tabular-nums">{{ $r->n }}×</td><td data-label="Belum paham" class="tabular-nums">@if ($r->gagal)<span class="chip chip-warn">{{ $r->gagal }}</span>@else – @endif</td></tr>
+                @empty
+                    <tr><td colspan="3"><x-kosong ikon="sparkles" judul="Belum ada pertanyaan" pesan="Statistik muncul setelah asisten dipakai." /></td></tr>
+                @endforelse
+                </tbody></table>
+            </section>
+            <section class="tbl-wrap">
+                <div class="px-3 pt-3 card-title">FAQ paling sering menjawab</div>
+                <table class="tbl tbl-r"><thead><tr><th>FAQ</th><th>Menjawab</th><th>👎</th></tr></thead><tbody>
+                @forelse ($statistik['faq'] as $r)
+                    <tr><td class="td-utama">{{ $r->faq?->pertanyaan ?? '–' }}</td><td data-label="Menjawab" class="tabular-nums">{{ $r->n }}×</td><td data-label="👎" class="tabular-nums">{{ $r->kurang ?: '–' }}</td></tr>
+                @empty
+                    <tr><td colspan="3"><x-kosong ikon="sparkles" judul="Belum ada data" pesan="" /></td></tr>
+                @endforelse
+                </tbody></table>
+            </section>
+        </div>
     @else
+        @php($baris = $tab === 'tanya' ? $tanya : $umpan)
         <div class="tbl-wrap">
             <table class="tbl tbl-r">
-                <thead><tr><th>Pertanyaan</th><th>Ditanyakan</th><th>Terakhir</th><th class="text-right"></th></tr></thead>
+                <thead><tr><th>Pertanyaan</th><th>{{ $tab === 'tanya' ? 'Ditanyakan' : 'Dijawab dengan' }}</th><th>Tambahkan ke FAQ yang ada</th><th class="text-right"></th></tr></thead>
                 <tbody>
-                @forelse ($tanya as $t)
-                    <tr wire:key="t{{ $t->id }}">
-                        <td class="td-utama font-semibold text-slate-800">{{ $t->pertanyaan }}</td>
-                        <td data-label="Ditanyakan" class="tabular-nums">{{ $t->jumlah }}×</td>
-                        <td data-label="Terakhir">{{ $t->terakhir_at->translatedFormat('j M Y H:i') }}</td>
+                @forelse ($baris as $t)
+                    @php($kunci = ($tab === 'tanya' ? 't' : 'l').$t->id)
+                    <tr wire:key="{{ $kunci }}">
+                        <td class="td-utama"><div class="font-semibold text-slate-800">{{ $t->pertanyaan }}</div><div class="text-[12px] text-slate-500">{{ ($tab === 'tanya' ? $t->terakhir_at : $t->created_at)->translatedFormat('j M Y H:i') }}</div></td>
+                        <td data-label="{{ $tab === 'tanya' ? 'Ditanyakan' : 'Dijawab dengan' }}" class="{{ $tab === 'tanya' ? 'tabular-nums' : 'text-[12.5px] text-slate-600' }}">{{ $tab === 'tanya' ? $t->jumlah.'×' : ($t->faq?->pertanyaan ?? 'Jawaban otomatis') }}</td>
+                        <td data-label="Tambahkan ke FAQ">
+                            <div class="flex gap-1.5 min-w-[220px]">
+                                <select wire:model="peta.{{ $kunci }}" class="field !h-8 !text-[12.5px]"><option value="">Pilih FAQ…</option>@foreach ($pilihanFaq as $id => $p)<option value="{{ $id }}">{{ \Illuminate\Support\Str::limit($p, 60) }}</option>@endforeach</select>
+                                <button wire:click="tambahVariasi('{{ $tab === 'tanya' ? 't' : 'l' }}', {{ $t->id }})" class="btn btn-sm !h-8 shrink-0">Tambahkan</button>
+                            </div>
+                            @error('peta.'.$kunci)<p class="err">{{ $message }}</p>@enderror
+                        </td>
                         <td class="text-right whitespace-nowrap">
-                            <button wire:click="jadikanFaq({{ $t->id }})" class="btn btn-sm"><x-ikon n="plus" size="14" />Jadikan FAQ</button>
-                            <button wire:click="abaikan({{ $t->id }})" class="btn btn-ghost btn-sm">Abaikan</button>
+                            <button wire:click="{{ $tab === 'tanya' ? 'jadikanFaq' : 'jadikanFaqLog' }}({{ $t->id }})" class="btn btn-ghost btn-sm"><x-ikon n="plus" size="14" />Jadikan FAQ</button>
+                            <button wire:click="{{ $tab === 'tanya' ? 'abaikan' : 'abaikanLog' }}({{ $t->id }})" class="btn btn-ghost btn-sm">Abaikan</button>
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4"><x-kosong ikon="check-circle" judul="Semua terjawab" pesan="Pertanyaan yang belum bisa dijawab asisten akan muncul di sini." /></td></tr>
+                    <tr><td colspan="4"><x-kosong ikon="check-circle" :judul="$tab === 'tanya' ? 'Semua terjawab' : 'Tidak ada'" :pesan="$tab === 'tanya' ? 'Pertanyaan yang belum bisa dijawab asisten akan muncul di sini.' : 'Jawaban yang dinilai kurang tepat oleh pengguna akan muncul di sini.'" /></td></tr>
                 @endforelse
                 </tbody>
             </table>

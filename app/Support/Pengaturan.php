@@ -20,7 +20,7 @@ class Pengaturan
         'prodi.universitas' => 'Universitas Bengkulu',
         'prodi.email' => null,
         'prodi.telepon' => null,
-        'prodi.instagram' => null,
+        'prodi.instagram' => 'informatikaunib_official',
         'prodi.website' => null,
         'prodi.kementerian' => 'Kementerian Pendidikan Tinggi, Sains, dan Teknologi',
         'aplikasi.kredit' => null, // jawaban asisten "siapa pembuat SIMTAMA"; kosong = kalimat bawaan
