@@ -32,7 +32,7 @@ class Menu
                 ['label' => 'Data akademik', 'ikon' => 'graduation', 'route' => 'mahasiswa.akademik', 'aktif' => 'mahasiswa.akademik', 'izin' => $akademik],
                 ['label' => 'Ujian Kompre', 'ikon' => 'clipboard', 'route' => 'mahasiswa.kompre', 'aktif' => 'mahasiswa.kompre', 'izin' => $mhs],
                 ['label' => 'Judul tawaran dosen', 'ikon' => 'sparkles', 'route' => 'mahasiswa.tawaran', 'aktif' => 'mahasiswa.tawaran', 'izin' => fn (User $u) => $mhs($u) && ! $punyaSkripsi($u)],
-                ['label' => 'Dosen pembimbing', 'ikon' => 'users', 'route' => 'mahasiswa.dosen', 'aktif' => 'mahasiswa.dosen', 'izin' => $mhs],
+                ['label' => 'Dosen & jadwal', 'ikon' => 'users', 'route' => 'mahasiswa.dosen', 'aktif' => 'mahasiswa.dosen', 'izin' => $mhs],
                 ['label' => 'Skripsi saya', 'ikon' => 'book', 'route' => 'mahasiswa.skripsi', 'aktif' => 'mahasiswa.skripsi', 'izin' => $mhs],
                 ['label' => 'Bimbingan', 'ikon' => 'layers', 'route' => 'mahasiswa.bimbingan', 'aktif' => 'mahasiswa.bimbingan', 'izin' => $punyaSkripsi],
                 ['label' => 'Artikel & LoA', 'ikon' => 'file', 'route' => 'mahasiswa.artikel', 'aktif' => 'mahasiswa.artikel', 'izin' => $publikasi],

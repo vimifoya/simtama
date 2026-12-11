@@ -7,6 +7,7 @@ use App\Livewire\Dosen\Direktori;
 use App\Livewire\Dosen\JadwalKontak;
 use App\Livewire\Dosen\Profil;
 use App\Livewire\Mahasiswa\DosenSaya;
+use App\Models\Dosen;
 use App\Models\Mahasiswa;
 use App\Models\PengumumanDosen;
 use App\Notifications\Pemberitahuan;
@@ -60,6 +61,20 @@ class JadwalKontakDosenTest extends TestCase
         // Staf mengisikan untuk dosen; dosen lain tidak boleh mengubah.
         Livewire::actingAs($this->staf)->test(JadwalKontak::class, ['dosen' => $this->pp])->assertOk();
         Livewire::actingAs($this->pu->user)->test(JadwalKontak::class, ['dosen' => $this->pp])->assertForbidden();
+    }
+
+    public function test_koordinator_skripsi_dan_prodi_tampil_untuk_semua_mahasiswa(): void
+    {
+        $lain = Mahasiswa::query()->create(['user_id' => $this->akun(Peran::Mahasiswa)->id, 'nim' => 'G1A022421', 'nama' => 'Mhs Lain', 'angkatan' => 2022, 'status' => 'aktif']);
+        $koord = $this->koord->dosen ?? Dosen::query()->create(['user_id' => $this->koord->id, 'nama' => 'Koord', 'nip' => 'K1', 'homebase' => true]);
+        $koord->jadwalBimbingan()->create(['hari' => 3, 'mulai' => '13:00', 'selesai' => '15:00', 'tempat' => 'Ruang Prodi']);
+        $this->kaprodi->assignRole(Peran::Dosen->value);
+        $kp = Dosen::query()->create(['user_id' => $this->kaprodi->id, 'nama' => 'Kaprodi', 'nip' => 'KP1', 'homebase' => true]);
+
+        Livewire::actingAs($lain->user)->test(DosenSaya::class)->assertSee('Koordinator Skripsi')->assertSee('13:00–15:00')->assertSee('Koordinator Prodi');
+        Livewire::actingAs($lain->user)->test(Profil::class, ['dosen' => $kp])->assertOk();
+        // Dosen biasa tetap tertutup untuk mahasiswa yang bukan bimbingannya.
+        Livewire::actingAs($lain->user)->test(Profil::class, ['dosen' => $this->pp])->assertForbidden();
     }
 
     public function test_pengumuman_ke_sasaran(): void

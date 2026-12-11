@@ -44,7 +44,35 @@ class LayananKontakDosen
             $hasil[$m->dosen_pa_id]['peran'][] = 'PA';
         }
 
+        // Koordinator Skripsi & Koordinator Prodi tampil untuk semua mahasiswa.
+        foreach ($this->dosenKoordinator() as $d) {
+            $hasil[$d->id] ??= ['dosen' => $d, 'peran' => []];
+            array_push($hasil[$d->id]['peran'], ...$this->jabatan($d));
+        }
+
         return collect($hasil)->values();
+    }
+
+    /** Dosen berperan Koordinator Skripsi / Koordinator Prodi (aktif). */
+    public function dosenKoordinator(): Collection
+    {
+        return Dosen::query()->aktif()->whereHas('user', fn ($q) => $q->where('is_active', true)
+            ->role([Peran::KoordinatorSkripsi->value, Peran::KoordinatorProdi->value]))
+            ->with('jadwalBimbingan', 'user')->orderBy('nama')->get();
+    }
+
+    /** Jabatan prodi dosen yang membuat jadwal & kontaknya terbuka untuk semua mahasiswa: KS, KP. */
+    public function jabatan(Dosen $d): array
+    {
+        $u = $d->user;
+        if (! $u || ! $u->is_active) {
+            return [];
+        }
+
+        return array_values(array_filter([
+            $u->hasRole(Peran::KoordinatorSkripsi->value) ? 'KS' : null,
+            $u->hasRole(Peran::KoordinatorProdi->value) ? 'KP' : null,
+        ]));
     }
 
     /** Mahasiswa bimbingan dosen menurut kelompok: semua | skripsi | wali. */
@@ -67,7 +95,7 @@ class LayananKontakDosen
             return true;
         }
 
-        return $u->mahasiswa && $this->peranTerhadap($u->mahasiswa, $d) !== [];
+        return $u->mahasiswa && ($this->jabatan($d) !== [] || $this->peranTerhadap($u->mahasiswa, $d) !== []);
     }
 
     public function bolehKelola(User $u, Dosen $d): bool
@@ -94,7 +122,7 @@ class LayananKontakDosen
     /** Tautan sesuai kanal yang dipilih dosen: ['wa' => url, 'email' => url]. Pesan pembuka terisi bila ada mahasiswa. */
     public function tautan(Dosen $d, ?Mahasiswa $m = null): array
     {
-        $judul = $m?->skripsiAktif?->judul;
+        $judul = $m && array_intersect(['PU', 'PP'], $this->peranTerhadap($m, $d)) ? $m->skripsiAktif?->judul : null;
         $hasil = [];
         if ($d->kontak_wa && ($wa = $this->nomorWa($d))) {
             $teks = $m

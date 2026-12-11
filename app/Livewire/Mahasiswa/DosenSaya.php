@@ -7,7 +7,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /** Jadwal, kontak, dan pengumuman dari Dosen PA serta pembimbing skripsi. */
-#[Title('Dosen pembimbing')]
+#[Title('Dosen pembimbing & prodi')]
 class DosenSaya extends Component
 {
     public function render(LayananKontakDosen $layanan)

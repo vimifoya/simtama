@@ -6,7 +6,7 @@
         <div class="min-w-0 flex-1">
             <div class="font-bold text-navy leading-tight">{{ $dosen->nama_lengkap }}</div>
             <div class="flex flex-wrap gap-1 mt-1">
-                @foreach ($peran as $p)<span @class(['chip', 'chip-navy' => $p !== 'PA', 'chip-neutral' => $p === 'PA'])>{{ ['PU' => 'Pembimbing Utama', 'PP' => 'Pembimbing Pendamping', 'PA' => 'Dosen PA'][$p] ?? $p }}</span>@endforeach
+                @foreach ($peran as $p)<span @class(['chip', 'chip-navy' => in_array($p, ['PU', 'PP'], true), 'chip-neutral' => ! in_array($p, ['PU', 'PP'], true)])>{{ ['PU' => 'Pembimbing Utama', 'PP' => 'Pembimbing Pendamping', 'PA' => 'Dosen PA', 'KS' => 'Koordinator Skripsi', 'KP' => 'Koordinator Prodi'][$p] ?? $p }}</span>@endforeach
                 @if ($dosen->kbk)<span class="chip chip-info">{{ $dosen->kbk }}</span>@endif
             </div>
         </div>

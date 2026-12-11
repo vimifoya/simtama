@@ -29,7 +29,7 @@ class Profil extends Component
 
         return view('livewire.dosen.profil', [
             'd' => $d,
-            'peran' => $m ? $layanan->peranTerhadap($m, $d) : [],
+            'peran' => array_merge($m ? $layanan->peranTerhadap($m, $d) : [], $layanan->jabatan($d)),
             'tautan' => $layanan->tautan($d, $m),
             'email' => $layanan->emailDosen($d),
             'wa' => $d->kontak_wa ? ($d->wa ?: $d->phone) : null,
