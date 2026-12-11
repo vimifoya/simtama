@@ -46,11 +46,15 @@
         </div>
 
         <nav class="flex-1 overflow-y-auto px-3 pb-3 space-y-0.5 relative" aria-label="Menu utama">
+            @php($lencana = \App\Support\Tugas::perMenu($user))
             @foreach (\App\Support\Menu::untuk($user) as $g)
                 <div class="px-3 pt-4 pb-1.5 text-[10.5px] uppercase tracking-[.1em] text-navy-300 font-bold">{{ $g['grup'] }}</div>
                 @foreach ($g['item'] as $i)
                     <a href="{{ route($i['route']) }}" wire:navigate.hover @class(['navlink', 'navlink-on' => request()->routeIs($i['aktif'])])>
-                        <x-ikon :n="$i['ikon']" size="17" class="opacity-90" />{{ $i['label'] }}
+                        <x-ikon :n="$i['ikon']" size="17" class="opacity-90" /><span class="flex-1 min-w-0 truncate">{{ $i['label'] }}</span>
+                        @if ($n = $lencana[rtrim((string) parse_url(route($i['route']), PHP_URL_PATH), '/')] ?? 0)
+                            <span class="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-gold text-navy text-[11px] font-extrabold tabular-nums inline-flex items-center justify-center" title="{{ $n }} perlu ditindaklanjuti">{{ $n > 99 ? '99+' : $n }}</span>
+                        @endif
                     </a>
                 @endforeach
             @endforeach

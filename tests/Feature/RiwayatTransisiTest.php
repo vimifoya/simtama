@@ -131,6 +131,9 @@ class RiwayatTransisiTest extends TestCase
         $r = RiwayatTransisi::first();
         $this->assertSame('dikirim', $r->status);
         $this->assertSame($this->pu->id, $r->nilai('pu_id'));
+        // Lencana angka di sidebar verifikator.
+        $this->assertSame(1, \App\Support\Tugas::perMenu($this->pu->user)['/transisi/verifikasi'] ?? 0);
+        $this->actingAs($this->pu->user)->get(route('dosen.bimbingan'))->assertSee('1 perlu ditindaklanjuti');
 
         // PU & PA boleh memverifikasi; dosen lain tidak.
         $l = app(LayananTransisi::class);
