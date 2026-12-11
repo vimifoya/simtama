@@ -70,7 +70,7 @@
                 <tr wire:key="u{{ $u->id }}">
                     <td class="td-utama">
                         <div class="flex items-center gap-2.5">
-                            <span class="w-8 h-8 rounded-full bg-navy-50 text-navy text-[11px] font-bold flex items-center justify-center shrink-0">{{ collect(explode(' ', $u->name))->filter()->take(2)->map(fn ($k) => strtoupper($k[0]))->join('') }}</span>
+                            <x-avatar :user="$u" :size="9" warna="bg-navy-50 text-navy" ubah />
                             <div class="min-w-0"><div class="font-semibold text-slate-800 truncate">{{ $u->name }}</div><div class="text-[12px] text-slate-400 truncate">{{ $u->email ?? 'tanpa email' }}</div></div>
                         </div>
                     </td>

@@ -33,6 +33,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/csv', [KartuAkunController::class, 'csv'])->name('.csv');
         Route::post('/hapus', [KartuAkunController::class, 'kosongkan'])->name('.hapus');
     });
+    Route::middleware('permission:kelola-akun|kelola-master')->prefix('akun/{user}/foto')->name('akun.foto')->group(function () {
+        Route::get('/', [FotoController::class, 'editAkun']);
+        Route::post('/', [FotoController::class, 'updateAkun'])->middleware('throttle:30,1')->name('.simpan');
+        Route::delete('/', [FotoController::class, 'destroyAkun'])->name('.hapus');
+    });
     Route::post('/masuk-sebagai/kembali', [MasukSebagaiController::class, 'kembali'])->name('masuk-sebagai.kembali');
     Route::post('/masuk-sebagai/{user}', [MasukSebagaiController::class, 'mulai'])->middleware('role:admin')->name('masuk-sebagai');
 

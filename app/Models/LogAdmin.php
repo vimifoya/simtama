@@ -24,6 +24,7 @@ class LogAdmin extends Model
         'koreksi_skripsi' => 'Koreksi skripsi',
         'koreksi_ujian' => 'Koreksi ujian',
         'koreksi_kompre' => 'Koreksi Kompre',
+        'ganti_foto' => 'Ganti foto akun',
     ];
 
     public static function catat(string $aksi, string $keterangan, ?Model $subjek = null, array $data = [], ?int $userId = null): self

@@ -240,7 +240,7 @@ class MahasiswaIndex extends Component
 
     public function render()
     {
-        $rows = Mahasiswa::query()->with('dosenPa', 'user:id,is_active,must_change_password')
+        $rows = Mahasiswa::query()->with('dosenPa', 'user:id,name,username,is_active,must_change_password,foto_id', 'user.foto:id,uuid')
             ->when($this->cari, fn ($q) => $q->where(fn ($w) => $w->where('nim', 'like', "%{$this->cari}%")->orWhere('nama', 'like', "%{$this->cari}%")))
             ->when($this->status, fn ($q) => $q->where('status', $this->status))
             ->when($this->angkatan, fn ($q) => $q->where('angkatan', $this->angkatan))

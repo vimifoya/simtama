@@ -120,4 +120,30 @@ class FotoProfilTest extends TestCase
         $this->post(route('aktivasi.store'), $isi + ['foto' => self::dataUrl()])->assertRedirect(route('login'));
         $this->assertNotNull(Mahasiswa::where('nim', 'G1A024010')->first()->user->foto_id);
     }
+
+    public function test_staf_mengganti_foto_akun_lain_dan_tampil_di_data_master(): void
+    {
+        $m = $this->mahasiswa();
+        $staf = User::factory()->create(['must_change_password' => false]);
+        $staf->assignRole(Peran::Staf->value);
+        $admin = User::factory()->create(['must_change_password' => false]);
+        $admin->assignRole(Peran::Admin->value);
+
+        $this->actingAs($staf)->get(route('akun.foto', $m))->assertOk()->assertSee($m->name);
+        $this->actingAs($staf)->post(route('akun.foto.simpan', $m), ['foto' => self::dataUrl(500, 500)])->assertRedirect(route('akun.foto', $m));
+        $m->refresh();
+        $this->assertNotNull($m->foto_id);
+        $this->assertSame($staf->id, $m->foto->diunggah_oleh);
+        $this->assertDatabaseHas('log_admin', ['aksi' => 'ganti_foto', 'user_id' => $staf->id]);
+        $this->actingAs($m)->get(route('akun.foto', $staf))->assertForbidden();
+
+        $this->actingAs($staf)->get(route('master.mahasiswa'))->assertOk()->assertSee(route('foto.show', $m->foto->uuid), false)->assertSee(route('akun.foto', $m), false);
+
+        // Staf tidak bisa mengubah foto admin; admin bisa.
+        $this->actingAs($staf)->get(route('akun.foto', $admin))->assertForbidden();
+        $this->actingAs($admin)->post(route('akun.foto.simpan', $admin), ['foto' => self::dataUrl(300, 300)])->assertRedirect();
+
+        $this->actingAs($staf)->delete(route('akun.foto.hapus', $m))->assertRedirect();
+        $this->assertNull($m->refresh()->foto_id);
+    }
 }

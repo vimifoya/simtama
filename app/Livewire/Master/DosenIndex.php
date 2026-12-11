@@ -200,7 +200,7 @@ class DosenIndex extends Component
 
     public function render()
     {
-        $rows = Dosen::query()->with('user:id,is_active')->withCount(['mahasiswaBimbinganAkademik as jumlah_pa' => fn ($q) => $q->aktif()])
+        $rows = Dosen::query()->with('user:id,name,username,is_active,foto_id', 'user.foto:id,uuid')->withCount(['mahasiswaBimbinganAkademik as jumlah_pa' => fn ($q) => $q->aktif()])
             ->when($this->cari, fn ($q) => $q->where(fn ($w) => $w->where('nama', 'like', "%{$this->cari}%")->orWhere('nip', 'like', "%{$this->cari}%")->orWhere('nidn', 'like', "%{$this->cari}%")))
             ->when($this->jenis === 'homebase', fn ($q) => $q->where('homebase', true))
             ->when($this->jenis === 'luar', fn ($q) => $q->where('homebase', false))

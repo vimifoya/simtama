@@ -71,7 +71,7 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   NPM yang sudah ada di master dengan data verifikasi harus cocok; sekali per NPM (`users.diaktifkan_at`); 5 salah = kunci 15 menit.
   Staf meninjau `mahasiswa.daftar_mandiri_at` tanpa `ditinjau_at` (Sesuai / Nonaktifkan) di layar yang sama.
 - Foto profil: `App\Services\FotoProfil` (browser memotong/atur posisi lewat komponen `x-unggah-foto` tanpa Alpine, server selalu mengompres ulang ke JPEG 400×400 q78 ≈ 20–40 KB),
-  `users.foto_id` → `berkas` (folder `foto`, pemilik User), tampil lewat `/foto/{uuid}` dengan salinan lokal `storage/app/foto-cache`. Avatar `x-avatar`.
+  `users.foto_id` → `berkas` (folder `foto`, pemilik User), tampil lewat `/foto/{uuid}` dengan salinan lokal `storage/app/foto-cache`. Avatar `x-avatar` (tampil di data master/akun; `ubah` = tautan ke `/akun/{user}/foto`, staf/admin mengganti/menghapus foto akun lain, tercatat `log_admin` aksi ganti_foto, foto admin hanya oleh admin).
   Wajib untuk mahasiswa (`config('simtama.foto_wajib_mahasiswa')`): aktivasi QR mewajibkan foto, middleware `PastikanAkunAktif` mengarahkan mahasiswa tanpa foto ke profil. Tes mematikannya di `Tests\TestCase`.
 - Akses unduh berkas privat: `Berkas::bolehDilihat()` menurut pemiliknya (Ujian, Skripsi, Mahasiswa, Persyaratan).
 - PDF: barryvdh/laravel-dompdf (view di `resources/views/pdf`), QR lewat `App\Support\KodeQr::dataUri()` (chillerlan/php-qrcode, perlu ekstensi GD). Verifikasi publik `/verifikasi/{kode}` (ACC proposal atau berita acara ujian).

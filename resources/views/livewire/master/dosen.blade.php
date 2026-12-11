@@ -56,7 +56,7 @@
             <tbody>
             @forelse ($rows as $d)
                 <tr wire:key="d{{ $d->id }}" @class(['opacity-55' => ! $d->aktif])>
-                    <td class="td-utama"><div class="font-semibold text-slate-800">{{ $d->nama_lengkap }}</div>@unless ($d->aktif)<span class="chip chip-neutral mt-0.5">Tidak aktif</span>@endunless</td>
+                    <td class="td-utama"><div class="flex items-center gap-2.5"><x-avatar :user="$d->user" :nama="$d->nama" :size="9" warna="bg-navy-50 text-navy" ubah /><div class="min-w-0"><div class="font-semibold text-slate-800">{{ $d->nama_lengkap }}</div>@unless ($d->aktif)<span class="chip chip-neutral mt-0.5">Tidak aktif</span>@endunless</div></div></td>
                     <td data-label="NIP / NIDN" class="td-lebar font-mono text-[12.5px] whitespace-nowrap">{{ $d->nip ?? '-' }}@if ($d->nidn)<div class="text-slate-400">{{ $d->nidn }}</div>@endif</td>
                     <td data-label="Jenis">@if ($d->homebase)<span class="chip chip-navy">Homebase</span>@else<span class="chip chip-neutral" title="{{ $d->instansi }}">Luar · {{ \Illuminate\Support\Str::limit($d->instansi, 18) }}</span>@endif</td>
                     <td data-label="KBK" class="td-lebar text-slate-600">{{ $d->kbk ?? '-' }}<div class="text-[11.5px] {{ $d->jabatan ? 'text-slate-400' : 'text-amber-600' }}">{{ $d->jabatan_label ?? 'Jabatan belum diisi' }}{{ $d->pendidikan ? ' · '.strtoupper($d->pendidikan) : '' }}</div></td>

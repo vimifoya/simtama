@@ -54,7 +54,7 @@
             <tbody>
             @forelse ($rows as $m)
                 <tr wire:key="m{{ $m->id }}">
-                    <td class="td-utama"><div class="font-semibold text-slate-800">{{ $m->nama }}</div><div class="font-mono text-[12px] text-slate-400">{{ $m->nim }}</div></td>
+                    <td class="td-utama"><div class="flex items-center gap-2.5"><x-avatar :user="$m->user" :nama="$m->nama" :size="9" warna="bg-navy-50 text-navy" ubah /><div class="min-w-0"><div class="font-semibold text-slate-800">{{ $m->nama }}</div><div class="font-mono text-[12px] text-slate-400">{{ $m->nim }}</div></div></div></td>
                     <td data-label="Angkatan" class="tabular-nums">{{ $m->angkatan }}</td>
                     <td data-label="Dosen PA" class="td-lebar text-slate-600">{{ $m->dosenPa?->nama_lengkap ?? '-' }}</td>
                     <td data-label="SKS" class="text-right tabular-nums">{{ $m->sks_lulus }}</td>

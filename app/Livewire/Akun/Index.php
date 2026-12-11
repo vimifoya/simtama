@@ -201,7 +201,7 @@ class Index extends Component
 
     public function render()
     {
-        $users = User::query()->with('roles')
+        $users = User::query()->with('roles', 'foto:id,uuid')
             ->when($this->cari, fn ($q) => $q->where(fn ($w) => $w
                 ->where('name', 'like', "%{$this->cari}%")
                 ->orWhere('username', 'like', "%{$this->cari}%")
