@@ -14,7 +14,12 @@ class PermohonanAcc extends Model
         'rekomendasi_semhas' => 'Rekomendasi pendaftaran Seminar Hasil',
         'acc_artikel' => 'Persetujuan artikel untuk disubmit ke jurnal/prosiding',
         'rekomendasi_sidang' => 'Persetujuan naskah & rekomendasi Sidang Skripsi',
+        'ganti_judul' => 'Persetujuan perubahan judul skripsi',
+        'pindah_jalur' => 'Persetujuan pindah jalur skripsi',
     ];
+
+    /** Jenis permohonan perubahan (tanpa syarat log bimbingan; isi di kolom data). Lihat LayananPerubahan. */
+    public const PERUBAHAN = ['ganti_judul', 'pindah_jalur'];
 
     /**
      * Aturan tiap jenis: judul singkat, fase bimbingan yang dihitung, ujian yang direkomendasikan,
@@ -25,9 +30,11 @@ class PermohonanAcc extends Model
         'acc_artikel' => ['judul' => 'Persetujuan submit artikel', 'naskah' => 'Naskah artikel', 'fase' => 'artikel', 'ujian' => null, 'akhir' => null, 'izin' => null, 'rute' => null],
         'rekomendasi_semhas' => ['judul' => 'Rekomendasi Seminar Hasil', 'naskah' => 'Naskah hasil penelitian', 'fase' => 'hasil', 'ujian' => 'semhas', 'akhir' => null, 'izin' => null, 'rute' => null],
         'rekomendasi_sidang' => ['judul' => 'Rekomendasi Sidang', 'naskah' => 'Naskah skripsi lengkap', 'fase' => 'pra_sidang', 'ujian' => 'sidang', 'akhir' => 'kaprodi', 'izin' => 'setujui-sidang', 'rute' => 'kaprodi.sidang'],
+        'ganti_judul' => ['judul' => 'Perubahan judul', 'naskah' => 'Draf proposal judul baru', 'fase' => null, 'ujian' => null, 'akhir' => 'koord', 'izin' => 'putuskan-judul', 'rute' => 'koord.acc'],
+        'pindah_jalur' => ['judul' => 'Pindah jalur', 'naskah' => 'Pernyataan komitmen publikasi (Lamp. 20)', 'fase' => null, 'ujian' => null, 'akhir' => 'koord', 'izin' => 'putuskan-judul', 'rute' => 'koord.acc'],
     ];
 
-    /** @return array{judul: string, naskah: string, fase: string, ujian: ?string, akhir: ?string, izin: ?string, rute: ?string} */
+    /** @return array{judul: string, naskah: string, fase: ?string, ujian: ?string, akhir: ?string, izin: ?string, rute: ?string} */
     public function aturan(): array
     {
         return self::ATURAN[$this->jenis];
@@ -39,6 +46,11 @@ class PermohonanAcc extends Model
         return array_keys(array_filter(self::ATURAN, fn ($a) => $a['akhir'] === $peran));
     }
 
+    public function perubahan(): bool
+    {
+        return in_array($this->jenis, self::PERUBAHAN, true);
+    }
+
     public const STATUS = ['menunggu' => ['Menunggu persetujuan', 'chip-warn'], 'disetujui' => ['Disetujui', 'chip-ok'], 'ditolak' => ['Dikembalikan', 'chip-bad']];
 
     protected $table = 'permohonan_acc';
@@ -47,7 +59,7 @@ class PermohonanAcc extends Model
 
     protected function casts(): array
     {
-        return ['selesai_at' => 'datetime'];
+        return ['selesai_at' => 'datetime', 'data' => 'array'];
     }
 
     public function getRouteKeyName(): string

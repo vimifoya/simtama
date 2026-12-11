@@ -108,6 +108,9 @@ class LayananBimbingan
         if ($ada) {
             $alasan[] = $ada->status === 'disetujui' ? $aturan['judul'].' sudah disetujui.' : 'Permohonan '.lcfirst($aturan['judul']).' sedang diproses.';
         }
+        if ($s->permohonanAcc()->whereIn('jenis', PermohonanAcc::PERUBAHAN)->where('status', 'menunggu')->exists()) {
+            $alasan[] = 'Permohonan perubahan judul/jalur sedang diproses.';
+        }
         if ($s->pembimbingAktif()->count() < 2) {
             $alasan[] = 'PU dan PP belum lengkap.';
         }
@@ -121,10 +124,17 @@ class LayananBimbingan
         if ($h = $this->hambatanAcc($s, $jenis)) {
             throw ValidationException::withMessages(['acc' => implode(' ', $h)]);
         }
+
+        return $this->buatPermohonan($s, $jenis, $berkasId, $catatan);
+    }
+
+    /** Buat permohonan berjenjang (baris PU, PP, lalu pemutus akhir bila ada) dan kabari pembimbing. */
+    public function buatPermohonan(Skripsi $s, string $jenis, ?int $berkasId, ?string $catatan, ?array $data = null): PermohonanAcc
+    {
         $aturan = PermohonanAcc::ATURAN[$jenis];
 
-        $p = DB::transaction(function () use ($s, $berkasId, $catatan, $jenis, $aturan) {
-            $p = $s->permohonanAcc()->create(['kode' => (string) Str::uuid(), 'jenis' => $jenis, 'berkas_id' => $berkasId, 'catatan' => $catatan ?: null]);
+        $p = DB::transaction(function () use ($s, $berkasId, $catatan, $jenis, $aturan, $data) {
+            $p = $s->permohonanAcc()->create(['kode' => (string) Str::uuid(), 'jenis' => $jenis, 'berkas_id' => $berkasId, 'catatan' => $catatan ?: null, 'data' => $data]);
             foreach ($s->pembimbingAktif as $pb) {
                 $p->persetujuan()->create(['peran' => $pb->peran, 'dosen_id' => $pb->dosen_id]);
             }
@@ -137,7 +147,7 @@ class LayananBimbingan
 
         $m = $s->mahasiswa;
         foreach ($s->pembimbingAktif()->with('dosen.user')->get() as $pb) {
-            $pb->dosen->user?->notify(new Pemberitahuan('Permohonan '.lcfirst($aturan['judul']), "{$m->nama} ({$m->nim}) meminta ".lcfirst($aturan['judul']).": \"{$s->judul}\".", route('dosen.persetujuan'), 'check-circle'));
+            $pb->dosen->user?->notify(new Pemberitahuan('Permohonan '.lcfirst($aturan['judul']), "{$m->nama} ({$m->nim}) meminta persetujuan ".lcfirst($aturan['judul']).": \"{$s->judul}\".", route('dosen.persetujuan'), 'check-circle'));
         }
 
         return $p;
@@ -163,13 +173,18 @@ class LayananBimbingan
             throw ValidationException::withMessages(['catatan' => 'Tulis alasan agar mahasiswa bisa memperbaiki.']);
         }
 
-        DB::transaction(function () use ($ps, $p, $user, $setuju, $catatan) {
+        // Perubahan judul/jalur langsung diterapkan saat disetujui lengkap (satu transaksi).
+        $lanjut = DB::transaction(function () use ($ps, $p, $user, $setuju, $catatan) {
             $ps->update(['status' => $setuju ? 'setuju' : 'tolak', 'user_id' => $user->id, 'catatan' => $catatan ?: null, 'diputuskan_at' => now()]);
             if (! $setuju) {
                 $p->update(['status' => 'ditolak', 'selesai_at' => now()]);
             } elseif (! $p->persetujuan()->where('status', '!=', 'setuju')->exists()) {
                 $p->update(['status' => 'disetujui', 'selesai_at' => now()]);
+
+                return $p->perubahan() ? app(LayananPerubahan::class)->terapkan($p, $user) : null;
             }
+
+            return null;
         });
 
         $s = $p->skripsi;
@@ -177,11 +192,12 @@ class LayananBimbingan
         $label = Persetujuan::PERAN[$ps->peran];
         $judul = $aturan['judul'];
         $p->refresh();
+        $halaman = route($p->perubahan() ? 'mahasiswa.skripsi' : 'mahasiswa.bimbingan');
         if (! $setuju) {
-            $m->user?->notify(new Pemberitahuan($judul.' dikembalikan', "{$label}: {$catatan}", route('mahasiswa.bimbingan'), 'x-circle'));
+            $m->user?->notify(new Pemberitahuan($judul.' dikembalikan', "{$label}: {$catatan}", $halaman, 'x-circle'));
         } elseif ($p->status === 'disetujui') {
-            $lanjut = $aturan['ujian'] ? 'Anda bisa mendaftar '.JenisUjian::from($aturan['ujian'])->label().' saat periode dibuka.' : 'Artikel boleh dikirim ke jurnal/prosiding; catat pengirimannya di menu Artikel & LoA.';
-            $m->user?->notify(new Pemberitahuan($judul.' disetujui', "Semua pihak menyetujui. {$lanjut} Lembar persetujuan ber-QR bisa diunduh.", route('mahasiswa.bimbingan'), 'check-circle'));
+            $lanjut ??= $aturan['ujian'] ? 'Anda bisa mendaftar '.JenisUjian::from($aturan['ujian'])->label().' saat periode dibuka.' : 'Artikel boleh dikirim ke jurnal/prosiding; catat pengirimannya di menu Artikel & LoA.';
+            $m->user?->notify(new Pemberitahuan($judul.' disetujui', "Semua pihak menyetujui. {$lanjut} Lembar persetujuan ber-QR bisa diunduh.", $halaman, 'check-circle'));
         } elseif ($aturan['akhir'] && ! $this->pembimbingBelumSetuju($p)) {
             $peran = $aturan['akhir'] === 'koord' ? Peran::KoordinatorSkripsi : Peran::KoordinatorProdi;
             $tujuan = User::role($peran->value)->where('is_active', true)->get();

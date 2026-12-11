@@ -35,7 +35,7 @@ class Menu
             ]],
             ['grup' => 'Koordinator Skripsi', 'item' => [
                 ['label' => 'Pengajuan judul', 'ikon' => 'send', 'route' => 'koord.judul', 'aktif' => 'koord.judul', 'izin' => Izin::PutuskanJudul],
-                ['label' => 'ACC proposal', 'ikon' => 'check-circle', 'route' => 'koord.acc', 'aktif' => 'koord.acc', 'izin' => Izin::PutuskanJudul],
+                ['label' => 'ACC & perubahan', 'ikon' => 'check-circle', 'route' => 'koord.acc', 'aktif' => 'koord.acc', 'izin' => Izin::PutuskanJudul],
                 ['label' => 'Penetapan penguji', 'ikon' => 'user-check', 'route' => 'koord.penguji', 'aktif' => 'koord.penguji', 'izin' => Izin::PutuskanJudul],
                 ['label' => 'Pembimbing & beban', 'ikon' => 'gauge', 'route' => 'koord.pembimbing', 'aktif' => 'koord.pembimbing', 'izin' => Izin::PutuskanJudul],
             ]],

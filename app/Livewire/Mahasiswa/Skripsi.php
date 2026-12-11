@@ -10,6 +10,7 @@ use App\Models\PermohonanAcc;
 use App\Services\BebanBimbingan;
 use App\Services\LayananBimbingan;
 use App\Services\LayananJudul;
+use App\Services\LayananPerubahan;
 use App\Services\PenyimpananBerkas;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
@@ -38,6 +39,21 @@ class Skripsi extends Component
     public string $alasan_usulan = '';
 
     public $proposal;
+
+    /** Form perubahan yang terbuka: ganti_judul | pindah_jalur | null. */
+    public ?string $ubah = null;
+
+    public string $judulBaru = '';
+
+    public string $ringkasanBaru = '';
+
+    public string $jalurBaru = '';
+
+    public string $alasanUbah = '';
+
+    public string $logUbah = 'baru';
+
+    public $berkasUbah;
 
     protected function mahasiswa(): Mahasiswa
     {
@@ -101,10 +117,55 @@ class Skripsi extends Component
         session()->flash('status', 'Pengajuan judul terkirim ke Koordinator Skripsi.');
     }
 
+    public function bukaUbah(string $jenis): void
+    {
+        abort_unless(in_array($jenis, PermohonanAcc::PERUBAHAN, true), 404);
+        $s = $this->mahasiswa()->skripsiAktif()->firstOrFail();
+        $this->resetErrorBag();
+        $this->reset('judulBaru', 'alasanUbah', 'berkasUbah', 'logUbah');
+        $this->ringkasanBaru = (string) $s->ringkasan;
+        $this->jalurBaru = $s->jalur === Jalur::Reguler ? Jalur::Publikasi->value : Jalur::Reguler->value;
+        $this->ubah = $jenis;
+    }
+
+    public function kirimUbah(LayananPerubahan $layanan, PenyimpananBerkas $penyimpanan): void
+    {
+        $s = $this->mahasiswa()->skripsiAktif()->firstOrFail();
+        $maks = (int) pengaturan('penyimpanan.maks_mb', 20) * 1024;
+        $judul = $this->ubah === 'ganti_judul';
+        $this->validate($judul ? [
+            'judulBaru' => ['required', 'string', 'min:10', 'max:500'],
+            'ringkasanBaru' => ['required', 'string', 'min:30', 'max:3000'],
+            'alasanUbah' => ['required', 'string', 'min:10', 'max:500'],
+            'logUbah' => ['required', Rule::in(array_keys(LayananPerubahan::LOG))],
+            'berkasUbah' => ['nullable', 'file', 'mimes:pdf', 'max:'.$maks],
+        ] : [
+            'jalurBaru' => ['required', Rule::enum(Jalur::class)],
+            'alasanUbah' => ['required', 'string', 'min:10', 'max:500'],
+            'berkasUbah' => [$this->jalurBaru === Jalur::Publikasi->value ? 'required' : 'nullable', 'file', 'mimes:pdf', 'max:'.$maks],
+        ], [], ['judulBaru' => 'judul baru', 'ringkasanBaru' => 'ringkasan', 'alasanUbah' => 'alasan', 'jalurBaru' => 'jalur tujuan',
+            'berkasUbah' => $judul ? 'draf proposal' : 'pernyataan komitmen (Lamp. 20)']);
+
+        if ($h = $layanan->hambatan($s, $this->ubah)) {
+            $this->addError('perubahan', implode(' ', $h));
+
+            return;
+        }
+        $berkasId = $this->berkasUbah ? $penyimpanan->simpan($this->berkasUbah, 'perubahan/'.$s->mahasiswa->nim, $s)->id : null;
+        $judul
+            ? $layanan->ajukanJudul($s, ['judul' => $this->judulBaru, 'ringkasan' => $this->ringkasanBaru, 'alasan' => $this->alasanUbah, 'log' => $this->logUbah], $berkasId)
+            : $layanan->ajukanJalur($s, Jalur::from($this->jalurBaru), $this->alasanUbah, $berkasId);
+
+        $this->reset('ubah', 'judulBaru', 'alasanUbah', 'berkasUbah');
+        session()->flash('status', 'Permohonan '.($judul ? 'perubahan judul' : 'pindah jalur').' terkirim ke PU dan PP, lalu Koordinator Skripsi.');
+    }
+
     public function render(LayananJudul $layanan, BebanBimbingan $beban)
     {
         $m = $this->mahasiswa();
         $skripsi = $m->skripsiAktif()->with('pembimbingAktif.dosen')->first();
+        $perubahan = PermohonanAcc::query()->whereIn('jenis', PermohonanAcc::PERUBAHAN)->whereIn('skripsi_id', $m->skripsi()->select('id'))
+            ->with(['persetujuan.dosen', 'persetujuan.pemutus', 'berkas'])->latest('id')->get();
         $pengajuan = $m->pengajuanJudul()->with(['usulPu', 'usulPp', 'proposal', 'pemutus'])->latest()->get();
         $terakhir = $pengajuan->first();
 
@@ -127,8 +188,10 @@ class Skripsi extends Component
             'kuota' => $beban->kuota(),
             'logDisetujui' => $skripsi ? app(LayananBimbingan::class)->jumlahDisetujui($skripsi) : 0,
             'minLog' => app(LayananBimbingan::class)->minLog(),
-            'accStatus' => $skripsi ? (PermohonanAcc::STATUS[$skripsi->permohonanAcc()->latest()->value('status')][0] ?? null) : null,
+            'accStatus' => $skripsi ? (PermohonanAcc::STATUS[$skripsi->permohonanAcc()->whereNotIn('jenis', PermohonanAcc::PERUBAHAN)->latest()->value('status')][0] ?? null) : null,
             'maksMb' => (int) pengaturan('penyimpanan.maks_mb', 20),
+            'perubahan' => $perubahan,
+            'hambatanUbah' => $skripsi ? collect(PermohonanAcc::PERUBAHAN)->mapWithKeys(fn ($j) => [$j => app(LayananPerubahan::class)->hambatan($skripsi, $j)])->all() : [],
         ]);
     }
 }

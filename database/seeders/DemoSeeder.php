@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\HasilUjian;
+use App\Enums\Jalur;
 use App\Enums\JenisUjian;
 use App\Enums\Peran;
 use App\Enums\StatusJudul;
@@ -14,13 +15,16 @@ use App\Models\Mahasiswa;
 use App\Models\PengajuanJudul;
 use App\Models\Pengumuman;
 use App\Models\Periode;
+use App\Models\PermohonanAcc;
 use App\Models\Skripsi;
 use App\Models\Ujian;
 use App\Models\User;
 use App\Services\LayananArtikel;
 use App\Services\LayananBimbingan;
 use App\Services\LayananJudul;
+use App\Services\LayananPerubahan;
 use App\Services\LayananUjian;
+use App\Services\PenyimpananBerkas;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -86,6 +90,7 @@ class DemoSeeder extends Seeder
         $this->contohBimbingan($koord);
         $this->contohSempro();
         $this->contohReguler($koord, $kaprodi);
+        $this->contohPerubahan();
 
         Pengumuman::query()->firstOrCreate(['slug' => 'selamat-datang-di-simtama'], [
             'judul' => 'Selamat datang di SIMTAMA',
@@ -322,6 +327,39 @@ class DemoSeeder extends Seeder
             }
         } finally {
             Carbon::setTestNow();
+        }
+    }
+
+    /** Perubahan judul menunggu Koordinator Skripsi, dan pindah jalur menunggu PU/PP. */
+    protected function contohPerubahan(): void
+    {
+        if (PermohonanAcc::query()->whereIn('jenis', PermohonanAcc::PERUBAHAN)->exists()) {
+            return;
+        }
+        $layanan = app(LayananPerubahan::class);
+        $bimbingan = app(LayananBimbingan::class);
+        $calon = Skripsi::query()->aktif()->where('jalur', 'reguler')->where('tahap', 'proposal')->with('mahasiswa')->orderByDesc('id')->get()
+            ->filter(fn (Skripsi $s) => ! $layanan->hambatan($s, 'ganti_judul'))->values();
+
+        if ($s = $calon->get(0)) {
+            $p = $layanan->ajukanJudul($s, [
+                'judul' => 'Deteksi Dini Penyakit Daun Kopi Robusta Bengkulu Menggunakan Citra Ponsel dan CNN Ringan',
+                'ringkasan' => 'Penelitian beralih ke data citra daun kopi dari kebun mitra di Kepahiang karena data rekam medis pada judul lama tidak bisa diakses.',
+                'alasan' => 'Izin akses data rekam medis pada judul lama ditolak instansi.',
+            ]);
+            foreach ($p->persetujuan()->whereIn('peran', ['pu', 'pp'])->with('dosen.user')->get() as $ps) {
+                $bimbingan->putuskanAcc($ps, $ps->dosen->user, true, null);
+            }
+        }
+        $pindah = Skripsi::query()->aktif()->with('mahasiswa')->orderByDesc('id')->get()->first(fn (Skripsi $s) => ! $layanan->hambatan($s, 'pindah_jalur'));
+        if ($pindah) {
+            $tujuan = $pindah->jalur === Jalur::Reguler ? Jalur::Publikasi : Jalur::Reguler;
+            $b = $tujuan === Jalur::Publikasi
+                ? app(PenyimpananBerkas::class)->simpan(UploadedFile::fake()->create('pernyataan-komitmen-publikasi.pdf', 25, 'application/pdf'), 'perubahan/'.$pindah->mahasiswa->nim, $pindah)->id
+                : null;
+            $layanan->ajukanJalur($pindah, $tujuan, $tujuan === Jalur::Reguler
+                ? 'Jurnal tujuan meminta revisi besar; publikasi diperkirakan melewati batas 6 bulan setelah Sempro.'
+                : 'Topik cocok untuk jurnal Sinta 2 dan PU sedang menyiapkan riset bersama.', $b);
         }
     }
 }

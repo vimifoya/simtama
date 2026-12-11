@@ -30,6 +30,12 @@ class Skripsi extends Model
         return $this->belongsTo(Mahasiswa::class);
     }
 
+    /** Skripsi sebelum perubahan judul (bila skripsi ini hasil Lamp. 24). */
+    public function asal(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'skripsi_asal_id');
+    }
+
     public function pembimbing(): HasMany
     {
         return $this->hasMany(Pembimbing::class);

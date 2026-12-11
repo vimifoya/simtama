@@ -6,15 +6,16 @@ use App\Enums\JenisUjian;
 use App\Models\PermohonanAcc;
 use App\Models\Persetujuan;
 use App\Services\LayananBimbingan;
+use App\Services\LayananPerubahan;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
  * Pemutus akhir persetujuan berjenjang setelah PU dan PP menyetujui.
- * Koordinator Skripsi: ACC proposal. Subkelas KoordinatorProdi\RekomendasiSidang: rekomendasi sidang.
+ * Koordinator Skripsi: ACC proposal, perubahan judul (Lamp. 24), pindah jalur. Subkelas KoordinatorProdi\RekomendasiSidang: rekomendasi sidang.
  */
-#[Title('ACC proposal')]
+#[Title('ACC & perubahan')]
 class Acc extends Component
 {
     /** Peran pemutus akhir yang dilayani halaman ini. */
@@ -33,8 +34,20 @@ class Acc extends Component
         $ps = Persetujuan::query()->where('peran', $this->peranAkhir)->findOrFail($id);
         $layanan->putuskanAcc($ps, auth()->user(), $setuju, $setuju ? null : $this->catatan);
         $this->reset('tolakId', 'catatan');
-        $ujian = JenisUjian::from($ps->permohonan->aturan()['ujian'])->label();
-        session()->flash('status', $setuju ? "Disetujui. Mahasiswa bisa mendaftar {$ujian}." : 'Permohonan dikembalikan.');
+        $p = $ps->permohonan->refresh();
+        $pesan = match (true) {
+            ! $setuju => 'Permohonan dikembalikan.',
+            $p->jenis === 'ganti_judul' => 'Disetujui. Judul baru berlaku; mahasiswa mulai lagi dari bimbingan proposal.',
+            $p->jenis === 'pindah_jalur' => 'Disetujui. Jalur skripsi sudah dipindah.',
+            default => 'Disetujui. Mahasiswa bisa mendaftar '.JenisUjian::from($p->aturan()['ujian'])->label().'.',
+        };
+        session()->flash('status', $pesan);
+    }
+
+    /** Ganti judul: Koordinator Skripsi menentukan log baru dari nol atau mengikuti log lama. */
+    public function aturLog(int $id, string $log, LayananPerubahan $perubahan): void
+    {
+        $perubahan->aturLog(PermohonanAcc::query()->findOrFail($id), $log, auth()->user());
     }
 
     public function render()

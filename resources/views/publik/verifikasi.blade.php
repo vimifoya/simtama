@@ -11,7 +11,8 @@
             </div>
             <dl class="grid grid-cols-[110px_1fr] gap-y-1.5 text-[13.5px]">
                 <dt class="text-slate-500">Mahasiswa</dt><dd class="font-semibold">{{ $p->skripsi->mahasiswa->nama }} ({{ $p->skripsi->mahasiswa->nim }})</dd>
-                <dt class="text-slate-500">Judul</dt><dd>{{ $p->skripsi->judul }}</dd>
+                <dt class="text-slate-500">Judul</dt><dd>{{ $p->jenis === 'ganti_judul' ? $p->data['judul_baru'] : $p->skripsi->judul }}</dd>
+                @if ($p->jenis === 'pindah_jalur')<dt class="text-slate-500">Jalur</dt><dd>{{ \App\Enums\Jalur::from($p->data['jalur_lama'])->label() }} → {{ \App\Enums\Jalur::from($p->data['jalur_baru'])->label() }}</dd>@endif
                 <dt class="text-slate-500">Status</dt><dd>{{ \App\Models\PermohonanAcc::STATUS[$p->status][0] }}{{ $p->selesai_at ? ' · '.$p->selesai_at->translatedFormat('j F Y') : '' }}</dd>
             </dl>
             <x-acc-status :p="$p" class="mt-4" />
