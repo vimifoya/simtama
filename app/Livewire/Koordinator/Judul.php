@@ -6,6 +6,7 @@ use App\Enums\StatusJudul;
 use App\Models\Dosen;
 use App\Models\PengajuanJudul;
 use App\Services\BebanBimbingan;
+use App\Services\KemiripanJudul;
 use App\Services\LayananJudul;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -86,6 +87,7 @@ class Judul extends Component
                 ->when($this->status, fn ($q) => $q->where('status', $this->status))
                 ->orderByRaw("case when status = 'diajukan' then 0 else 1 end")->oldest()->limit(200)->get(),
             'terpilih' => $terpilih,
+            'mirip' => $terpilih ? app(KemiripanJudul::class)->cari($terpilih->judul, ['mahasiswa_id' => $terpilih->mahasiswa_id, 'pengajuan_id' => $terpilih->id]) : collect(),
             'dosen' => $dosen,
             'kuota' => $beban->kuota(),
         ]);

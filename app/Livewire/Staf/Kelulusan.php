@@ -87,6 +87,15 @@ class Kelulusan extends Component
         session()->flash('status', "{$s->mahasiswa->nama} dinyatakan lulus.");
     }
 
+    /** Tampilkan/sembunyikan skripsi lulus di arsip publik. */
+    public function arsip(): void
+    {
+        abort_unless($this->bolehUbah(), 403);
+        $s = Skripsi::query()->where('tahap', TahapSkripsi::Lulus)->findOrFail($this->pilihId);
+        $s->update(['arsip_publik' => ! $s->arsip_publik]);
+        session()->flash('status', $s->arsip_publik ? 'Skripsi tampil di arsip publik.' : 'Skripsi disembunyikan dari arsip publik.');
+    }
+
     public function render(LayananKelulusan $layanan)
     {
         $dasar = Skripsi::query()->with(['mahasiswa', 'pembimbingAktif.dosen'])->where('aktif', true);

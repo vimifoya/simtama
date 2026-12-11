@@ -81,6 +81,11 @@
                         </li>
                     @endforeach
                 </ul>
+                <div class="mt-2">
+                    <label class="label">Abstrak skripsi</label>
+                    <textarea wire:model="abstrak" rows="5" class="field" placeholder="Tampil di arsip skripsi prodi bersama judul dan pembimbing."></textarea>
+                    @error('abstrak')<p class="err">{{ $message }}</p>@enderror
+                </div>
                 <div class="flex gap-2 mt-3 pt-3 border-t border-slate-100">
                     <button class="btn" wire:loading.attr="disabled" wire:target="akhir,kirimAkhir"><x-ikon n="send" size="15" />Kirim ke staf prodi</button>
                     <button type="button" wire:click="$set('formAkhir', false)" class="btn btn-ghost">Batal</button>

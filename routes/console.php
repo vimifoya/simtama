@@ -2,6 +2,7 @@
 
 use App\Services\AkunOtomatis;
 use App\Services\LayananAkademik;
+use App\Services\LayananPengingat;
 use App\Services\LayananUjian;
 use Illuminate\Support\Facades\Schedule;
 
@@ -20,3 +21,4 @@ Schedule::command('queue:prune-failed --hours=720')->daily();
 Schedule::call(fn () => app(AkunOtomatis::class)->kirimAntrean())->everyTenMinutes()->name('akun:undangan')->withoutOverlapping();
 Schedule::call(fn () => app(LayananAkademik::class)->ingatkanLewatBatas())->dailyAt('07:00')->name('akademik:ingatkan')->withoutOverlapping();
 Schedule::call(fn () => app(LayananUjian::class)->gugurkan())->dailyAt('00:30')->name('ujian:gugurkan')->withoutOverlapping();
+Schedule::call(fn () => app(LayananPengingat::class)->kirim())->dailyAt('07:15')->name('pengingat:tenggat')->withoutOverlapping();

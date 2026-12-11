@@ -40,6 +40,12 @@
                 <label class="pilihan"><input type="radio" wire:model="satuan" value="kerja_dosen" class="text-navy focus:ring-navy-600"> Hari kerja dosen</label>
             </div>
         </div>
+        <div class="mt-3">
+            <label class="label">Pengingat tenggat (hari sebelum batas)</label>
+            <input wire:model="pengingat" type="text" inputmode="numeric" class="field !w-40" placeholder="14, 3">
+            <p class="text-[11.5px] text-slate-500 mt-1">Batas revisi dan batas Semhas/Sidang. Dikirim ke mahasiswa, PU, dan PP. Kosongkan untuk mematikan.</p>
+            @error('pengingat')<p class="err">{{ $message }}</p>@enderror
+        </div>
         <div class="flex justify-end mt-4 pt-3 border-t border-slate-100"><button class="btn"><x-ikon n="check" size="16" />Simpan</button></div>
     </form>
 

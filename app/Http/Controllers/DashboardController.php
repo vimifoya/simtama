@@ -15,6 +15,7 @@ use App\Models\Ujian;
 use App\Models\UjianDosen;
 use App\Models\User;
 use App\Services\BebanBimbingan;
+use App\Services\LaporanProdi;
 use App\Services\LayananKontakDosen;
 use App\Support\PeriodePendaftaran;
 use App\Support\Tugas;
@@ -42,6 +43,7 @@ class DashboardController extends Controller
         return view('dashboard', [
             'peran' => $peran,
             'ringkasan' => $ringkasan,
+            'statistik' => in_array($peran, [Peran::KoordinatorProdi, Peran::Admin], true) ? app(LaporanProdi::class)->statistik((int) date('Y')) : null,
             'periode' => $periode->ringkasan(),
             'pengumuman' => Pengumuman::query()->tampil()->orderByDesc('disematkan')->orderByDesc('terbit_pada')->limit(5)->get(),
             'mahasiswa' => $mhs = $user->mahasiswa()->with(['dosenPa', 'skripsiAktif.pembimbingAktif.dosen'])->first(),

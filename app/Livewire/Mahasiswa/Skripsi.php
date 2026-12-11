@@ -9,12 +9,14 @@ use App\Models\Mahasiswa;
 use App\Models\PermohonanAcc;
 use App\Models\TawaranJudul;
 use App\Services\BebanBimbingan;
+use App\Services\KemiripanJudul;
 use App\Services\LayananBimbingan;
 use App\Services\LayananJudul;
 use App\Services\LayananPerubahan;
 use App\Services\LayananTawaran;
 use App\Services\PenyimpananBerkas;
 use App\Support\BatasUnggah;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -184,6 +186,14 @@ class Skripsi extends Component
         session()->flash('status', 'Permohonan '.($judul ? 'perubahan judul' : 'pindah jalur').' terkirim ke PU dan PP, lalu Koordinator Skripsi.');
     }
 
+    /** Judul lain yang mirip dengan judul yang sedang diketik (pengajuan baru atau ganti judul). */
+    protected function mirip(Mahasiswa $m): Collection
+    {
+        $teks = $this->form ? $this->judul : ($this->ubah === 'ganti_judul' ? $this->judulBaru : '');
+
+        return mb_strlen(trim($teks)) >= 15 ? app(KemiripanJudul::class)->cari($teks, ['mahasiswa_id' => $m->id]) : collect();
+    }
+
     public function render(LayananJudul $layanan, BebanBimbingan $beban)
     {
         $m = $this->mahasiswa();
@@ -218,6 +228,7 @@ class Skripsi extends Component
             'maksMb' => BatasUnggah::mb('proposal_judul'),
             'maksUbah' => BatasUnggah::mb('perubahan'),
             'perubahan' => $perubahan,
+            'mirip' => $this->mirip($m),
             'hambatanUbah' => $skripsi ? collect(PermohonanAcc::PERUBAHAN)->mapWithKeys(fn ($j) => [$j => app(LayananPerubahan::class)->hambatan($skripsi, $j)])->all() : [],
         ]);
     }

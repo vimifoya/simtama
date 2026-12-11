@@ -14,7 +14,7 @@ use Livewire\Component;
 #[Title('Rekap & laporan')]
 class Index extends Component
 {
-    public const TAB = ['ringkasan' => 'Ringkasan', 'ujian' => 'Seminar & sidang', 'kelulusan' => 'Kelulusan', 'dosen' => 'Dosen'];
+    public const TAB = ['ringkasan' => 'Ringkasan', 'statistik' => 'Statistik', 'ujian' => 'Seminar & sidang', 'kelulusan' => 'Kelulusan', 'dosen' => 'Dosen'];
 
     #[Url]
     public string $tab = 'ringkasan';
@@ -45,13 +45,14 @@ class Index extends Component
             'ujian' => ['bulanan' => $laporan->ujianPerBulan($this->tahun)],
             'kelulusan' => ['lulusan' => $laporan->lulusan($this->tahun)],
             'dosen' => ['dosen' => $laporan->dosen($this->tahun)],
+            'statistik' => ['stat' => $laporan->statistik($this->tahun)],
             default => ['ringkasan' => $laporan->ringkasan($this->tahun), 'perhatian' => $laporan->perhatian(), 'transisi' => $laporan->transisiBelumKompre()],
         };
 
         return view('livewire.laporan.index', $data + [
             'tabs' => self::TAB,
             'tahunList' => $this->pilihanTahun(),
-            'csv' => ['ringkasan' => 'tahap', 'ujian' => 'ujian', 'kelulusan' => 'kelulusan', 'dosen' => 'dosen'][$this->tab],
+            'csv' => ['statistik' => 'akreditasi', 'ringkasan' => 'tahap', 'ujian' => 'ujian', 'kelulusan' => 'kelulusan', 'dosen' => 'dosen'][$this->tab],
             'jenisUjian' => JenisUjian::cases(),
         ]);
     }

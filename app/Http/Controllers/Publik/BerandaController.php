@@ -48,6 +48,7 @@ class BerandaController extends Controller
             'tawaran' => TawaranJudul::query()->tampil()->with('dosen')
                 ->withCount(['minat as terpilih_count' => fn ($q) => $q->where('status', 'dipilih')])->latest()->limit(9)->get(),
             'angka' => $angka,
+            'arsip' => ArsipController::query()->orderByDesc('tgl_lulus')->orderByDesc('id')->limit(6)->get(),
             'pengumuman' => $pengumuman,
             'kategori' => $kategori,
             'utama' => $unduhan->firstWhere('utama', true),

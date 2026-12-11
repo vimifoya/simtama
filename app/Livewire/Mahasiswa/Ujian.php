@@ -41,6 +41,15 @@ class Ujian extends Component
 
     public bool $formAkhir = false;
 
+    public string $abstrak = '';
+
+    public function updatedFormAkhir(bool $buka): void
+    {
+        if ($buka) {
+            $this->abstrak = (string) $this->mahasiswa()->skripsiAktif?->abstrak;
+        }
+    }
+
     /** @var array<int, mixed> persyaratan_id => upload (administrasi akhir) */
     public array $akhir = [];
 
@@ -144,9 +153,11 @@ class Ujian extends Component
             $aturan["akhir.{$p->id}"] = ['nullable', 'file', 'mimes:'.implode(',', $p->ekstensi()), 'max:'.$p->maksKb()];
             $nama["akhir.{$p->id}"] = $p->nama;
         }
+        $aturan['abstrak'] = ['nullable', 'string', 'max:5000'];
         $this->validate($aturan, [], $nama);
         try {
             $kelulusan->ajukan($s, array_filter($this->akhir));
+            $s->update(['abstrak' => trim($this->abstrak) ?: null]);
         } catch (ValidationException $e) {
             throw ValidationException::withMessages(collect($e->errors())->mapWithKeys(fn ($v, $k) => [str_replace('berkas.', 'akhir.', $k) => $v])->all());
         }

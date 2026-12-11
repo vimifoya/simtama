@@ -99,6 +99,134 @@ class LaporanProdi
         return $hasil->sortBy(fn ($r) => [['lewat' => 0, 'dekat' => 1, 'diam' => 2][$r['tingkat']], $r['tanggal']?->timestamp ?? 0])->values();
     }
 
+    /** Skripsi berjalan tanpa kemajuan tahap selama ini dianggap macet. */
+    public const BULAN_MACET = 6;
+
+    /** Lama skripsi (bulan) dari data kelulusan, cadangan dari tgl_mulai → tgl_lulus. */
+    protected function lamaBulan(Skripsi $s): ?float
+    {
+        if (isset($s->rincian_nilai['bulan'])) {
+            return (float) $s->rincian_nilai['bulan'];
+        }
+        if ($s->tgl_mulai && $s->tgl_lulus) {
+            return round(CarbonImmutable::parse($s->tgl_mulai)->floatDiffInMonths($s->tgl_lulus), 1);
+        }
+
+        return null;
+    }
+
+    /**
+     * Dasbor statistik Koordinator Prodi: lama skripsi, sebaran durasi, rata-rata per tahap,
+     * mahasiswa macet, beban dosen terhadap kuota, dan rekap 5 tahun untuk akreditasi.
+     *
+     * @return array<string, mixed>
+     */
+    public function statistik(int $tahun, ?CarbonImmutable $hariIni = null): array
+    {
+        $hariIni ??= CarbonImmutable::today();
+        $lulus = Skripsi::query()->where('tahap', TahapSkripsi::Lulus->value)->whereYear('tgl_lulus', $tahun)
+            ->with(['ujian' => fn ($q) => $q->whereNotNull('hasil')->where('hasil', '!=', HasilUjian::Ulang->value)])->get();
+        $lama = $lulus->map(fn (Skripsi $s) => $this->lamaBulan($s))->filter(fn ($v) => $v !== null)->sort()->values();
+        $median = $lama->isEmpty() ? null : ($lama->count() % 2 ? $lama[intdiv($lama->count(), 2)] : round(($lama[$lama->count() / 2 - 1] + $lama[$lama->count() / 2]) / 2, 1));
+
+        $sebaran = ['≤ 6 bulan' => 0, '6–12 bulan' => 0, '12–18 bulan' => 0, '> 18 bulan' => 0];
+        foreach ($lama as $b) {
+            $sebaran[match (true) {
+                $b <= 6 => '≤ 6 bulan', $b <= 12 => '6–12 bulan', $b <= 18 => '12–18 bulan', default => '> 18 bulan'
+            }]++;
+        }
+
+        // Rata-rata jarak antar-tahap (hari) dari tanggal ujian lulusan tahun ini.
+        $jarak = ['Mulai → Sempro' => [], 'Sempro → Semhas' => [], 'Semhas → Sidang' => [], 'Sempro → Sidang (publikasi)' => [], 'Sidang → lulus' => []];
+        foreach ($lulus as $s) {
+            $tgl = fn (JenisUjian $j) => ($u = $s->ujian->where('jenis', $j)->sortByDesc('jadwal_mulai')->first())?->jadwal_mulai ? CarbonImmutable::parse($u->jadwal_mulai) : null;
+            [$sempro, $semhas, $sidang] = [$tgl(JenisUjian::Sempro), $tgl(JenisUjian::Semhas), $tgl(JenisUjian::Sidang)];
+            $mulai = $s->tgl_mulai ? CarbonImmutable::parse($s->tgl_mulai) : null;
+            $selesai = $s->tgl_lulus ? CarbonImmutable::parse($s->tgl_lulus) : null;
+            $catat = function (string $k, ?CarbonImmutable $a, ?CarbonImmutable $b) use (&$jarak) {
+                if ($a && $b && $b->gte($a)) {
+                    $jarak[$k][] = $a->diffInDays($b);
+                }
+            };
+            $catat('Mulai → Sempro', $mulai, $sempro);
+            if ($s->jalur === Jalur::Reguler) {
+                $catat('Sempro → Semhas', $sempro, $semhas);
+                $catat('Semhas → Sidang', $semhas, $sidang);
+            } else {
+                $catat('Sempro → Sidang (publikasi)', $sempro, $sidang);
+            }
+            $catat('Sidang → lulus', $sidang, $selesai);
+        }
+        $perTahap = collect($jarak)->map(fn ($v, $k) => ['tahap' => $k, 'n' => count($v), 'hari' => $v ? (int) round(array_sum($v) / count($v)) : null])->values()->all();
+
+        // Beban bimbingan dosen homebase terhadap kuota.
+        $beban = app(BebanBimbingan::class);
+        $kuota = $beban->kuota();
+        $dosen = Dosen::query()->aktif()->orderBy('nama')->get()
+            ->map(fn (Dosen $d) => ['nama' => $d->nama_lengkap, 'homebase' => (bool) $d->homebase, 'jumlah' => $beban->jumlah($d), 'kuota' => $d->homebase ? $kuota : null])
+            ->filter(fn ($r) => $r['homebase'] || $r['jumlah'] > 0)->sortByDesc('jumlah')->values();
+
+        return [
+            'lulus' => $lulus->count(),
+            'rata_bulan' => $lama->isEmpty() ? null : round($lama->avg(), 1),
+            'median_bulan' => $median,
+            'tepat' => $lama->isEmpty() ? null : (int) round(100 * $lama->filter(fn ($b) => $b <= 12)->count() / $lama->count()),
+            'sebaran' => $sebaran,
+            'per_tahap' => $perTahap,
+            'macet' => $this->macet($hariIni),
+            'dosen' => $dosen,
+            'kuota' => $kuota,
+            'akreditasi' => $this->akreditasi($tahun),
+        ];
+    }
+
+    /**
+     * Skripsi berjalan yang tahapnya tidak maju selama ≥ BULAN_MACET bulan.
+     * Kemajuan terakhir = tanggal paling akhir dari mulai skripsi, ujian terlaksana, revisi selesai, atau pengajuan administrasi akhir.
+     *
+     * @return Collection<int, array{skripsi: Skripsi, sejak: CarbonImmutable, bulan: int, bimbingan: ?CarbonImmutable}>
+     */
+    public function macet(?CarbonImmutable $hariIni = null): Collection
+    {
+        $hariIni ??= CarbonImmutable::today();
+        $berjalan = $this->berjalan()->load(['pembimbingAktif.dosen', 'ujian' => fn ($q) => $q->whereNotNull('hasil')]);
+        $log = BimbinganLog::query()->whereIn('skripsi_id', $berjalan->pluck('id'))->where('status', 'disetujui')
+            ->groupBy('skripsi_id')->selectRaw('skripsi_id, max(tanggal) as terakhir')->pluck('terakhir', 'skripsi_id');
+
+        return $berjalan->map(function (Skripsi $s) use ($log) {
+            $tgl = collect([$s->tgl_mulai, $s->created_at, $s->akhir_diajukan_at])
+                ->concat($s->ujian->pluck('jadwal_mulai'))->concat($s->ujian->pluck('revisi_selesai_at'))
+                ->filter()->map(fn ($t) => CarbonImmutable::parse($t))->max();
+
+            return ['skripsi' => $s, 'sejak' => $tgl, 'bimbingan' => isset($log[$s->id]) ? CarbonImmutable::parse($log[$s->id]) : null];
+        })->filter(fn ($r) => $r['sejak'] && $r['sejak']->addMonthsNoOverflow(self::BULAN_MACET)->lte($hariIni))
+            ->map(fn ($r) => $r + ['bulan' => (int) floor($r['sejak']->floatDiffInMonths($hariIni))])
+            ->sortByDesc('bulan')->values();
+    }
+
+    /**
+     * Rekap 5 tahun (bahan borang akreditasi).
+     *
+     * @return list<array{tahun: int, judul_baru: int, lulus: int, rata_bulan: ?float, tepat: ?int, publikasi: int, rata_nilai: ?float}>
+     */
+    public function akreditasi(int $tahun): array
+    {
+        return collect(range($tahun - 4, $tahun))->map(function (int $t) {
+            $lulus = Skripsi::query()->where('tahap', TahapSkripsi::Lulus->value)->whereYear('tgl_lulus', $t)->get();
+            $lama = $lulus->map(fn (Skripsi $s) => $this->lamaBulan($s))->filter(fn ($v) => $v !== null);
+
+            return [
+                'tahun' => $t,
+                'judul_baru' => PengajuanJudul::query()->where('status', 'disetujui')->whereYear('diputuskan_at', $t)->count(),
+                'lulus' => $lulus->count(),
+                'rata_bulan' => $lama->isEmpty() ? null : round($lama->avg(), 1),
+                'tepat' => $lama->isEmpty() ? null : (int) round(100 * $lama->filter(fn ($b) => $b <= 12)->count() / $lama->count()),
+                'publikasi' => $lulus->where('jalur', Jalur::Publikasi)->count(),
+                'rata_nilai' => $lulus->whereNotNull('nilai_akhir')->isEmpty() ? null : round($lulus->whereNotNull('nilai_akhir')->avg('nilai_akhir'), 2),
+            ];
+        })->all();
+    }
+
     /** Mahasiswa transisi (Kompre sebelum Sidang) yang belum lulus Kompre. @return Collection<int, Skripsi> */
     public function transisiBelumKompre(): Collection
     {
@@ -203,6 +331,12 @@ class LaporanProdi
                 $this->lulusan($tahun)->map(fn ($r) => [$r['nim'], $r['nama'], $r['jalur']->label(), $r['judul'], $r['tgl_lulus']?->toDateString(), $r['bulan'], $r['nilai'], $r['huruf'], $r['pu'], $r['pp']])->all()),
             'dosen' => array_merge([['Dosen', 'Homebase', 'PU berjalan', 'PP berjalan', 'Ketua penguji', 'Anggota penguji', 'Lulusan dibimbing']],
                 $this->dosen($tahun)->map(fn ($r) => [$r['nama'], $r['homebase'] ? 'Ya' : 'Tidak', $r['pu'], $r['pp'], $r['ketua'], $r['anggota'], $r['lulusan']])->all()),
+            'macet' => array_merge([['NPM', 'Nama', 'Jalur', 'Tahap', 'Kemajuan terakhir', 'Lama (bulan)', 'Bimbingan terakhir', 'PU', 'PP']],
+                $this->macet()->map(fn ($r) => [$r['skripsi']->mahasiswa->nim, $r['skripsi']->mahasiswa->nama, $r['skripsi']->jalur->label(), $r['skripsi']->tahap->label(),
+                    $r['sejak']->toDateString(), $r['bulan'], $r['bimbingan']?->toDateString(),
+                    $r['skripsi']->pembimbingAktif->firstWhere('peran', 'pu')?->dosen->nama_lengkap, $r['skripsi']->pembimbingAktif->firstWhere('peran', 'pp')?->dosen->nama_lengkap])->all()),
+            'akreditasi' => array_merge([['Tahun', 'Judul disetujui', 'Lulusan', 'Rata-rata lama (bulan)', 'Lulus ≤ 12 bulan (%)', 'Lulusan jalur publikasi', 'Rata-rata nilai akhir']],
+                array_map(fn ($r) => [$r['tahun'], $r['judul_baru'], $r['lulus'], $r['rata_bulan'], $r['tepat'], $r['publikasi'], $r['rata_nilai']], $this->akreditasi($tahun))),
             default => abort(404),
         };
     }

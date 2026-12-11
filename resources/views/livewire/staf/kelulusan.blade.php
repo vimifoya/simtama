@@ -98,6 +98,9 @@
                 @elseif ($lulus)
                     <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-100">
                         <span class="muted">Disahkan {{ $terpilih->disahkan_at?->translatedFormat('j M Y H:i') }}</span>
+                        @if ($bolehUbah)
+                            <label class="pilihan !h-8"><input type="checkbox" class="cek" wire:click="arsip" @checked($terpilih->arsip_publik)>Tampil di arsip publik</label>
+                        @endif
                         <a href="{{ route('kelulusan.pdf', $terpilih) }}" target="_blank" class="btn btn-gold btn-sm ml-auto"><x-ikon n="download" size="14" />Lembar nilai</a>
                     </div>
                 @elseif ($bolehUbah)

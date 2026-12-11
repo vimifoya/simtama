@@ -13,6 +13,20 @@
                 @endforeach
             </div>
         @endif
+        @if ($statistik)
+            <a href="{{ route('laporan', ['tab' => 'statistik']) }}" class="card !py-3 mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 hover:ring-navy-200">
+                <span class="flex items-center gap-2.5"><span class="card-ikon"><x-ikon n="layers" size="16" /></span><span class="card-title">Statistik skripsi {{ date('Y') }}</span></span>
+                @foreach ([
+                    ['Lulus', $statistik['lulus']],
+                    ['Rata-rata lama', $statistik['rata_bulan'] === null ? '–' : number_format($statistik['rata_bulan'], 1, ',', '.').' bln'],
+                    ['Lulus ≤ 12 bln', $statistik['tepat'] === null ? '–' : $statistik['tepat'].'%'],
+                    ['Macet > '.\App\Services\LaporanProdi::BULAN_MACET.' bln', $statistik['macet']->count()],
+                ] as [$l, $v])
+                    <span class="text-[12.5px] text-slate-500"><b class="text-[16px] text-navy tabular-nums mr-1">{{ $v }}</b>{{ $l }}</span>
+                @endforeach
+                <span class="ml-auto text-[12.5px] font-semibold text-navy-600 inline-flex items-center gap-1">Lihat dasbor <x-ikon n="arrow-right" size="14" /></span>
+            </a>
+        @endif
     <div class="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start">
         <div class="flex flex-col gap-4 min-w-0">
             @if ($tugas)

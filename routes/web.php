@@ -10,6 +10,7 @@ use App\Http\Controllers\KelulusanController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\MasukSebagaiController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Publik\ArsipController;
 use App\Http\Controllers\Publik\BerandaController;
 use App\Http\Controllers\PushController;
 use App\Http\Controllers\UjianController;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\Route;
 
 // ---- Publik -----------------------------------------------------------------
 Route::get('/', [BerandaController::class, 'index'])->name('beranda');
+Route::get('/arsip', [ArsipController::class, 'index'])->name('arsip');
 Route::get('/pengumuman/{pengumuman}', [BerandaController::class, 'pengumuman'])->name('pengumuman.show');
 Route::get('/unduh/panduan', [BerkasController::class, 'panduan'])->name('unduh.panduan');
 Route::get('/unduh/{unduhan}', [BerkasController::class, 'unduhan'])->name('unduh.show');
@@ -128,7 +130,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/kelulusan/{skripsi}/lembar-nilai', [KelulusanController::class, 'lembarNilai'])->name('kelulusan.pdf');
     Route::middleware('permission:lihat-laporan')->group(function () {
         Route::livewire('/laporan', Livewire\Laporan\Index::class)->name('laporan');
-        Route::get('/laporan/{jenis}.csv', LaporanController::class)->whereIn('jenis', ['tahap', 'perhatian', 'transisi', 'ujian', 'kelulusan', 'dosen'])->name('laporan.csv');
+        Route::get('/laporan/{jenis}.csv', LaporanController::class)->whereIn('jenis', ['tahap', 'perhatian', 'transisi', 'ujian', 'kelulusan', 'dosen', 'macet', 'akreditasi'])->name('laporan.csv');
     });
     Route::middleware('permission:kelola-ujian')->group(function () {
         Route::livewire('/kelola/seminar', Livewire\Staf\Ujian::class)->name('kelola.ujian');

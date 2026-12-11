@@ -80,7 +80,7 @@
                     <div class="grid gap-3">
                         @if ($ubah === 'ganti_judul')
                             <div class="rounded-lg bg-amber-50 ring-1 ring-inset ring-amber-200 text-amber-900 px-3 py-2 text-[12.5px] flex gap-2"><x-ikon n="alert" size="15" class="mt-0.5 shrink-0" /><div>Setelah disetujui, skripsi dengan judul lama ditutup. Anda kembali ke tahap <strong>bimbingan proposal</strong>, ACC proposal, lalu <strong>Seminar Proposal ulang</strong>. PU dan PP tetap.</div></div>
-                            <div><label class="label">Judul baru</label><textarea wire:model="judulBaru" rows="2" class="field font-semibold"></textarea>@error('judulBaru')<p class="err">{{ $message }}</p>@enderror</div>
+                            <div><label class="label">Judul baru</label><textarea wire:model.live.debounce.700ms="judulBaru" rows="2" class="field font-semibold"></textarea>@error('judulBaru')<p class="err">{{ $message }}</p>@enderror<x-judul-mirip :mirip="$mirip" /></div>
                             <div><label class="label">Ringkasan judul baru</label><textarea wire:model="ringkasanBaru" rows="3" class="field"></textarea>@error('ringkasanBaru')<p class="err">{{ $message }}</p>@enderror</div>
                             <div><span class="label">Log bimbingan setelah ganti judul</span>
                                 <div class="grid sm:grid-cols-2 gap-1.5">
@@ -162,7 +162,7 @@
                 <x-form-panel wire:submit="kirim" :judul="$dariTawaran ? 'Pengajuan judul dari tawaran dosen' : 'Pengajuan judul'" ikon="send">
                     @error('form')<p class="err mb-2">{{ $message }}</p>@enderror
                     <div class="grid gap-3 sm:grid-cols-2">
-                        <div class="sm:col-span-2"><label class="label">Judul</label><textarea wire:model="judul" rows="2" class="field font-semibold"></textarea>@error('judul')<p class="err">{{ $message }}</p>@enderror</div>
+                        <div class="sm:col-span-2"><label class="label">Judul</label><textarea wire:model.live.debounce.700ms="judul" rows="2" class="field font-semibold"></textarea>@error('judul')<p class="err">{{ $message }}</p>@enderror<x-judul-mirip :mirip="$mirip" /></div>
                         <div class="sm:col-span-2"><label class="label">Ringkasan (latar belakang, tujuan, metode)</label><textarea wire:model="ringkasan" rows="4" class="field"></textarea>@error('ringkasan')<p class="err">{{ $message }}</p>@enderror</div>
                         <div><label class="label">KBK</label><select wire:model="kbk" class="field"><option value="">Pilih KBK</option>@foreach (config('simtama.kbk') as $k)<option>{{ $k }}</option>@endforeach</select>@error('kbk')<p class="err">{{ $message }}</p>@enderror</div>
                         <div><span class="label">Jalur</span><div class="flex gap-1.5">@foreach (\App\Enums\Jalur::options() as $v => $l)<label class="pilihan flex-1 justify-center"><input type="radio" wire:model="jalur" value="{{ $v }}" class="text-navy focus:ring-navy-600">{{ $l }}</label>@endforeach</div></div>

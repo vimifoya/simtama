@@ -22,7 +22,7 @@ class Skripsi extends Model
     {
         return [
             'jalur' => Jalur::class, 'tahap' => TahapSkripsi::class, 'aktif' => 'boolean', 'transisi' => 'boolean', 'data_migrasi' => 'boolean', 'tgl_mulai' => 'date',
-            'akhir_diajukan_at' => 'datetime', 'nilai_akhir' => 'float', 'rincian_nilai' => 'array', 'tgl_lulus' => 'date', 'disahkan_at' => 'datetime',
+            'akhir_diajukan_at' => 'datetime', 'arsip_publik' => 'boolean', 'nilai_akhir' => 'float', 'rincian_nilai' => 'array', 'tgl_lulus' => 'date', 'disahkan_at' => 'datetime',
         ];
     }
 

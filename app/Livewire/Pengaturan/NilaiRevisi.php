@@ -36,6 +36,8 @@ class NilaiRevisi extends Component
 
     public string $transisiSebelum = '';
 
+    public string $pengingat = '';
+
     public function mount(Pengaturan $p): void
     {
         $this->satuan = (string) $p->get('revisi.satuan');
@@ -48,6 +50,7 @@ class NilaiRevisi extends Component
         $this->minLog = (int) $p->get('bimbingan.min_log');
         $this->batasPa = (int) $p->get('akademik.batas_pa_hari');
         $this->transisiSebelum = (string) $p->get('kompre.transisi_sebelum');
+        $this->pengingat = implode(', ', (array) $p->get('pengingat.hari'));
         $this->skala = SkalaNilai::query()->orderByDesc('nilai_min')->get(['huruf', 'nilai_min', 'bobot', 'lulus'])->toArray();
     }
 
@@ -57,8 +60,11 @@ class NilaiRevisi extends Component
             'satuan' => ['required', 'in:kalender,kerja_dosen'],
             'minorHari' => ['required', 'integer', 'between:1,365'],
             'majorHari' => ['required', 'integer', 'between:1,365'],
-        ]);
-        $p->set(['revisi.satuan' => $this->satuan, 'revisi.minor_hari' => $this->minorHari, 'revisi.major_hari' => $this->majorHari]);
+            'pengingat' => ['nullable', 'regex:/^\s*\d{1,3}(\s*,\s*\d{1,3})*\s*$/'],
+        ], ['pengingat.regex' => 'Tulis angka hari dipisah koma, mis. 14, 3.']);
+        $hari = collect(explode(',', $this->pengingat))->map(fn ($h) => (int) trim($h))->filter(fn ($h) => $h > 0)->unique()->sortDesc()->values()->all();
+        $p->set(['revisi.satuan' => $this->satuan, 'revisi.minor_hari' => $this->minorHari, 'revisi.major_hari' => $this->majorHari, 'pengingat.hari' => $hari]);
+        $this->pengingat = implode(', ', $hari);
         session()->flash('status', 'Batas revisi disimpan.');
     }
 

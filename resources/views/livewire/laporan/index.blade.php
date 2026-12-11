@@ -102,6 +102,134 @@
                 @endforelse
             </ul>
         </section>
+    @elseif ($tab === 'statistik')
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            @foreach ([
+                ["Lulus {$tahun}", $angka($stat['lulus']), 'graduation', 'bg-emerald-50 text-emerald-700'],
+                ['Rata-rata lama skripsi', $stat['rata_bulan'] === null ? '–' : $angka($stat['rata_bulan'], 1).' bln', 'clock', 'bg-gold-50 text-gold-700'],
+                ['Median lama skripsi', $stat['median_bulan'] === null ? '–' : $angka($stat['median_bulan'], 1).' bln', 'clock', 'bg-navy-50 text-navy'],
+                ['Lulus ≤ 12 bulan', $stat['tepat'] === null ? '–' : $stat['tepat'].'%', 'check-circle', 'bg-sky-50 text-sky-700'],
+            ] as [$label, $nilai, $ikon, $warna])
+                <div class="stat">
+                    <span class="stat-ikon {{ $warna }}"><x-ikon :n="$ikon" size="19" /></span>
+                    <div class="min-w-0">
+                        <div class="text-[22px] font-extrabold text-navy leading-none tabular-nums">{{ $nilai }}</div>
+                        <div class="text-[12px] text-slate-500 mt-1 leading-tight">{{ $label }}</div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+        <div class="grid gap-4 lg:grid-cols-2 items-start">
+            <section class="card">
+                <div class="card-head !mb-3">
+                    <span class="card-ikon"><x-ikon n="layers" size="16" /></span>
+                    <div><div class="card-title">Sebaran lama skripsi</div><div class="card-sub">Lulusan {{ $tahun }}, sesuai skor durasi Panduan</div></div>
+                </div>
+                @php $maks = max(1, max($stat['sebaran'])); @endphp
+                <ul class="space-y-2.5" role="list">
+                    @foreach ($stat['sebaran'] as $label => $n)
+                        <li class="grid grid-cols-[6.5rem_1fr_2rem] items-center gap-2.5">
+                            <span class="text-[12.5px] text-slate-600">{{ $label }}</span>
+                            <span class="h-3 rounded-r bg-slate-100 overflow-hidden">@if ($n)<span class="block h-full rounded-r {{ $loop->index < 2 ? 'bg-navy' : 'bg-gold-600' }}" style="width: {{ round($n / $maks * 100) }}%"></span>@endif</span>
+                            <span class="text-[13px] font-bold text-slate-800 tabular-nums text-right">{{ $n }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+
+            <section class="card">
+                <div class="card-head !mb-3">
+                    <span class="card-ikon"><x-ikon n="route" size="16" /></span>
+                    <div><div class="card-title">Rata-rata lama per tahap</div><div class="card-sub">Dari tanggal seminar/sidang lulusan {{ $tahun }}</div></div>
+                </div>
+                @php $maksH = max(1, collect($stat['per_tahap'])->max('hari')); @endphp
+                <ul class="space-y-2.5" role="list">
+                    @foreach ($stat['per_tahap'] as $r)
+                        <li class="grid grid-cols-[minmax(0,11rem)_1fr_4.5rem] items-center gap-2.5" title="{{ $r['n'] }} mahasiswa">
+                            <span class="text-[12.5px] text-slate-600 truncate">{{ $r['tahap'] }}</span>
+                            <span class="h-3 rounded-r bg-slate-100 overflow-hidden">@if ($r['hari'])<span class="block h-full bg-navy rounded-r" style="width: {{ round($r['hari'] / $maksH * 100) }}%"></span>@endif</span>
+                            <span class="text-[12.5px] font-bold text-slate-800 tabular-nums text-right">{{ $r['hari'] === null ? '–' : $angka($r['hari'] / 30.4, 1).' bln' }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        </div>
+
+        <section class="card !p-0 overflow-hidden">
+            <div class="card-head px-4 pt-4 !mb-2">
+                <span class="card-ikon !bg-rose-50 !text-rose-600 !ring-rose-200"><x-ikon n="alert" size="16" /></span>
+                <div class="flex-1"><div class="card-title">Macet lebih dari {{ \App\Services\LaporanProdi::BULAN_MACET }} bulan</div><div class="card-sub">Tahap tidak maju sejak mulai skripsi, seminar/sidang, atau revisi terakhir</div></div>
+                <span class="chip {{ $stat['macet']->isEmpty() ? 'chip-ok' : 'chip-bad' }}">{{ $stat['macet']->count() }}</span>
+                <a href="{{ route('laporan.csv', ['jenis' => 'macet', 'tahun' => $tahun]) }}" class="btn btn-ghost btn-sm"><x-ikon n="download" size="14" />CSV</a>
+            </div>
+            <ul class="divide-y divide-slate-100">
+                @forelse ($stat['macet'] as $r)
+                    @php $s = $r['skripsi']; @endphp
+                    <li class="px-4 py-2.5 flex items-start gap-2.5" wire:key="mc{{ $s->id }}">
+                        <span class="chip {{ $r['bulan'] >= 12 ? 'chip-bad' : 'chip-warn' }} shrink-0 mt-0.5 tabular-nums">{{ $r['bulan'] }} bln</span>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-[13px] font-semibold text-slate-800 leading-tight">{{ $s->mahasiswa->nama }} <span class="font-mono font-normal text-[11.5px] text-slate-400">{{ $s->mahasiswa->nim }}</span></div>
+                            <div class="text-[12px] text-slate-500">{{ $s->tahap->label() }}, {{ $s->jalur->label() }} · sejak {{ $r['sejak']->translatedFormat('j M Y') }} · bimbingan terakhir {{ $r['bimbingan']?->translatedFormat('j M Y') ?? 'belum ada' }}</div>
+                            <div class="text-[12px] text-slate-400 truncate">{{ $s->pembimbingAktif->map(fn ($p) => strtoupper($p->peran).' '.$p->dosen->nama_lengkap)->join(' · ') }}</div>
+                        </div>
+                    </li>
+                @empty
+                    <li><x-kosong ikon="check-circle" judul="Tidak ada yang macet" pesan="Semua skripsi berjalan maju dalam {{ \App\Services\LaporanProdi::BULAN_MACET }} bulan terakhir." class="!py-6" /></li>
+                @endforelse
+            </ul>
+        </section>
+
+        <div class="grid gap-4 xl:grid-cols-2 items-start">
+            <section class="card">
+                <div class="card-head !mb-3">
+                    <span class="card-ikon"><x-ikon n="users" size="16" /></span>
+                    <div><div class="card-title">Beban bimbingan dosen</div><div class="card-sub">PU + PP berjalan · kuota homebase {{ $stat['kuota'] }} mahasiswa</div></div>
+                </div>
+                @php $maksD = max(1, $stat['kuota'], $stat['dosen']->max('jumlah')); @endphp
+                <ul class="space-y-2" role="list">
+                    @forelse ($stat['dosen'] as $d)
+                        @php $penuh = $d['kuota'] !== null && $d['jumlah'] >= $d['kuota']; @endphp
+                        <li class="grid grid-cols-[minmax(0,12rem)_1fr_3.5rem] items-center gap-2.5">
+                            <span class="text-[12.5px] text-slate-700 truncate" title="{{ $d['nama'] }}">{{ $d['nama'] }}@unless ($d['homebase'])<span class="text-slate-400"> · luar</span>@endunless</span>
+                            <span class="h-3 rounded-r bg-slate-100 overflow-hidden relative">
+                                @if ($d['jumlah'])<span class="block h-full rounded-r {{ $penuh ? 'bg-rose-500' : 'bg-navy' }}" style="width: {{ round($d['jumlah'] / $maksD * 100) }}%"></span>@endif
+                                @if ($d['kuota'])<span class="absolute inset-y-0 w-0.5 bg-gold-600" style="left: {{ round($d['kuota'] / $maksD * 100) }}%"></span>@endif
+                            </span>
+                            <span class="text-[12.5px] font-bold tabular-nums text-right {{ $penuh ? 'text-rose-600' : 'text-slate-800' }}">{{ $d['jumlah'] }}{{ $d['kuota'] !== null ? '/'.$d['kuota'] : '' }}</span>
+                        </li>
+                    @empty
+                        <li><x-kosong ikon="users" judul="Belum ada data dosen" class="!py-5" /></li>
+                    @endforelse
+                </ul>
+            </section>
+
+            <section class="card !p-0 overflow-hidden">
+                <div class="card-head px-4 pt-4 !mb-2">
+                    <span class="card-ikon !bg-gold-50 !text-gold-700 !ring-gold/30"><x-ikon n="award" size="16" /></span>
+                    <div class="flex-1"><div class="card-title">Rekap 5 tahun (bahan akreditasi)</div><div class="card-sub">{{ $tahun - 4 }}–{{ $tahun }}</div></div>
+                    <a href="{{ route('laporan.csv', ['jenis' => 'akreditasi', 'tahun' => $tahun]) }}" class="btn btn-ghost btn-sm"><x-ikon n="download" size="14" />CSV</a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="tbl">
+                        <thead><tr><th>Tahun</th><th class="text-right">Judul</th><th class="text-right">Lulusan</th><th class="text-right">Lama</th><th class="text-right">≤ 12 bln</th><th class="text-right">Publikasi</th><th class="text-right">Nilai</th></tr></thead>
+                        <tbody>
+                            @foreach (array_reverse($stat['akreditasi']) as $r)
+                                <tr>
+                                    <td class="font-semibold">{{ $r['tahun'] }}</td>
+                                    <td class="text-right tabular-nums">{{ $r['judul_baru'] }}</td>
+                                    <td class="text-right tabular-nums">{{ $r['lulus'] }}</td>
+                                    <td class="text-right tabular-nums">{{ $r['rata_bulan'] === null ? '–' : $angka($r['rata_bulan'], 1).' bln' }}</td>
+                                    <td class="text-right tabular-nums">{{ $r['tepat'] === null ? '–' : $r['tepat'].'%' }}</td>
+                                    <td class="text-right tabular-nums">{{ $r['publikasi'] }}</td>
+                                    <td class="text-right tabular-nums">{{ $angka($r['rata_nilai'], 2) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
     @elseif ($tab === 'ujian')
         @php
             $total = collect($jenisUjian)->mapWithKeys(fn ($j) => [$j->value => collect(['daftar', 'terlaksana', 'minor', 'major', 'ulang', 'batal'])
