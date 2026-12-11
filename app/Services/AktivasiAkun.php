@@ -18,6 +18,7 @@ use Illuminate\Validation\ValidationException;
  * QR berisi kode HMAC yang berganti tiap `aktivasi.qr_detik` detik. Mahasiswa mendata dirinya sendiri
  * (NPM, nama, email, HP, Dosen PA, data verifikasi, foto, sandi); NPM yang sudah diimpor staf diverifikasi.
  * Satu NPM hanya sekali; setelah itu lupa sandi lewat staf / "Lupa kata sandi". Staf meninjau hasilnya.
+ * Sesi `transisi` memakai QR & rahasia sendiri (sosialisasi mahasiswa transisi) dan membuka formulir riwayat skripsi.
  */
 class AktivasiAkun
 {
@@ -29,7 +30,38 @@ class AktivasiAkun
 
     public const VERIFIKASI = ['tgl_lahir' => 'Tanggal lahir', 'nik4' => '4 digit terakhir NIK'];
 
+    /** Jenis sesi: akun (pendaftaran biasa) | transisi (sosialisasi khusus mahasiswa transisi, QR & rahasia sendiri). */
+    public const JENIS = ['akun', 'transisi'];
+
+    protected string $jenis = 'akun';
+
     public function __construct(protected Pengaturan $pengaturan, protected AkunOtomatis $akun) {}
+
+    /** Salinan layanan untuk sesi jenis lain (QR transisi terpisah dari QR akun biasa). */
+    public function untuk(string $jenis): static
+    {
+        abort_unless(in_array($jenis, self::JENIS, true), 404);
+        $c = clone $this;
+        $c->jenis = $jenis;
+
+        return $c;
+    }
+
+    public function jenis(): string
+    {
+        return $this->jenis;
+    }
+
+    public function transisi(): bool
+    {
+        return $this->jenis === 'transisi';
+    }
+
+    /** Awalan kunci pengaturan rahasia & batas sesi. */
+    protected function awalan(): string
+    {
+        return $this->transisi() ? 'transisi' : 'aktivasi';
+    }
 
     public function detik(): int
     {
@@ -45,25 +77,25 @@ class AktivasiAkun
 
     public function sampai(): ?CarbonImmutable
     {
-        $s = $this->pengaturan->get('aktivasi.sampai');
+        $s = $this->pengaturan->get($this->awalan().'.sampai');
 
         return $s ? CarbonImmutable::parse($s) : null;
     }
 
     public function aktif(): bool
     {
-        return (bool) $this->pengaturan->get('aktivasi.rahasia') && ($this->sampai()?->isFuture() ?? false);
+        return (bool) $this->pengaturan->get($this->awalan().'.rahasia') && ($this->sampai()?->isFuture() ?? false);
     }
 
     /** Mulai sesi aktivasi (rahasia baru: kode lama tidak berlaku lagi). */
     public function mulai(int $jam = 2): void
     {
-        $this->pengaturan->set(['aktivasi.rahasia' => Str::random(40), 'aktivasi.sampai' => now()->addHours(max(1, min(12, $jam)))->toIso8601String()]);
+        $this->pengaturan->set([$this->awalan().'.rahasia' => Str::random(40), $this->awalan().'.sampai' => now()->addHours(max(1, min(12, $jam)))->toIso8601String()]);
     }
 
     public function akhiri(): void
     {
-        $this->pengaturan->set(['aktivasi.rahasia' => null, 'aktivasi.sampai' => null]);
+        $this->pengaturan->set([$this->awalan().'.rahasia' => null, $this->awalan().'.sampai' => null]);
     }
 
     public function slot(?int $waktu = null): int
@@ -73,12 +105,12 @@ class AktivasiAkun
 
     public function kode(?int $slot = null): string
     {
-        return substr(hash_hmac('sha256', 'aktivasi|'.($slot ?? $this->slot()), (string) $this->pengaturan->get('aktivasi.rahasia')), 0, 12);
+        return substr(hash_hmac('sha256', $this->awalan().'|'.($slot ?? $this->slot()), (string) $this->pengaturan->get($this->awalan().'.rahasia')), 0, 12);
     }
 
     public function url(): string
     {
-        return route('aktivasi', ['kode' => $this->kode()]);
+        return route($this->transisi() ? 'aktivasi.transisi' : 'aktivasi', ['kode' => $this->kode()]);
     }
 
     public function sah(string $kode): bool
@@ -129,6 +161,9 @@ class AktivasiAkun
         if ($m && self::sudahAktif($m->user)) {
             throw ValidationException::withMessages(['nim' => 'NPM ini sudah punya akun aktif. Lupa sandi? Pakai "Lupa kata sandi" atau hubungi Staf Prodi.']);
         }
+        if ($this->transisi() && $m?->skripsiAktif()->exists()) {
+            throw ValidationException::withMessages(['nim' => 'Skripsi NPM ini sudah tercatat di SIMTAMA. Daftar lewat QR pendaftaran akun biasa atau hubungi Staf Prodi.']);
+        }
         if ($m && $m->status !== 'aktif') {
             throw ValidationException::withMessages(['nim' => 'Status NPM ini di data prodi bukan aktif. Hubungi Staf Prodi.']);
         }
@@ -178,6 +213,10 @@ class AktivasiAkun
                 'undangan_antri_at' => null,
                 'is_active' => true,
             ])->save();
+
+            if ($this->transisi()) {
+                $m->riwayatTransisi()->firstOrCreate([], ['status' => 'draf', 'langkah' => 2, 'sumber' => 'qr', 'dibuat_oleh' => $user->id]);
+            }
 
             return $user;
         });

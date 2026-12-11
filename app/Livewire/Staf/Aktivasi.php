@@ -21,6 +21,14 @@ class Aktivasi extends Component
 
     public int $jam = 2;
 
+    /** Jenis sesi QR (lihat AktivasiAkun::JENIS); subkelas AktivasiTransisi memakai 'transisi'. */
+    protected string $jenis = 'akun';
+
+    protected function layanan(AktivasiAkun $a): AktivasiAkun
+    {
+        return $a->untuk($this->jenis);
+    }
+
     public function mount(AktivasiAkun $a): void
     {
         $this->verifikasi = $a->verifikasi();
@@ -36,13 +44,13 @@ class Aktivasi extends Component
     public function mulai(AktivasiAkun $a): void
     {
         $this->validate(['jam' => ['required', 'integer', 'between:1,12']]);
-        $a->mulai($this->jam);
+        $this->layanan($a)->mulai($this->jam);
         session()->flash('status', 'Sesi aktivasi dimulai. Tayangkan QR di layar.');
     }
 
     public function akhiri(AktivasiAkun $a): void
     {
-        $a->akhiri();
+        $this->layanan($a)->akhiri();
         session()->flash('status', 'Sesi aktivasi diakhiri. QR tidak berlaku lagi.');
     }
 
@@ -68,6 +76,7 @@ class Aktivasi extends Component
 
     public function render(AktivasiAkun $a)
     {
+        $a = $this->layanan($a);
         $aktif = $a->aktif();
         $url = $aktif ? $a->url() : null;
         $mhs = Mahasiswa::query()->where('status', 'aktif');
@@ -88,6 +97,8 @@ class Aktivasi extends Component
             'tinjau' => Mahasiswa::query()->with(['user.foto', 'dosenPa'])->whereNotNull('daftar_mandiri_at')->whereNull('ditinjau_at')
                 ->latest('daftar_mandiri_at')->limit(100)->get(),
             'hariIni' => Mahasiswa::query()->where('daftar_mandiri_at', '>=', today())->count(),
+            'transisi' => $a->transisi(),
+            'ruteLayar' => $a->transisi() ? 'kelola.transisi.layar' : 'kelola.aktivasi.layar',
         ]);
     }
 }

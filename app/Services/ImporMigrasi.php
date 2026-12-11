@@ -13,6 +13,7 @@ use App\Models\Mahasiswa;
 use App\Models\Periode;
 use App\Models\Skripsi;
 use App\Models\User;
+use App\Support\KalenderKerja;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -104,26 +105,58 @@ class ImporMigrasi
         $mulai = $tanggal('tgl_mulai', false) ?? $tglSempro ?? CarbonImmutable::today();
         $log = max(0, min(50, (int) ($r['log_disetujui'] ?? 0)));
 
-        return DB::transaction(function () use ($m, $judul, $kbk, $jalur, $pu, $pp, $tahap, $ujian, $mulai, $log, $staf, $gagal) {
+        return $this->bentuk($m, [
+            'judul' => $judul, 'kbk' => $kbk, 'jalur' => $jalur, 'pu' => $pu, 'pp' => $pp, 'tahap' => TahapSkripsi::from($tahap), 'mulai' => $mulai, 'log' => $log,
+            'ujian' => array_map(fn ($u) => ['tgl' => $u[0], 'nilai' => $u[1]], $ujian),
+        ], $staf);
+    }
+
+    /**
+     * Bentuk skripsi migrasi dari data yang sudah diperiksa (dipakai impor CSV & formulir riwayat transisi).
+     *
+     * @param  array{judul: string, kbk: string, jalur: Jalur, pu: Dosen, pp: Dosen, tahap: TahapSkripsi, mulai: CarbonImmutable, log?: int,
+     *     ringkasan?: string, ujian?: array<string, array{tgl: CarbonImmutable, nilai: float, hasil?: HasilUjian, selesai?: bool, ketua?: ?Dosen, anggota?: ?Dosen, ba_id?: ?int}>}  $d
+     */
+    public function bentuk(Mahasiswa $m, array $d, User $oleh): Skripsi
+    {
+        $gagal = fn (string $pesan) => throw new \InvalidArgumentException($pesan);
+        if ($m->skripsiAktif()->exists()) {
+            $gagal('sudah punya skripsi aktif.');
+        }
+        ['judul' => $judul, 'kbk' => $kbk, 'jalur' => $jalur, 'pu' => $pu, 'pp' => $pp, 'tahap' => $tahap, 'mulai' => $mulai] = $d;
+        $ringkasan = $d['ringkasan'] ?? 'Data migrasi (skripsi berjalan sebelum SIMTAMA).';
+        $log = (int) ($d['log'] ?? 0);
+
+        return DB::transaction(function () use ($m, $judul, $kbk, $jalur, $pu, $pp, $tahap, $mulai, $log, $ringkasan, $d, $oleh, $gagal) {
             $s = Skripsi::query()->create([
-                'mahasiswa_id' => $m->id, 'judul' => $judul, 'ringkasan' => 'Data migrasi (skripsi berjalan sebelum SIMTAMA).', 'kbk' => $kbk,
-                'jalur' => $jalur, 'tahap' => TahapSkripsi::from($tahap), 'aktif' => true, 'tgl_mulai' => $mulai, 'data_migrasi' => true,
+                'mahasiswa_id' => $m->id, 'judul' => $judul, 'ringkasan' => $ringkasan, 'kbk' => $kbk,
+                'jalur' => $jalur, 'tahap' => $tahap, 'aktif' => true, 'tgl_mulai' => $mulai, 'data_migrasi' => true,
             ]);
             $m->pengajuanJudul()->create([
-                'skripsi_id' => $s->id, 'jenis' => 'baru', 'judul' => $judul, 'ringkasan' => $s->ringkasan, 'kbk' => $kbk, 'jalur' => $jalur,
-                'status' => StatusJudul::Disetujui, 'catatan' => 'Data migrasi', 'diputuskan_oleh' => $staf->id, 'diputuskan_at' => $mulai,
+                'skripsi_id' => $s->id, 'jenis' => 'baru', 'judul' => $judul, 'ringkasan' => $ringkasan, 'kbk' => $kbk, 'jalur' => $jalur,
+                'status' => StatusJudul::Disetujui, 'catatan' => 'Data migrasi', 'diputuskan_oleh' => $oleh->id, 'diputuskan_at' => $mulai,
             ]);
-            foreach (['pu' => $pu, 'pp' => $pp] as $peran => $d) {
-                $s->pembimbing()->create(['dosen_id' => $d->id, 'peran' => $peran, 'ditetapkan_oleh' => $staf->id]);
+            foreach (['pu' => $pu, 'pp' => $pp] as $peran => $dosen) {
+                $s->pembimbing()->create(['dosen_id' => $dosen->id, 'peran' => $peran, 'ditetapkan_oleh' => $oleh->id]);
             }
-            foreach ($ujian as $jenis => [$tgl, $n]) {
+            foreach ($d['ujian'] ?? [] as $jenis => $u) {
+                $tgl = $u['tgl'];
+                $selesai = $u['selesai'] ?? true;
+                $hasil = $u['hasil'] ?? HasilUjian::Minor;
                 $periode = Periode::untuk('ujian', $tgl->year, $tgl->month) ?? $gagal("tidak ada periode untuk {$jenis} {$tgl->format('Y-m')}.");
-                $s->ujian()->create([
+                $ujian = $s->ujian()->create([
                     'kode' => (string) Str::uuid(), 'jenis' => $jenis, 'jalur' => $jalur, 'percobaan_ke' => 1, 'periode_id' => $periode->id,
-                    'status' => StatusUjian::RevisiDisetujui, 'hasil' => HasilUjian::Minor, 'nilai' => $n, 'judul' => $judul,
-                    'jadwal_mulai' => $tgl->setTime(9, 0), 'revisi_selesai_at' => $tgl, 'data_migrasi' => true,
+                    'status' => $selesai ? StatusUjian::RevisiDisetujui : StatusUjian::Selesai, 'hasil' => $hasil, 'nilai' => $u['nilai'], 'judul' => $judul,
+                    'jadwal_mulai' => $tgl->setTime(9, 0), 'dikunci_at' => $tgl, 'revisi_selesai_at' => $selesai ? $tgl : null, 'data_migrasi' => true,
+                    'batas_revisi' => $selesai ? null : app(KalenderKerja::class)->batasRevisi($hasil->value, today()),
+                    'ba_scan_id' => $u['ba_id'] ?? null,
                     'catatan' => 'Data migrasi: '.JenisUjian::from($jenis)->singkat().' dilaksanakan sebelum SIMTAMA.',
                 ]);
+                $dosenUjian = array_filter(['pu' => $pu, 'pp' => $pp, 'ketua' => $u['ketua'] ?? null, 'anggota' => $u['anggota'] ?? null]);
+                foreach ($dosenUjian as $peran => $dosen) {
+                    $revisi = in_array($peran, ['pu', 'pp'], true) ? ($selesai ? 'setuju' : 'menunggu') : null;
+                    $ujian->dosen()->create(['dosen_id' => $dosen->id, 'peran' => $peran, 'ditetapkan_oleh' => $oleh->id, 'kehadiran' => 'luring', 'revisi_status' => $revisi, 'revisi_at' => $selesai && $revisi ? $tgl : null]);
+                }
             }
             for ($k = 1; $k <= $log; $k++) {
                 $s->log()->create([

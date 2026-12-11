@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Izin;
+use App\Services\LayananTransisi;
 use App\Support\KredensialPenyimpanan;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Eloquent\Model;
@@ -72,6 +73,9 @@ class Berkas extends Model
                 || ($dosen && $p->dosen_pa_id === $dosen->id)
                 || ($dosen && $p->skripsiAktif?->peranDosen($dosen) !== null)
                 || $user->can(Izin::PutuskanJudul->value) || $user->can(Izin::KelolaKompre->value),
+            $p instanceof RiwayatTransisi => $p->mahasiswa->user_id === $user->id
+                || app(LayananTransisi::class)->bolehVerifikasi($user, $p)
+                || ($dosen && $p->skripsi?->peranDosen($dosen) !== null),
             default => false,
         };
     }

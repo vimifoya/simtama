@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-3" @if ($aktif) wire:poll.60s @endif>
-    <x-kepala sub="Tayangkan QR saat sosialisasi skripsi. Mahasiswa mendaftar dan mendata dirinya sendiri." />
+    <x-kepala :sub="$transisi ? 'Tayangkan QR saat sosialisasi mahasiswa transisi. Mahasiswa membuat akun, lalu melengkapi riwayat skripsi setelah masuk.' : 'Tayangkan QR saat sosialisasi skripsi. Mahasiswa mendaftar dan mendata dirinya sendiri.'" />
 
     <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section class="card flex flex-col items-center text-center">
@@ -7,18 +7,18 @@
                 <div class="flex items-center gap-2 self-stretch">
                     <span class="chip chip-ok"><span class="dot"></span>Sesi berjalan</span>
                     <span class="muted text-[12.5px]">sampai {{ $sampai->translatedFormat('H.i') }}</span>
-                    <a href="{{ route('kelola.aktivasi.layar') }}" target="_blank" class="btn btn-ghost btn-sm ml-auto"><x-ikon n="arrow-right" size="14" />Tampilkan di tab baru</a>
+                    <a href="{{ route($ruteLayar) }}" target="_blank" class="btn btn-ghost btn-sm ml-auto"><x-ikon n="arrow-right" size="14" />Tampilkan di tab baru</a>
                     <button wire:click="akhiri" wire:confirm="Akhiri sesi pendaftaran sekarang?" class="btn btn-danger btn-sm"><x-ikon n="power" size="14" />Akhiri sesi</button>
                 </div>
                 <img src="{{ $gambar }}" alt="QR pendaftaran akun" class="w-full max-w-[420px] aspect-square mt-3 rounded-xl ring-1 ring-slate-200">
                 <x-hitung-qr :detik="$detik" class="max-w-[420px] mt-2 text-[15px]" />
-                <p class="mt-3 text-lg font-extrabold text-navy">Pindai untuk daftar akun SIMTAMA</p>
+                <p class="mt-3 text-lg font-extrabold text-navy">{{ $transisi ? 'Pindai untuk daftar akun mahasiswa transisi' : 'Pindai untuk daftar akun SIMTAMA' }}</p>
                 <p class="muted text-[13px]">Siapkan NPM, {{ strtolower($pilihan[$verifikasi]) }}, email aktif, dan foto wajah.</p>
                 <a href="{{ $url }}" target="_blank" rel="noopener" class="mt-2 font-mono text-[11.5px] text-navy-600 hover:underline break-all">{{ $url }}</a>
                 
             @else
                 <span class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mt-4"><x-ikon n="user-check" size="26" /></span>
-                <p class="mt-3 font-bold text-navy">Sesi pendaftaran belum dimulai</p>
+                <p class="mt-3 font-bold text-navy">{{ $transisi ? 'Sesi QR mahasiswa transisi belum dimulai' : 'Sesi pendaftaran belum dimulai' }}</p>
                 
                 <form wire:submit="mulai" class="mt-4 flex items-end gap-2">
                     <div class="text-left"><label class="label">Lama sesi</label>

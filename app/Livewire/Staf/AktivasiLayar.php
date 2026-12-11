@@ -14,8 +14,11 @@ use Livewire\Component;
 #[Title('QR pendaftaran akun')]
 class AktivasiLayar extends Component
 {
+    protected string $jenis = 'akun';
+
     public function render(AktivasiAkun $a)
     {
+        $a = $a->untuk($this->jenis);
         $url = $a->aktif() ? $a->url() : null;
 
         return view('livewire.staf.aktivasi-layar', [
@@ -23,6 +26,7 @@ class AktivasiLayar extends Component
             'detik' => $a->detik(),
             'label' => AktivasiAkun::VERIFIKASI[$a->verifikasi()],
             'hariIni' => Mahasiswa::query()->where('daftar_mandiri_at', '>=', today())->count(),
+            'transisi' => $a->transisi(),
         ]);
     }
 }

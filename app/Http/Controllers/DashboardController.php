@@ -22,6 +22,7 @@ use App\Models\Ujian;
 use App\Models\UjianDosen;
 use App\Models\User;
 use App\Services\BebanBimbingan;
+use App\Services\LayananTransisi;
 use App\Support\PeriodePendaftaran;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,6 +53,7 @@ class DashboardController extends Controller
             'mahasiswa' => $mhs = $user->mahasiswa()->with(['dosenPa', 'skripsiAktif.pembimbingAktif.dosen'])->first(),
             'kompreSaya' => $mhs?->kompre()->with('periode')->orderByDesc('periode_id')->first(),
             'judulSaya' => $mhs?->pengajuanJudul()->latest()->first(),
+            'riwayatSaya' => $mhs?->riwayatTransisi()->belumSah()->first(),
             'tugas' => $this->tugas($user),
             'beban' => $beban->ringkasan(),
             'jadwal' => Ujian::query()->with('skripsi.mahasiswa.user.foto')
@@ -133,6 +135,9 @@ class DashboardController extends Controller
         }
         if ($user->can(Izin::SetujuiSidang->value)) {
             $t[] = ['check-circle', 'Rekomendasi sidang menunggu Anda', PermohonanAcc::whereIn('jenis', PermohonanAcc::jenisUntukAkhir('kaprodi'))->where('status', 'menunggu')->whereDoesntHave('persetujuan', fn ($p) => $p->whereIn('peran', ['pu', 'pp'])->where('status', '!=', 'setuju'))->count(), route('kaprodi.sidang')];
+        }
+        if (LayananTransisi::verifikatorUmum($user) || $user->dosen) {
+            $t[] = ['switch', 'Riwayat mahasiswa transisi menunggu verifikasi', app(LayananTransisi::class)->untuk($user)->where('status', 'dikirim')->count(), route('transisi.verifikasi')];
         }
         if ($user->can(Izin::KelolaKelulusan->value)) {
             $t[] = ['award', 'Administrasi akhir perlu diperiksa', Skripsi::where('aktif', true)->where('akhir_status', 'diajukan')->count(), route('kelola.kelulusan')];

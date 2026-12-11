@@ -23,6 +23,8 @@ Route::get('/unduh/{unduhan}', [BerkasController::class, 'unduhan'])->name('undu
 Route::get('/verifikasi/{kode}', [AccController::class, 'verifikasi'])->name('verifikasi');
 Route::get('/aktivasi/{kode}', [AktivasiController::class, 'show'])->middleware('throttle:30,1')->name('aktivasi');
 Route::post('/aktivasi', [AktivasiController::class, 'store'])->middleware('throttle:10,1')->name('aktivasi.store');
+Route::get('/aktivasi-transisi/{kode}', [AktivasiController::class, 'showTransisi'])->middleware('throttle:30,1')->name('aktivasi.transisi');
+Route::post('/aktivasi-transisi', [AktivasiController::class, 'storeTransisi'])->middleware('throttle:10,1')->name('aktivasi.transisi.store');
 
 // ---- Masuk ------------------------------------------------------------------
 Route::middleware('auth')->group(function () {
@@ -70,6 +72,7 @@ Route::middleware('auth')->group(function () {
         Route::livewire('/bimbingan', Livewire\Mahasiswa\Bimbingan::class)->name('bimbingan');
         Route::livewire('/seminar', Livewire\Mahasiswa\Ujian::class)->name('ujian');
         Route::livewire('/artikel', Livewire\Mahasiswa\Artikel::class)->name('artikel');
+        Route::livewire('/riwayat-transisi', Livewire\Mahasiswa\RiwayatTransisi::class)->name('transisi');
     });
 
     // Dosen (peran kontekstual: PA, PU/PP, penguji)
@@ -105,6 +108,9 @@ Route::middleware('auth')->group(function () {
     Route::livewire('/kelola/aktivasi', Livewire\Staf\Aktivasi::class)->middleware('permission:kelola-master')->name('kelola.aktivasi');
     Route::livewire('/kelola/aktivasi/layar', Livewire\Staf\AktivasiLayar::class)->middleware('permission:kelola-master')->name('kelola.aktivasi.layar');
     Route::livewire('/kelola/transisi', Livewire\Staf\Transisi::class)->middleware('permission:kelola-master')->name('kelola.transisi');
+    Route::livewire('/kelola/transisi/qr', Livewire\Staf\AktivasiTransisi::class)->middleware('permission:kelola-master')->name('kelola.transisi.qr');
+    Route::livewire('/kelola/transisi/qr/layar', Livewire\Staf\AktivasiTransisiLayar::class)->middleware('permission:kelola-master')->name('kelola.transisi.layar');
+    Route::livewire('/transisi/verifikasi', Livewire\Transisi\Verifikasi::class)->name('transisi.verifikasi');
     Route::livewire('/koordinator-prodi/rekomendasi-sidang', Livewire\KoordinatorProdi\RekomendasiSidang::class)->middleware('permission:setujui-sidang')->name('kaprodi.sidang');
     Route::livewire('/kelola/kelulusan', Livewire\Staf\Kelulusan::class)->middleware('permission:kelola-kelulusan|setujui-sidang')->name('kelola.kelulusan');
     Route::get('/kelulusan/{skripsi}/lembar-nilai', [KelulusanController::class, 'lembarNilai'])->name('kelulusan.pdf');

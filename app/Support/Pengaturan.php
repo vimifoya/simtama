@@ -61,6 +61,8 @@ class Pengaturan
         'aktivasi.qr_detik' => 60,
         'aktivasi.rahasia' => null,
         'aktivasi.sampai' => null,
+        'transisi.rahasia' => null,
+        'transisi.sampai' => null,
         'ujian.ruang' => ['Ruang Seminar Informatika', 'Ruang Sidang Fakultas Teknik'],
         'semhas.sks_min' => 138,
         'semhas.maks_bulan' => 12, // Semhas ≤ n bulan setelah Sempro, lewat → surat keterangan PU & PP

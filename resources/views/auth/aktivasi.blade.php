@@ -1,5 +1,5 @@
 <x-guest-layout>
-    <h2 class="text-2xl font-extrabold text-navy tracking-tight">Daftar akun SIMTAMA</h2>
+    <h2 class="text-2xl font-extrabold text-navy tracking-tight">{{ $transisi ? 'Daftar akun mahasiswa transisi' : 'Daftar akun SIMTAMA' }}</h2>
     @if (! $sah)
         <div class="mt-4 rounded-xl bg-rose-500/10 ring-1 ring-inset ring-rose-400/30 p-3 text-[13.5px] text-rose-200 flex gap-2">
             <x-ikon n="alert" size="16" class="mt-0.5 shrink-0" />
@@ -7,8 +7,8 @@
         </div>
         <a href="{{ route('login') }}" class="btn btn-ghost w-full mt-4">Ke halaman masuk</a>
     @else
-        <p class="muted mt-1 mb-5">Isi data diri Anda dengan benar. Satu NPM hanya bisa mendaftar sekali.</p>
-        <form method="POST" action="{{ route('aktivasi.store') }}" class="space-y-4">
+        <p class="muted mt-1 mb-5">{{ $transisi ? 'Langkah 1 dari 5: data akun. Riwayat skripsi dilengkapi setelah masuk.' : 'Isi data diri Anda dengan benar. Satu NPM hanya bisa mendaftar sekali.' }}</p>
+        <form method="POST" action="{{ route($transisi ? 'aktivasi.transisi.store' : 'aktivasi.store') }}" class="space-y-4">
             @csrf
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>

@@ -11,18 +11,29 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
-/** Halaman tujuan QR pendaftaran akun mahasiswa (tamu, tanpa login). */
+/** Halaman tujuan QR pendaftaran akun mahasiswa (tamu, tanpa login): sesi akun biasa atau sesi khusus mahasiswa transisi. */
 class AktivasiController extends Controller
 {
+    public function showTransisi(string $kode, AktivasiAkun $aktivasi): View
+    {
+        return $this->show($kode, $aktivasi->untuk('transisi'));
+    }
+
+    public function storeTransisi(Request $request, AktivasiAkun $aktivasi, FotoProfil $foto): RedirectResponse
+    {
+        return $this->store($request, $aktivasi->untuk('transisi'), $foto);
+    }
+
     public function show(string $kode, AktivasiAkun $aktivasi): View
     {
+        $j = $aktivasi->jenis();
         // QR hanya sah selama tampil (+1 menit toleransi). Setelah dipindai, formulir boleh diisi sampai SESI_DETIK,
         // tetapi hanya lewat kode yang dipindai itu sendiri; kode lama lain di HP yang sama tetap ditolak.
         $sah = $aktivasi->sah($kode);
         if ($sah) {
-            session(['aktivasi_qr' => now()->getTimestamp(), 'aktivasi_kode' => $kode]);
+            session(["aktivasi_{$j}_qr" => now()->getTimestamp(), "aktivasi_{$j}_kode" => $kode]);
         } else {
-            $sah = $this->sesiBerlaku() && hash_equals((string) session('aktivasi_kode'), $kode) && $aktivasi->aktif();
+            $sah = $this->sesiBerlaku($j) && hash_equals((string) session("aktivasi_{$j}_kode"), $kode) && $aktivasi->aktif();
         }
 
         return view('auth.aktivasi', [
@@ -30,12 +41,14 @@ class AktivasiController extends Controller
             'verifikasi' => $aktivasi->verifikasi(),
             'label' => AktivasiAkun::VERIFIKASI[$aktivasi->verifikasi()],
             'dosen' => $this->dosenPa(),
+            'transisi' => $aktivasi->transisi(),
         ]);
     }
 
     public function store(Request $request, AktivasiAkun $aktivasi, FotoProfil $foto): RedirectResponse
     {
-        if (! $this->sesiBerlaku() || ! $aktivasi->aktif()) {
+        $j = $aktivasi->jenis();
+        if (! $this->sesiBerlaku($j) || ! $aktivasi->aktif()) {
             return back()->withErrors(['nim' => 'Waktu habis atau sesi pendaftaran sudah ditutup. Pindai ulang QR di layar.']);
         }
         $data = $request->validate([
@@ -58,10 +71,12 @@ class AktivasiController extends Controller
         $jpeg = $foto->olah($data['foto']); // diperiksa dulu agar foto rusak tidak menghabiskan pendaftaran
         $user = $aktivasi->daftar($data);
         $foto->simpan($user, $jpeg);
-        session()->forget(['aktivasi_qr', 'aktivasi_kode']);
+        session()->forget(["aktivasi_{$j}_qr", "aktivasi_{$j}_kode"]);
 
         return redirect()->route('login')->withInput(['login' => $user->username])
-            ->with('status', 'Pendaftaran berhasil. Silakan masuk dengan NPM dan kata sandi Anda.');
+            ->with('status', $aktivasi->transisi()
+                ? 'Akun berhasil dibuat. Masuk dengan NPM dan kata sandi Anda, lalu lengkapi riwayat skripsi.'
+                : 'Pendaftaran berhasil. Silakan masuk dengan NPM dan kata sandi Anda.');
     }
 
     private function dosenPa()
@@ -69,9 +84,9 @@ class AktivasiController extends Controller
         return Dosen::query()->aktif()->homebase()->orderBy('nama')->get(['id', 'nama', 'gelar_depan', 'gelar_belakang']);
     }
 
-    private function sesiBerlaku(): bool
+    private function sesiBerlaku(string $jenis): bool
     {
-        $t = (int) session('aktivasi_qr', 0);
+        $t = (int) session("aktivasi_{$jenis}_qr", 0);
 
         return $t && now()->getTimestamp() - $t <= AktivasiAkun::SESI_DETIK;
     }

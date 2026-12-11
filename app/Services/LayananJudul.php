@@ -38,6 +38,9 @@ class LayananJudul
         if ($m->skripsiAktif()->exists()) {
             $alasan[] = 'Anda sudah punya judul skripsi aktif.';
         }
+        if ($m->menungguRiwayat()) {
+            $alasan[] = 'Anda terdaftar sebagai mahasiswa transisi. Lengkapi riwayat skripsi dan tunggu verifikasinya.';
+        }
         if ($m->pengajuanJudul()->where('status', StatusJudul::Diajukan->value)->exists()) {
             $alasan[] = 'Pengajuan judul Anda sedang diperiksa Koordinator Skripsi.';
         }

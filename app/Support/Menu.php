@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\Izin;
 use App\Models\User;
+use App\Services\LayananTransisi;
 
 /** Menu sidebar, disaring menurut izin akun. */
 class Menu
@@ -14,6 +15,9 @@ class Menu
         $mhs = fn (User $u) => $u->mahasiswa()->exists();
         $dsn = fn (User $u) => $u->dosen()->exists();
         $punyaSkripsi = fn (User $u) => $u->mahasiswa?->skripsiAktif()->exists() ?? false;
+        $riwayat = fn (User $u) => $u->mahasiswa?->menungguRiwayat() ?? false;
+        $verifUmum = fn (User $u) => LayananTransisi::verifikatorUmum($u);
+        $verifDosen = fn (User $u) => ! $verifUmum($u) && $u->dosen && app(LayananTransisi::class)->untuk($u)->exists();
         $publikasi = fn (User $u) => $u->mahasiswa?->skripsiAktif()->where('jalur', 'publikasi')->exists() ?? false;
 
         $grup = [
@@ -21,6 +25,7 @@ class Menu
                 ['label' => 'Beranda', 'ikon' => 'home', 'route' => 'dashboard', 'aktif' => 'dashboard', 'izin' => null],
             ]],
             ['grup' => 'Tugas akhir', 'item' => [
+                ['label' => 'Riwayat skripsi (transisi)', 'ikon' => 'switch', 'route' => 'mahasiswa.transisi', 'aktif' => 'mahasiswa.transisi', 'izin' => $riwayat],
                 ['label' => 'Ujian Kompre', 'ikon' => 'clipboard', 'route' => 'mahasiswa.kompre', 'aktif' => 'mahasiswa.kompre', 'izin' => $mhs],
                 ['label' => 'Skripsi saya', 'ikon' => 'book', 'route' => 'mahasiswa.skripsi', 'aktif' => 'mahasiswa.skripsi', 'izin' => $mhs],
                 ['label' => 'Bimbingan', 'ikon' => 'layers', 'route' => 'mahasiswa.bimbingan', 'aktif' => 'mahasiswa.bimbingan', 'izin' => $punyaSkripsi],
@@ -32,6 +37,7 @@ class Menu
                 ['label' => 'Persetujuan', 'ikon' => 'check-circle', 'route' => 'dosen.persetujuan', 'aktif' => 'dosen.persetujuan', 'izin' => $dsn],
                 ['label' => 'Seminar & ujian', 'ikon' => 'award', 'route' => 'dosen.ujian', 'aktif' => 'dosen.ujian', 'izin' => $dsn],
                 ['label' => 'Kompre (PA & penguji)', 'ikon' => 'clipboard', 'route' => 'dosen.kompre', 'aktif' => 'dosen.kompre', 'izin' => $dsn],
+                ['label' => 'Verifikasi transisi', 'ikon' => 'switch', 'route' => 'transisi.verifikasi', 'aktif' => 'transisi.verifikasi', 'izin' => $verifDosen],
             ]],
             ['grup' => 'Koordinator Skripsi', 'item' => [
                 ['label' => 'Pengajuan judul', 'ikon' => 'send', 'route' => 'koord.judul', 'aktif' => 'koord.judul', 'izin' => Izin::PutuskanJudul],
@@ -44,7 +50,8 @@ class Menu
             ]],
             ['grup' => 'Layanan prodi', 'item' => [
                 ['label' => 'Kelola Kompre', 'ikon' => 'clipboard', 'route' => 'kelola.kompre', 'aktif' => 'kelola.kompre', 'izin' => Izin::KelolaKompre],
-                ['label' => 'Mahasiswa transisi', 'ikon' => 'switch', 'route' => 'kelola.transisi', 'aktif' => 'kelola.transisi', 'izin' => Izin::KelolaMaster],
+                ['label' => 'Mahasiswa transisi', 'ikon' => 'switch', 'route' => 'kelola.transisi', 'aktif' => 'kelola.transisi*', 'izin' => Izin::KelolaMaster],
+                ['label' => 'Verifikasi transisi', 'ikon' => 'check-circle', 'route' => 'transisi.verifikasi', 'aktif' => 'transisi.verifikasi', 'izin' => $verifUmum],
                 ['label' => 'Kelola seminar', 'ikon' => 'award', 'route' => 'kelola.ujian', 'aktif' => 'kelola.ujian*', 'izin' => Izin::KelolaUjian],
                 ['label' => 'Kelulusan', 'ikon' => 'graduation', 'route' => 'kelola.kelulusan', 'aktif' => 'kelola.kelulusan', 'izin' => fn (User $u) => $u->can(Izin::KelolaKelulusan->value) || $u->can(Izin::SetujuiSidang->value)],
                 ['label' => 'Syarat & aturan seminar', 'ikon' => 'sliders', 'route' => 'pengaturan.syarat', 'aktif' => 'pengaturan.syarat', 'izin' => Izin::KelolaUjian],

@@ -61,6 +61,17 @@ class Mahasiswa extends Model
         return $this->hasOne(Skripsi::class)->where('aktif', true)->latestOfMany();
     }
 
+    public function riwayatTransisi(): HasOne
+    {
+        return $this->hasOne(RiwayatTransisi::class);
+    }
+
+    /** Mahasiswa transisi yang riwayat skripsinya belum disahkan: belum bisa mengajukan judul / daftar ujian. */
+    public function menungguRiwayat(): bool
+    {
+        return $this->riwayatTransisi()->belumSah()->exists();
+    }
+
     public function lulusKompre(): bool
     {
         return $this->kompre()->where('status', 'lulus')->exists();

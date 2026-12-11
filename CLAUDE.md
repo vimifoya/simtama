@@ -48,6 +48,13 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
 - Mahasiswa transisi: `Skripsi::isTransisi()` (kolom `transisi` null=otomatis/true/false; otomatis bila `data_migrasi` atau `tgl_mulai` < pengaturan `kompre.transisi_sebelum`).
   Kompre: syarat Sempro untuk biasa, syarat Sidang untuk transisi (`LayananUjian::cek`). Halaman staf `/kelola/transisi` (izin `kelola-master`) + impor CSV
   `App\Services\ImporMigrasi` (skripsi langsung ke tahapnya, Sempro/Semhas lama = ujian `data_migrasi` RevisiDisetujui, log kartu kertas opsional). Rekap: `transisiBelumKompre()`.
+  Pendaftaran mahasiswa transisi: QR khusus (berganti, `AktivasiAkun::untuk('transisi')`, rahasia `transisi.*`, layar `/kelola/transisi/qr`, publik `/aktivasi-transisi/{kode}`)
+  hanya membuat akun (langkah 1) + baris `riwayat_transisi` (draf). Tidak hadir sosialisasi → staf membuat akun di `/kelola/transisi` (`LayananTransisi::buatOlehStaf`, kartu akun).
+  Langkah 2–5 (akademik+Kompre, skripsi+PU/PP, tahap terakhir: proposal/Sempro/Semhas/artikel+LoA, ringkasan+pernyataan) di `/mahasiswa/riwayat-transisi`
+  (`Mahasiswa\RiwayatTransisi`, draf boleh belum lengkap; aturan per langkah di `LayananTransisi::aturan`, berkas di kolom `berkas` kunci→id, pemilik RiwayatTransisi).
+  Verifikasi `/transisi/verifikasi` (`Transisi\Verifikasi`): Koord. Skripsi/staf/admin semua, Dosen PA & PU (isi.pu_id) miliknya; cukup satu; bisa koreksi, kembalikan (catatan), sahkan.
+  Sahkan → `ImporMigrasi::bentuk` (skripsi `transisi=true`, ujian lama + penguji + scan BA; revisi belum selesai = ujian Selesai + PU/PP menunggu), Kompre lama `catatLama`, artikel/LoA.
+  Selama belum sah (`Mahasiswa::menungguRiwayat`) judul diblokir; Kompre tidak diblokir tahap skripsi (ikut periode akhir bulan).
 - Absen audiens QR (opsional, nonaktif default): `App\Services\HadirQr`. Diizinkan di pengaturan `ujian.qr_audiens` (halaman Syarat), staf menyalakan per seminar
   di hari-H (`ujian.qr_aktif`, rahasia baru tiap dinyalakan). Kode = HMAC(rahasia, slot `ujian.qr_detik`), sah 2 slot ke belakang; halaman `/hadir/{ujian.kode}/{kode}`
   (`Mahasiswa\Hadir`) → "Saya hadir" → `tambahAudiens(..., 'qr')`. QR memakai APP_URL, jadi APP_URL harus alamat yang bisa dibuka dari HP.

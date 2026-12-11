@@ -4,7 +4,7 @@
         <img src="{{ $gambar }}" alt="QR pendaftaran akun" class="w-[min(60vh,88vw)] aspect-square rounded-2xl ring-1 ring-slate-200">
         <x-hitung-qr :detik="$detik" class="max-w-[min(60vh,88vw)] text-[clamp(1.1rem,2.6vh,1.8rem)]" />
         <div>
-            <p class="text-[clamp(1.5rem,4vh,3rem)] font-extrabold text-navy leading-tight">Pindai untuk daftar akun SIMTAMA</p>
+            <p class="text-[clamp(1.5rem,4vh,3rem)] font-extrabold text-navy leading-tight">{{ $transisi ? 'Pindai untuk daftar akun mahasiswa transisi' : 'Pindai untuk daftar akun SIMTAMA' }}</p>
             <p class="text-[clamp(1rem,2.3vh,1.6rem)] text-slate-500 mt-1">Siapkan NPM, {{ strtolower($label) }}, email aktif, dan foto wajah.</p>
         </div>
         <p class="text-[clamp(.9rem,1.8vh,1.2rem)] text-slate-400">Sudah mendaftar hari ini: <b class="text-navy tabular-nums">{{ $hariIni }}</b></p>
