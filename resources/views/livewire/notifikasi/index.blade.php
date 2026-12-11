@@ -2,6 +2,7 @@
     <x-kepala :sub="auth()->user()->unreadNotifications()->count().' belum dibaca'">
         <button wire:click="tandaiSemua" class="btn btn-ghost btn-sm"><x-ikon n="check" size="14" />Tandai semua dibaca</button>
     </x-kepala>
+    <x-tombol-push class="card !py-2.5" />
     <div class="card !p-0 overflow-hidden divide-y divide-slate-100">
         @forelse ($rows as $n)
             <a href="{{ route('notifikasi.buka', $n->id) }}" wire:key="n{{ $n->id }}" @class(['flex items-start gap-3 px-4 py-3 hover:bg-navy-50/50', 'bg-gold-50/40' => ! $n->read_at])>

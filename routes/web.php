@@ -11,6 +11,7 @@ use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\MasukSebagaiController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Publik\BerandaController;
+use App\Http\Controllers\PushController;
 use App\Http\Controllers\UjianController;
 use App\Livewire;
 use Illuminate\Support\Facades\Route;
@@ -117,6 +118,8 @@ Route::middleware('auth')->group(function () {
     Route::livewire('/kelola/transisi/qr', Livewire\Staf\AktivasiTransisi::class)->middleware('permission:kelola-master')->name('kelola.transisi.qr');
     Route::livewire('/kelola/transisi/qr/layar', Livewire\Staf\AktivasiTransisiLayar::class)->middleware('permission:kelola-master')->name('kelola.transisi.layar');
     Route::livewire('/transisi/verifikasi', Livewire\Transisi\Verifikasi::class)->name('transisi.verifikasi');
+    Route::post('/push/langganan', [PushController::class, 'simpan'])->name('push.simpan');
+    Route::delete('/push/langganan', [PushController::class, 'hapus'])->name('push.hapus');
     Route::livewire('/profil-dosen/{dosen}', Livewire\Dosen\Profil::class)->name('dosen.profil');
     Route::livewire('/direktori-dosen', Livewire\Dosen\Direktori::class)->name('dosen.direktori');
     Route::livewire('/data-akademik/pengesahan', Livewire\Akademik\Pengesahan::class)->name('akademik.pengesahan');

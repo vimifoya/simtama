@@ -96,7 +96,11 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   Wajib untuk mahasiswa (`config('simtama.foto_wajib_mahasiswa')`): aktivasi QR mewajibkan foto, middleware `PastikanAkunAktif` mengarahkan mahasiswa tanpa foto ke profil. Tes mematikannya di `Tests\TestCase`.
 - Akses unduh berkas privat: `Berkas::bolehDilihat()` menurut pemiliknya (Ujian, Skripsi, Mahasiswa, Persyaratan).
 - PDF: barryvdh/laravel-dompdf (view di `resources/views/pdf`), QR lewat `App\Support\KodeQr::dataUri()` (chillerlan/php-qrcode, perlu ekstensi GD). Verifikasi publik `/verifikasi/{kode}` (ACC proposal atau berita acara ujian).
-- Notifikasi: `App\Notifications\Pemberitahuan` (database langsung + email lewat antrean bila ada email). Lonceng di layout, halaman `/notifikasi`.
+- Notifikasi: `App\Notifications\Pemberitahuan` (database langsung + email lewat antrean bila ada email + push bila user punya langganan). Lonceng di layout, halaman `/notifikasi`.
+- PWA + push: `public/manifest.webmanifest`, `public/sw.js` (offline untuk navigasi GET, push, klik notifikasi → `data.url`), ikon `public/img/ikon-*.png`, `x-meta-pwa` di semua layout.
+  Push lewat laravel-notification-channels/webpush (tabel `push_subscriptions`, `User` pakai `HasPushSubscriptions`). Kunci VAPID `App\Support\KunciPush`: .env bila diisi, selain itu dibuat sekali
+  & disimpan di pengaturan `push.vapid` (privat terenkripsi), dipasang ke config sebelum `WebPushChannel` dibuat. Opt-in per perangkat lewat `x-tombol-push` + `resources/js/push.js`
+  (POST/DELETE `/push/langganan`, sinkron ulang ke akun yang sedang masuk); langganan kedaluwarsa dihapus otomatis oleh paket. Wajib HTTPS (kecuali localhost).
 - Halaman mahasiswa/dosen tidak memakai role middleware: komponen mengecek `user->mahasiswa`/`user->dosen` (403 bila tidak ada).
 
 ## Perintah

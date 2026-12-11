@@ -5,12 +5,14 @@ namespace App\Providers;
 use App\Enums\Peran;
 use App\Http\Middleware\PastikanAkunAktif;
 use App\Support\KalenderKerja;
+use App\Support\KunciPush;
 use App\Support\Pengaturan;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Livewire;
+use NotificationChannels\WebPush\WebPushChannel;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 
 use function Livewire\on;
@@ -21,12 +23,16 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(Pengaturan::class);
+        $this->app->scoped(KunciPush::class);
         $this->app->scoped(KalenderKerja::class);
     }
 
     public function boot(): void
     {
         Carbon::setLocale('id');
+
+        // Kunci VAPID push: dari .env bila diisi, selain itu dibuat sekali & disimpan di pengaturan.
+        $this->app->beforeResolving(WebPushChannel::class, fn () => app(KunciPush::class)->terapkan());
 
         // Admin memiliki semua izin.
         Gate::before(fn ($user) => $user->hasRole(Peran::Admin->value) ? true : null);

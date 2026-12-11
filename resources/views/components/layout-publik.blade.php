@@ -4,6 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <x-meta-pwa />
     <title>{{ $title ? $title.' · ' : '' }}SIMTAMA · {{ pengaturan('prodi.nama') }} {{ pengaturan('prodi.universitas') }}</title>
     <meta name="description" content="Sistem Informasi Tugas Akhir Mahasiswa Program Studi {{ pengaturan('prodi.nama') }}, {{ pengaturan('prodi.fakultas') }}, {{ pengaturan('prodi.universitas') }}.">
     <link rel="preconnect" href="https://fonts.bunny.net">

@@ -57,6 +57,10 @@
             <form id="hapus-foto" method="post" action="{{ route('profile.foto.hapus') }}" onsubmit="return confirm('Hapus foto profil?')">@csrf @method('delete')</form>
         </section>
         <section class="card">
+            <div class="card-head"><span class="card-ikon"><x-ikon n="bell" size="16" /></span><div><div class="card-title">Notifikasi di perangkat</div><div class="card-sub">Pemberitahuan langsung di HP atau laptop ini</div></div></div>
+            <x-tombol-push mode="semua" />
+        </section>
+        <section class="card">
             <div class="card-head">
                 <span class="card-ikon"><x-ikon n="lock" size="16" /></span>
                 <div><div class="card-title">Ganti kata sandi</div><div class="card-sub">Minimal 8 karakter</div></div>

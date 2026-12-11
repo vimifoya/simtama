@@ -20,6 +20,7 @@ use App\Models\Skripsi;
 use App\Models\Ujian;
 use App\Models\User;
 use App\Services\ImporMigrasi;
+use App\Services\LayananAkademik;
 use App\Services\LayananArtikel;
 use App\Services\LayananBimbingan;
 use App\Services\LayananJudul;
@@ -35,6 +36,32 @@ use Illuminate\Support\Str;
 class DemoSeeder extends Seeder
 {
     public function run(): void
+    {
+        // Data contoh dibentuk langsung; pengesahan data akademik oleh PA dibuat di akhir.
+        $wajibSah = config('simtama.akademik_wajib_sah');
+        config(['simtama.akademik_wajib_sah' => false]);
+        $this->isi();
+        config(['simtama.akademik_wajib_sah' => $wajibSah]);
+        $this->sahkanDataAkademik();
+    }
+
+    /** Data akademik sah (disahkan Dosen PA) untuk mahasiswa reguler contoh. */
+    protected function sahkanDataAkademik(): void
+    {
+        $layanan = app(LayananAkademik::class);
+        foreach (Mahasiswa::query()->whereDoesntHave('dataAkademik')->get() as $m) {
+            if (! $layanan->berlaku($m) || $m->sks_lulus < 1) {
+                continue;
+            }
+            $m->dataAkademik()->create([
+                'sks_lulus' => $m->sks_lulus, 'ipk' => $m->ipk ?? 3.25, 'ada_de' => false, 'status' => 'sah',
+                'peran_pengesah' => 'pa', 'diputuskan_oleh' => $m->dosenPa?->user_id, 'diputuskan_at' => now(),
+            ]);
+            $m->update(['ada_de' => false]);
+        }
+    }
+
+    protected function isi(): void
     {
         $akun = function (string $username, string $nama, array $peran) {
             $u = User::query()->firstOrCreate(['username' => $username], [

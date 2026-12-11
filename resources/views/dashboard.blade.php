@@ -99,6 +99,11 @@
                 </section>
             @endif
 
+            <section data-push-wrap="mati" class="hidden card !py-3 flex flex-wrap items-center gap-3">
+                <span class="card-ikon !bg-gold-50 !text-gold-700 !ring-gold/30"><x-ikon n="bell" size="16" /></span>
+                <span class="flex-1 min-w-0 text-[13px] text-slate-700">Terima notifikasi SIMTAMA langsung di perangkat ini.</span>
+                <button type="button" data-push="aktifkan" data-push-tampil="mati" class="btn btn-gold btn-sm">Aktifkan</button>
+            </section>
             @if ($dariPembimbing->isNotEmpty())
                 <section class="card">
                     <div class="card-head">
