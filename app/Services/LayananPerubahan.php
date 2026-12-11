@@ -53,7 +53,10 @@ class LayananPerubahan
         return $alasan;
     }
 
-    /** Ajukan perubahan judul. $data: judul, ringkasan, alasan. */
+    /** Pilihan log bimbingan setelah ganti judul. */
+    public const LOG = ['baru' => 'Mulai log baru dari nol', 'lama' => 'Ikuti log lama (log disetujui ikut dihitung)'];
+
+    /** Ajukan perubahan judul. $data: judul, ringkasan, alasan, log (baru|lama). */
     public function ajukanJudul(Skripsi $s, array $data, ?int $berkasId = null): PermohonanAcc
     {
         $this->cek($s, 'ganti_judul');
@@ -63,7 +66,16 @@ class LayananPerubahan
 
         return $this->bimbingan->buatPermohonan($s, 'ganti_judul', $berkasId, $data['alasan'], [
             'judul_lama' => $s->judul, 'judul_baru' => trim($data['judul']), 'ringkasan' => $data['ringkasan'], 'tahap' => $s->tahap->value,
+            'log' => array_key_exists($data['log'] ?? '', self::LOG) ? $data['log'] : 'baru',
         ]);
+    }
+
+    /** Koordinator Skripsi boleh mengubah pilihan log selama permohonan belum diputuskan. */
+    public function aturLog(PermohonanAcc $p, string $log, User $koord): void
+    {
+        abort_unless($p->jenis === 'ganti_judul' && $p->status === 'menunggu' && array_key_exists($log, self::LOG), 422);
+        abort_unless($koord->can('putuskan-judul'), 403);
+        $p->update(['data' => ['log' => $log] + $p->data]);
     }
 
     /** Ajukan pindah jalur. Ke publikasi wajib berkas pernyataan komitmen (Lamp. 20). */
@@ -117,6 +129,12 @@ class LayananPerubahan
             $pb->update(['aktif' => false, 'berakhir_at' => now(), 'alasan_ganti' => 'Perubahan judul']);
             $baru->pembimbing()->create(['dosen_id' => $pb->dosen_id, 'peran' => $pb->peran, 'ditetapkan_oleh' => $koord->id]);
         }
+        if (($d['log'] ?? 'baru') === 'lama') {
+            // Log yang sudah disetujui disalin (skripsi lama tetap menyimpan riwayat aslinya).
+            foreach ($s->log()->where('status', 'disetujui')->get() as $log) {
+                $baru->log()->create($log->only(['fase', 'dosen_id', 'tanggal', 'topik', 'uraian', 'berkas_id', 'status', 'tanggapan', 'diputuskan_at']));
+            }
+        }
         $s->update(['aktif' => false, 'berakhir' => 'ganti_judul']);
         PengajuanJudul::query()->create([
             'mahasiswa_id' => $s->mahasiswa_id, 'skripsi_id' => $baru->id, 'jenis' => 'ganti', 'judul' => $d['judul_baru'], 'ringkasan' => $d['ringkasan'],
@@ -124,7 +142,9 @@ class LayananPerubahan
             'proposal_id' => $p->berkas_id, 'diputuskan_oleh' => $koord->id, 'diputuskan_at' => now(),
         ]);
 
-        return 'Judul baru berlaku dengan PU dan PP yang sama. Mulai lagi bimbingan proposal, minta ACC proposal, lalu ikuti Seminar Proposal ulang.';
+        return ($d['log'] ?? 'baru') === 'lama'
+            ? 'Judul baru berlaku dengan PU dan PP yang sama; log bimbingan lama tetap dihitung. Minta ACC proposal, lalu ikuti Seminar Proposal ulang.'
+            : 'Judul baru berlaku dengan PU dan PP yang sama. Mulai lagi log bimbingan proposal, minta ACC proposal, lalu ikuti Seminar Proposal ulang.';
     }
 
     protected function cek(Skripsi $s, string $jenis): void

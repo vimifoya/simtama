@@ -6,6 +6,7 @@
         <div><span class="eyebrow">Judul lama</span><div class="text-slate-500 line-through decoration-slate-300 leading-snug">{{ $d['judul_lama'] ?? '' }}</div></div>
         <div><span class="eyebrow !text-emerald-700">Judul baru</span><div class="font-semibold text-navy leading-snug">{{ $d['judul_baru'] ?? '' }}</div></div>
         @if (! empty($d['ringkasan']))<p class="text-slate-600 line-clamp-3">{{ $d['ringkasan'] }}</p>@endif
+        <div class="flex items-center gap-1.5"><x-ikon n="book" size="13" class="text-navy-300" /><span class="text-slate-600">Log bimbingan: <strong class="text-slate-800">{{ ($d['log'] ?? 'baru') === 'lama' ? 'ikuti log lama' : 'mulai baru dari nol' }}</strong></span></div>
     @else
         <div class="flex flex-wrap items-center gap-1.5">
             <span class="chip chip-neutral">{{ \App\Enums\Jalur::from($d['jalur_lama'])->label() }}</span>

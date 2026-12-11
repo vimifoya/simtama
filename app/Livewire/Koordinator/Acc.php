@@ -6,6 +6,7 @@ use App\Enums\JenisUjian;
 use App\Models\PermohonanAcc;
 use App\Models\Persetujuan;
 use App\Services\LayananBimbingan;
+use App\Services\LayananPerubahan;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -41,6 +42,12 @@ class Acc extends Component
             default => 'Disetujui. Mahasiswa bisa mendaftar '.JenisUjian::from($p->aturan()['ujian'])->label().'.',
         };
         session()->flash('status', $pesan);
+    }
+
+    /** Ganti judul: Koordinator Skripsi menentukan log baru dari nol atau mengikuti log lama. */
+    public function aturLog(int $id, string $log, LayananPerubahan $perubahan): void
+    {
+        $perubahan->aturLog(PermohonanAcc::query()->findOrFail($id), $log, auth()->user());
     }
 
     public function render()
