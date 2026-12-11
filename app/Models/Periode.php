@@ -61,6 +61,7 @@ class Periode extends Model
     /**
      * Menyesuaikan periode tersimpan dengan pengaturan terbaru (mis. lama pendaftaran diubah):
      *  - belum dibuka: tanggal buka & tutup ikut pengaturan;
+     *  - tanggal buka baru masih di depan (Kompre akhir bulan dipersingkat): buka & tutup ikut, periode tertutup sampai tanggal buka baru;
      *  - diperpanjang: tanggal tutup ikut selama belum lewat dan belum ada ujian yang dijadwalkan (periode bisa terbuka lagi);
      *  - dipersingkat saat masih dibuka: tanggal tutup langsung ikut (boleh langsung tertutup); tanggal tutup lama
      *    disimpan di `batas_proses` sehingga pendaftar yang sudah masuk tetap diproses (bisa memperbaiki berkas,
@@ -74,6 +75,15 @@ class Periode extends Model
             if (! $this->buka->isSameDay($mulai) || ! $this->tutup->isSameDay($selesai)) {
                 $this->update(['buka' => $mulai->toDateString(), 'tutup' => $selesai->toDateString()]);
             }
+
+            return;
+        }
+
+        // Kompre (akhir bulan) dipersingkat: yang bergeser tanggal bukanya. Bila tanggal buka baru masih di depan,
+        // periode langsung tertutup lagi sampai tanggal itu; pendaftar yang sudah masuk tetap diproses.
+        if ($mulai->gt($hariIni) && $mulai->gt($this->buka)) {
+            $this->update(['buka' => $mulai->toDateString(), 'tutup' => $selesai->toDateString(),
+                'batas_proses' => collect([$this->tutup, $this->batas_proses])->filter()->max()->toDateString()]);
 
             return;
         }

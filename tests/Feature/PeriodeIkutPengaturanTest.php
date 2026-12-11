@@ -38,7 +38,7 @@ class PeriodeIkutPengaturanTest extends TestCase
         $this->assertTrue(app(PeriodePendaftaran::class)->ringkasan()['kompre']['mulai']->equalTo($baru->buka));
     }
 
-    public function test_periode_yang_sudah_dibuka_tidak_bergeser(): void
+    public function test_kompre_berjalan_dipersingkat_langsung_tertutup(): void
     {
         $this->travelTo('2026-12-11 09:00');
         app(Pengaturan::class)->set(['periode.kompre.hari_akhir_bulan' => 15]);
@@ -47,8 +47,13 @@ class PeriodeIkutPengaturanTest extends TestCase
 
         app(Pengaturan::class)->set(['periode.kompre.hari_akhir_bulan' => 3]);
 
-        $this->assertSame($p->buka->toDateString(), Periode::untuk('kompre', 2026, 12)->buka->toDateString());
-        $this->assertNotNull(Periode::kompreDibuka());
+        // Kompre dipersingkat: tanggal buka bergeser ke depan, jadi langsung tertutup; pendaftar lama tetap diproses.
+        $baru = Periode::untuk('kompre', 2026, 12);
+        $this->assertSame($p->id, $baru->id);
+        $this->assertTrue($baru->buka->gt(today()));
+        $this->assertNull(Periode::kompreDibuka());
+        $this->assertTrue($baru->masihDiproses());
+        $this->assertStringStartsWith('Dibuka', app(PeriodePendaftaran::class)->ringkasan()['kompre']['status']);
     }
 
     public function test_periode_ujian_berjalan_diperpanjang_saat_lama_pendaftaran_ditambah(): void
