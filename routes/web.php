@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccController;
 use App\Http\Controllers\BerkasController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\KartuAkunController;
 use App\Http\Controllers\KelulusanController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\MasukSebagaiController;
@@ -23,6 +24,11 @@ Route::get('/verifikasi/{kode}', [AccController::class, 'verifikasi'])->name('ve
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::post('/peran', [DashboardController::class, 'gantiPeran'])->name('peran.ganti');
+    Route::middleware('permission:kelola-akun|kelola-master')->prefix('akun/kartu')->name('akun.kartu')->group(function () {
+        Route::get('/', [KartuAkunController::class, 'show']);
+        Route::get('/csv', [KartuAkunController::class, 'csv'])->name('.csv');
+        Route::post('/hapus', [KartuAkunController::class, 'kosongkan'])->name('.hapus');
+    });
     Route::post('/masuk-sebagai/kembali', [MasukSebagaiController::class, 'kembali'])->name('masuk-sebagai.kembali');
     Route::post('/masuk-sebagai/{user}', [MasukSebagaiController::class, 'mulai'])->middleware('role:admin')->name('masuk-sebagai');
 

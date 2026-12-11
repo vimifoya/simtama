@@ -12,6 +12,7 @@
                 <div class="col-span-2"><label class="label">Email prodi</label><div class="field-cari"><x-ikon n="mail" size="15" /><input wire:model="prodiEmail" class="field"></div>@error('prodiEmail')<p class="err">{{ $message }}</p>@enderror</div>
                 <div class="col-span-2 sm:col-span-1"><label class="label">Telepon / WA</label><div class="field-cari"><x-ikon n="phone" size="15" /><input wire:model="prodiTelepon" class="field"></div></div>
             </div>
+            <div class="mt-3"><label class="label">Batas email undangan akun per jam</label><div class="flex items-center gap-2"><input wire:model="undanganPerJam" type="number" min="1" max="1000" class="field !w-24"><span class="muted">email/jam · sesuaikan dengan batas kirim email hosting (undangan dikirim bertahap oleh cron)</span></div>@error('undanganPerJam')<p class="err">{{ $message }}</p>@enderror</div>
             <div class="eyebrow mt-4 mb-1.5">Kop & tanda tangan berita acara</div>
             <div class="grid gap-3 grid-cols-2 sm:grid-cols-3">
                 <div class="col-span-2 sm:col-span-3"><label class="label">Kementerian (baris pertama kop)</label><input wire:model="prodiKementerian" class="field"></div>

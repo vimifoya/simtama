@@ -10,6 +10,7 @@ use App\Models\Dosen;
 use App\Models\Ujian;
 use App\Models\User;
 use App\Notifications\Pemberitahuan;
+use App\Notifications\UndanganAkun;
 use App\Services\LayananUjian;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -60,7 +61,7 @@ class DosenTanpaAkunTest extends TestCase
         $this->assertNotNull($luar->user_id);
         $this->assertSame('0011223344', $luar->user->username);
         $this->assertTrue($luar->user->hasRole('dosen'));
-        Notification::assertSentTo($luar->user, Pemberitahuan::class, fn ($n) => str_contains(json_encode($n->toArray($luar->user)), 'Lupa kata sandi'));
+        Notification::assertSentTo($luar->user, UndanganAkun::class);
     }
 
     public function test_tanpa_nip_nidn_staf_diberi_tahu(): void

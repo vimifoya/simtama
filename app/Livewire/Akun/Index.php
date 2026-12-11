@@ -5,6 +5,8 @@ namespace App\Livewire\Akun;
 use App\Enums\Izin;
 use App\Enums\Peran;
 use App\Models\User;
+use App\Services\AkunOtomatis;
+use App\Support\KartuAkun;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -125,8 +127,10 @@ class Index extends Component
                 'must_change_password' => true,
             ]);
             $u->syncRoles($data['roles']);
+            app(AkunOtomatis::class)->antrekanUndangan($u);
             $this->sandiBaru = $sandi;
             $this->sandiUntuk = $u->username;
+            KartuAkun::tambah($u->username, $sandi, $u->name, $u->getRoleNames()->map(fn ($r) => Peran::from($r)->label())->join(', '));
             session()->flash('status', "Akun {$u->name} dibuat.");
         }
 
@@ -141,6 +145,7 @@ class Index extends Component
         $u->update(['password' => $sandi, 'must_change_password' => true]);
         $this->sandiBaru = $sandi;
         $this->sandiUntuk = $u->username;
+        KartuAkun::tambah($u->username, $sandi, $u->name, $u->getRoleNames()->map(fn ($r) => Peran::from($r)->label())->join(', '));
     }
 
     public function toggleAktif(int $id): void
@@ -149,6 +154,38 @@ class Index extends Component
         $this->pastikanBolehUbah($u);
         abort_if($u->id === auth()->id(), 422, 'Tidak bisa menonaktifkan akun sendiri.');
         $u->update(['is_active' => ! $u->is_active]);
+    }
+
+    /** Antrekan email undangan untuk semua akun ber-email yang belum pernah masuk. */
+    public function undangMassal(AkunOtomatis $akun): void
+    {
+        $n = $akun->undangMassal();
+        session()->flash('status', $n ? "{$n} undangan masuk antrean, dikirim bertahap maks ".pengaturan('email.undangan_per_jam').' email/jam.' : 'Tidak ada akun ber-email yang perlu diundang.');
+    }
+
+    /**
+     * Akun belum pernah masuk tanpa email (bisa disaring peran): buat sandi sementara baru
+     * lalu buka halaman kartu akun untuk dicetak / diunduh CSV.
+     */
+    public function sandiMassal()
+    {
+        $q = AkunOtomatis::belumAktif()->where(fn ($w) => $w->whereNull('email')->orWhere('email', ''))
+            ->whereDoesntHave('roles', fn ($r) => $r->where('name', Peran::Admin->value))
+            ->when($this->peran, fn ($w) => $w->role($this->peran));
+        $n = 0;
+        $q->orderBy('username')->each(function (User $u) use (&$n) {
+            $sandi = $this->sandiAcak();
+            $u->update(['password' => $sandi, 'must_change_password' => true]);
+            KartuAkun::tambah($u->username, $sandi, $u->name, $u->getRoleNames()->map(fn ($r) => Peran::from($r)->label())->join(', '));
+            $n++;
+        });
+        if (! $n) {
+            session()->flash('status', 'Tidak ada akun tanpa email yang belum pernah masuk.');
+
+            return null;
+        }
+
+        return $this->redirectRoute('akun.kartu');
     }
 
     protected function pastikanBolehUbah(User $u): void
@@ -172,6 +209,14 @@ class Index extends Component
             ->when($this->peran, fn ($q) => $q->role($this->peran))
             ->orderBy('name')->paginate(25);
 
-        return view('livewire.akun.index', ['users' => $users]);
+        $belum = AkunOtomatis::belumAktif()->whereDoesntHave('roles', fn ($r) => $r->where('name', Peran::Admin->value));
+
+        return view('livewire.akun.index', ['users' => $users, 'aktivasi' => [
+            'belum' => (clone $belum)->count(),
+            'email' => (clone $belum)->whereNotNull('email')->where('email', '!=', '')->whereNull('undangan_antri_at')->count(),
+            'tanpaEmail' => (clone $belum)->where(fn ($w) => $w->whereNull('email')->orWhere('email', ''))->when($this->peran, fn ($w) => $w->role($this->peran))->count(),
+            'antre' => User::query()->whereNotNull('undangan_antri_at')->count(),
+            'kartu' => KartuAkun::jumlah(),
+        ]]);
     }
 }

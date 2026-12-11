@@ -4,6 +4,7 @@
     <form method="POST" action="{{ route('password.store') }}" class="space-y-4">
         @csrf
         <input type="hidden" name="token" value="{{ $request->route('token') }}">
+        @if ($request->boolean('undangan'))<input type="hidden" name="undangan" value="1">@endif
         <div>
             <label class="label" for="email">Email</label>
             <input id="email" name="email" type="email" class="field !h-10" value="{{ old('email', $request->email) }}" required autocomplete="username">

@@ -8,6 +8,7 @@ use App\Models\Dosen;
 use App\Models\Mahasiswa;
 use App\Services\AkunOtomatis;
 use App\Support\BacaCsv;
+use App\Support\KartuAkun;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -131,6 +132,7 @@ class MahasiswaIndex extends Component
                 $m->update(['user_id' => $user->id]);
                 if ($sandi) {
                     $this->sandiBaru[] = [$m->nim, $sandi];
+                    KartuAkun::tambah($m->nim, $sandi, $m->nama, 'Mahasiswa');
                 }
             }
             if ($m->user) {
@@ -195,6 +197,7 @@ class MahasiswaIndex extends Component
                 $m->update(['user_id' => $user->id]);
                 if ($sandi) {
                     $this->sandiBaru[] = [$m->nim, $sandi];
+                    KartuAkun::tambah($m->nim, $sandi, $m->nama, 'Mahasiswa');
                 }
             }
             $ada ? $hasil['diperbarui']++ : $hasil['dibuat']++;

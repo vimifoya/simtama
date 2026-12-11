@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\AkunOtomatis;
 use App\Services\LayananUjian;
 use Illuminate\Support\Facades\Schedule;
 
@@ -15,4 +16,5 @@ Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=50')
 Schedule::command('queue:prune-failed --hours=720')->daily();
 
 // Pendaftaran seminar yang belum valid saat periode ditutup menjadi gugur.
+Schedule::call(fn () => app(AkunOtomatis::class)->kirimAntrean())->everyTenMinutes()->name('akun:undangan')->withoutOverlapping();
 Schedule::call(fn () => app(LayananUjian::class)->gugurkan())->dailyAt('00:30')->name('ujian:gugurkan')->withoutOverlapping();

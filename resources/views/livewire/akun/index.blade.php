@@ -14,6 +14,28 @@
         </div>
     </x-kepala>
 
+    @if ($aktivasi['belum'] || $aktivasi['kartu'] || $aktivasi['antre'])
+        <section class="card !py-3">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <span class="card-ikon"><x-ikon n="user-check" size="16" /></span>
+                <div class="min-w-0 flex-1 text-[13px]">
+                    <div class="font-bold text-navy">{{ $aktivasi['belum'] }} akun belum pernah masuk</div>
+                    <div class="muted">Bagikan sekaligus: cetak kartu akun untuk yang tanpa email, undangan email (dikirim bertahap maks {{ pengaturan('email.undangan_per_jam') }}/jam) untuk yang punya email.
+                        @if ($aktivasi['antre'])<span class="chip chip-info ml-1">{{ $aktivasi['antre'] }} undangan dalam antrean</span>@endif</div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    @if ($aktivasi['kartu'])<a href="{{ route('akun.kartu') }}" class="btn btn-gold btn-sm"><x-ikon n="printer" size="14" />Kartu akun ({{ $aktivasi['kartu'] }})</a>@endif
+                    @if ($aktivasi['tanpaEmail'])
+                        <button wire:click="sandiMassal" wire:confirm="Buat sandi sementara baru untuk {{ $aktivasi['tanpaEmail'] }} akun tanpa email{{ $peran ? ' (peran terpilih)' : '' }} yang belum pernah masuk, lalu cetak kartunya? Sandi lama mereka tidak berlaku lagi." class="btn btn-sm"><x-ikon n="printer" size="14" />Sandi baru & cetak kartu ({{ $aktivasi['tanpaEmail'] }})</button>
+                    @endif
+                    @if ($aktivasi['email'])
+                        <button wire:click="undangMassal" class="btn btn-soft btn-sm"><x-ikon n="mail" size="14" />Undang via email ({{ $aktivasi['email'] }})</button>
+                    @endif
+                </div>
+            </div>
+        </section>
+    @endif
+
     @if ($form)
         <x-form-panel wire:submit="simpan" :judul="$editId ? 'Ubah akun' : 'Akun baru'" :ikon="$editId ? 'pencil' : 'plus'">
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

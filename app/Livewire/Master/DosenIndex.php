@@ -7,6 +7,7 @@ use App\Enums\Peran;
 use App\Models\Dosen;
 use App\Services\AkunOtomatis;
 use App\Support\BacaCsv;
+use App\Support\KartuAkun;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -120,6 +121,7 @@ class DosenIndex extends Component
                 $dosen->update(['user_id' => $user->id]);
                 if ($sandi) {
                     $this->sandiBaru[] = [$login, $sandi];
+                    KartuAkun::tambah($login, $sandi, $dosen->nama_lengkap, 'Dosen');
                 }
             }
             $dosen->user?->update(['name' => $dosen->nama_lengkap, 'is_active' => $dosen->aktif]);
@@ -174,6 +176,7 @@ class DosenIndex extends Component
                 $dosen->update(['user_id' => $user->id]);
                 if ($sandi) {
                     $this->sandiBaru[] = [$login, $sandi];
+                    KartuAkun::tambah($login, $sandi, $dosen->nama_lengkap, 'Dosen');
                 }
             }
             $ada ? $hasil['diperbarui']++ : $hasil['dibuat']++;
