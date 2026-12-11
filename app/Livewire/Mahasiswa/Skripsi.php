@@ -15,6 +15,7 @@ use App\Services\LayananJudul;
 use App\Services\LayananPerubahan;
 use App\Services\LayananTawaran;
 use App\Services\PenyimpananBerkas;
+use App\Services\RekomendasiDosen;
 use App\Support\BatasUnggah;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
@@ -186,6 +187,17 @@ class Skripsi extends Component
         session()->flash('status', 'Permohonan '.($judul ? 'perubahan judul' : 'pindah jalur').' terkirim ke PU dan PP, lalu Koordinator Skripsi.');
     }
 
+    /** Pakai dosen yang disarankan sebagai usulan PU/PP. */
+    public function pakaiSaran(string $prop, int $id): void
+    {
+        abort_unless(in_array($prop, ['usul_pu_id', 'usul_pp_id'], true), 422);
+        $this->{$prop} = $id;
+        $lain = $prop === 'usul_pu_id' ? 'usul_pp_id' : 'usul_pu_id';
+        if ($this->{$lain} === $id) {
+            $this->{$lain} = null;
+        }
+    }
+
     /** Judul lain yang mirip dengan judul yang sedang diketik (pengajuan baru atau ganti judul). */
     protected function mirip(Mahasiswa $m): Collection
     {
@@ -229,6 +241,10 @@ class Skripsi extends Component
             'maksUbah' => BatasUnggah::mb('perubahan'),
             'perubahan' => $perubahan,
             'mirip' => $this->mirip($m),
+            'saran' => $this->form && mb_strlen(trim($this->judul)) >= 15 ? [
+                'pu' => app(RekomendasiDosen::class)->pembimbing($this->judul, $this->kbk ?: null, 'pu'),
+                'pp' => app(RekomendasiDosen::class)->pembimbing($this->judul, $this->kbk ?: null, 'pp'),
+            ] : ['pu' => collect(), 'pp' => collect()],
             'hambatanUbah' => $skripsi ? collect(PermohonanAcc::PERUBAHAN)->mapWithKeys(fn ($j) => [$j => app(LayananPerubahan::class)->hambatan($skripsi, $j)])->all() : [],
         ]);
     }

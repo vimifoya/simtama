@@ -7,6 +7,7 @@ use App\Models\Dosen;
 use App\Models\Ujian;
 use App\Models\UjianDosen;
 use App\Services\LayananUjian;
+use App\Services\RekomendasiDosen;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -31,6 +32,17 @@ class Penguji extends Component
         $this->pilihId = $id;
         $this->ketuaId = $u->penguji('ketua')?->dosen_id;
         $this->anggotaId = $u->penguji('anggota')?->dosen_id;
+    }
+
+    /** Pakai dosen yang disarankan. */
+    public function pakaiSaran(string $prop, int $id): void
+    {
+        abort_unless(in_array($prop, ['ketuaId', 'anggotaId'], true), 422);
+        $this->{$prop} = $id;
+        $lain = $prop === 'ketuaId' ? 'anggotaId' : 'ketuaId';
+        if ($this->{$lain} === $id) {
+            $this->{$lain} = null;
+        }
     }
 
     public function simpan(LayananUjian $layanan): void
@@ -61,6 +73,10 @@ class Penguji extends Component
         return view('livewire.koordinator.penguji', [
             'rows' => $rows,
             'terpilih' => $terpilih,
+            'saran' => $terpilih ? [
+                'ketua' => app(RekomendasiDosen::class)->penguji($terpilih, 'ketua'),
+                'anggota' => app(RekomendasiDosen::class)->penguji($terpilih, 'anggota'),
+            ] : null,
             'opsiKetua' => $opsi('ketua'),
             'opsiAnggota' => $opsi('anggota'),
             'jumlahPerlu' => Ujian::query()->where('status', StatusUjian::Terverifikasi)->count(),

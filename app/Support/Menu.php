@@ -62,6 +62,7 @@ class Menu
                 ['label' => 'Pengesahan data akademik', 'ikon' => 'graduation', 'route' => 'akademik.pengesahan', 'aktif' => 'akademik.pengesahan', 'izin' => $sahCadangan],
                 ['label' => 'Kelola Kompre', 'ikon' => 'clipboard', 'route' => 'kelola.kompre', 'aktif' => 'kelola.kompre', 'izin' => Izin::KelolaKompre],
                 ['label' => 'Mahasiswa transisi', 'ikon' => 'switch', 'route' => 'kelola.transisi', 'aktif' => 'kelola.transisi*', 'izin' => Izin::KelolaMaster],
+                ['label' => 'Arsip judul lama', 'ikon' => 'book', 'route' => 'kelola.arsip-judul', 'aktif' => 'kelola.arsip-judul', 'izin' => Izin::KelolaMaster],
                 ['label' => 'Verifikasi transisi', 'ikon' => 'check-circle', 'route' => 'transisi.verifikasi', 'aktif' => 'transisi.verifikasi', 'izin' => $verifUmum],
                 ['label' => 'Kelola seminar', 'ikon' => 'award', 'route' => 'kelola.ujian', 'aktif' => 'kelola.ujian*', 'izin' => Izin::KelolaUjian],
                 ['label' => 'Kelulusan', 'ikon' => 'graduation', 'route' => 'kelola.kelulusan', 'aktif' => 'kelola.kelulusan', 'izin' => fn (User $u) => $u->can(Izin::KelolaKelulusan->value) || $u->can(Izin::SetujuiSidang->value)],

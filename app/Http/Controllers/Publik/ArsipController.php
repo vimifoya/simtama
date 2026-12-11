@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Publik;
 use App\Enums\TahapSkripsi;
 use App\Http\Controllers\Controller;
 use App\Models\Skripsi;
+use App\Support\TeksIndonesia;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -25,9 +26,20 @@ class ArsipController extends Controller
         $tahun = (int) $request->query('tahun') ?: null;
 
         $rows = self::query()
-            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('judul', 'like', "%{$q}%")->orWhere('abstrak', 'like', "%{$q}%")
-                ->orWhereHas('mahasiswa', fn ($m) => $m->where('nama', 'like', "%{$q}%"))
-                ->orWhereHas('pembimbingAktif.dosen', fn ($d) => $d->where('nama', 'like', "%{$q}%"))))
+            ->when($q !== '', fn ($w) => $w->where(function ($x) use ($q) {
+                $cocok = fn ($y, string $t) => $y->where('judul', 'like', "%{$t}%")->orWhere('abstrak', 'like', "%{$t}%")->orWhere('ringkasan', 'like', "%{$t}%")
+                    ->orWhereHas('mahasiswa', fn ($m) => $m->where('nama', 'like', "%{$t}%"))
+                    ->orWhereHas('pembimbingAktif.dosen', fn ($d) => $d->where('nama', 'like', "%{$t}%"));
+                // Frasa utuh, atau semua kata dasarnya (klasifikasi ≈ pengklasifikasian).
+                $x->where(fn ($y) => $cocok($y, $q));
+                if ($dasar = array_values(array_unique(TeksIndonesia::token($q)))) {
+                    $x->orWhere(function ($y) use ($dasar, $cocok) {
+                        foreach ($dasar as $t) {
+                            $y->where(fn ($z) => $cocok($z, $t));
+                        }
+                    });
+                }
+            }))
             ->when($kbk, fn ($w) => $w->where('kbk', $kbk))
             ->when($tahun, fn ($w) => $w->whereYear('tgl_lulus', $tahun))
             ->orderByDesc('tgl_lulus')->orderByDesc('id')

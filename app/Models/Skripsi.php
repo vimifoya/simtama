@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\FaseBimbingan;
 use App\Enums\Jalur;
 use App\Enums\TahapSkripsi;
+use App\Models\Concerns\PunyaTokenJudul;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Skripsi extends Model
 {
+    use PunyaTokenJudul;
+
     protected $table = 'skripsi';
 
     protected $guarded = ['id'];

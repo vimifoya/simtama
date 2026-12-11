@@ -164,7 +164,7 @@
                     <div class="grid gap-3 sm:grid-cols-2">
                         <div class="sm:col-span-2"><label class="label">Judul</label><textarea wire:model.live.debounce.700ms="judul" rows="2" class="field font-semibold"></textarea>@error('judul')<p class="err">{{ $message }}</p>@enderror<x-judul-mirip :mirip="$mirip" /></div>
                         <div class="sm:col-span-2"><label class="label">Ringkasan (latar belakang, tujuan, metode)</label><textarea wire:model="ringkasan" rows="4" class="field"></textarea>@error('ringkasan')<p class="err">{{ $message }}</p>@enderror</div>
-                        <div><label class="label">KBK</label><select wire:model="kbk" class="field"><option value="">Pilih KBK</option>@foreach (config('simtama.kbk') as $k)<option>{{ $k }}</option>@endforeach</select>@error('kbk')<p class="err">{{ $message }}</p>@enderror</div>
+                        <div><label class="label">KBK</label><select wire:model.live="kbk" class="field"><option value="">Pilih KBK</option>@foreach (config('simtama.kbk') as $k)<option>{{ $k }}</option>@endforeach</select>@error('kbk')<p class="err">{{ $message }}</p>@enderror</div>
                         <div><span class="label">Jalur</span><div class="flex gap-1.5">@foreach (\App\Enums\Jalur::options() as $v => $l)<label class="pilihan flex-1 justify-center"><input type="radio" wire:model="jalur" value="{{ $v }}" class="text-navy focus:ring-navy-600">{{ $l }}</label>@endforeach</div></div>
 
                         <div class="sm:col-span-2 rounded-xl bg-slate-50 ring-1 ring-inset ring-slate-200 p-3">
@@ -178,7 +178,8 @@
                                             @foreach ($pilihanDosen as $d)
                                                 <option value="{{ $d['id'] }}" @disabled($d[$peran])>{{ $d['nama'] }}{{ $d[$peran] ? ' — '.$d[$peran] : ($d['homebase'] ? ' ('.$d['beban'].'/'.$kuota.')' : ' (luar)') }}</option>
                                             @endforeach
-                                        </select>@error($f)<p class="err">{{ $message }}</p>@enderror</div>
+                                        </select>@error($f)<p class="err">{{ $message }}</p>@enderror
+                                        <x-saran-dosen :saran="$saran[$peran]" :prop="$f" :pilih="$this->{$f}" /></div>
                                 @endforeach
                                 <div class="sm:col-span-2"><label class="label">Alasan usulan</label><input wire:model="alasan_usulan" class="field" placeholder="mis. sesuai bidang penelitian dosen">@error('alasan_usulan')<p class="err">{{ $message }}</p>@enderror</div>
                             </div>

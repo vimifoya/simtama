@@ -4,8 +4,8 @@
             <span class="card-ikon"><x-ikon n="clipboard" size="16" /></span>
             <div><div class="card-title">Syarat Kompre, judul & bimbingan</div><div class="card-sub">Panduan Skripsi 2026: 120 SKS, IPK 2,75, lulus bila nilai akhir ≥ 70 (50% Klaster 1 + 50% Klaster 2)</div></div>
         </div>
-        <div class="grid gap-3 grid-cols-2 sm:grid-cols-5 sm:max-w-3xl">
-            @foreach ([['kompreSks', 'SKS minimum', '1'], ['kompreIpk', 'IPK minimum', '0.01'], ['kompreLulus', 'Nilai lulus Kompre', '0.01'], ['minLog', 'Log bimbingan/fase', '1'], ['batasPa', 'Batas sah PA (hari kerja)', '1']] as [$prop, $label, $step])
+        <div class="grid gap-3 grid-cols-2 sm:grid-cols-4 lg:grid-cols-7">
+            @foreach ([['kompreSks', 'SKS minimum', '1'], ['kompreIpk', 'IPK minimum', '0.01'], ['kompreLulus', 'Nilai lulus Kompre', '0.01'], ['minLog', 'Log bimbingan/fase', '1'], ['batasPa', 'Batas sah PA (hari kerja)', '1'], ['miripAmbang', 'Judul mirip mulai (%)', '1'], ['miripMerah', 'Sangat mirip mulai (%)', '1']] as [$prop, $label, $step])
                 <div><label class="label">{{ $label }}</label><input wire:model="{{ $prop }}" type="number" step="{{ $step }}" class="field !h-10 text-lg font-bold text-navy text-center">@error($prop)<p class="err">{{ $message }}</p>@enderror</div>
             @endforeach
         </div>

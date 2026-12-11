@@ -38,6 +38,10 @@ class NilaiRevisi extends Component
 
     public string $pengingat = '';
 
+    public int $miripAmbang = 40;
+
+    public int $miripMerah = 70;
+
     public function mount(Pengaturan $p): void
     {
         $this->satuan = (string) $p->get('revisi.satuan');
@@ -49,6 +53,8 @@ class NilaiRevisi extends Component
         $this->wajibKompre = (bool) $p->get('judul.wajib_lulus_kompre');
         $this->minLog = (int) $p->get('bimbingan.min_log');
         $this->batasPa = (int) $p->get('akademik.batas_pa_hari');
+        $this->miripAmbang = (int) $p->get('kemiripan.ambang');
+        $this->miripMerah = (int) $p->get('kemiripan.merah');
         $this->transisiSebelum = (string) $p->get('kompre.transisi_sebelum');
         $this->pengingat = implode(', ', (array) $p->get('pengingat.hari'));
         $this->skala = SkalaNilai::query()->orderByDesc('nilai_min')->get(['huruf', 'nilai_min', 'bobot', 'lulus'])->toArray();
@@ -77,13 +83,16 @@ class NilaiRevisi extends Component
             'wajibKompre' => ['boolean'],
             'minLog' => ['required', 'integer', 'between:1,50'],
             'batasPa' => ['required', 'integer', 'between:1,30'],
+            'miripAmbang' => ['required', 'integer', 'between:10,95'],
+            'miripMerah' => ['required', 'integer', 'between:10,100', 'gte:miripAmbang'],
             'transisiSebelum' => ['nullable', 'date_format:Y-m-d'],
-        ], [], ['minLog' => 'log bimbingan minimal', 'kompreSks' => 'SKS minimum', 'kompreIpk' => 'IPK minimum', 'kompreLulus' => 'nilai lulus', 'batasPa' => 'batas pengesahan PA']);
+        ], [], ['minLog' => 'log bimbingan minimal', 'kompreSks' => 'SKS minimum', 'kompreIpk' => 'IPK minimum', 'kompreLulus' => 'nilai lulus', 'batasPa' => 'batas pengesahan PA', 'miripAmbang' => 'ambang judul mirip', 'miripMerah' => 'ambang sangat mirip']);
         $p->set([
             'kompre.sks_min' => $this->kompreSks, 'kompre.ipk_min' => (float) $this->kompreIpk,
             'kompre.nilai_lulus' => (float) $this->kompreLulus, 'judul.wajib_lulus_kompre' => $this->wajibKompre,
             'bimbingan.min_log' => $this->minLog,
             'akademik.batas_pa_hari' => $this->batasPa,
+            'kemiripan.ambang' => $this->miripAmbang, 'kemiripan.merah' => $this->miripMerah,
             'kompre.transisi_sebelum' => $this->transisiSebelum ?: null,
         ]);
         session()->flash('status', 'Syarat Kompre & judul disimpan.');

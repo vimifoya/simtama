@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Jalur;
+use App\Models\Concerns\PunyaTokenJudul;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** Judul/topik yang ditawarkan dosen (lihat App\Services\LayananTawaran). */
 class TawaranJudul extends Model
 {
+    use PunyaTokenJudul;
+
     protected $table = 'tawaran_judul';
 
     protected $guarded = ['id'];

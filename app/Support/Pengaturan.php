@@ -45,6 +45,9 @@ class Pengaturan
         'akademik.batas_pa_hari' => 3,
         // Pengingat tenggat (batas revisi, batas Semhas/Sidang): hari sebelum batas. Kosong = mati.
         'pengingat.hari' => [14, 3],
+        // Cek kemiripan judul (persen): tampil mulai `ambang`, ditandai merah mulai `merah`.
+        'kemiripan.ambang' => 40,
+        'kemiripan.merah' => 70,
         // Mahasiswa transisi: skripsi yang dimulai sebelum tanggal ini (Y-m-d) cukup lulus Kompre sebelum daftar Sidang.
         'kompre.transisi_sebelum' => null,
 

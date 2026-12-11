@@ -23,6 +23,7 @@
                         </select>
                         <p class="text-[11.5px] text-slate-400 mt-1">{{ $bantu }}</p>
                         @error($prop)<p class="err">{{ $message }}</p>@enderror
+                        <x-saran-dosen :saran="$saran[$prop === 'ketuaId' ? 'ketua' : 'anggota']" :prop="$prop" :pilih="$this->{$prop}" />
                     </div>
                 @endforeach
             </div>

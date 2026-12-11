@@ -55,6 +55,7 @@
                                 @endforeach
                             </select>
                             @error($f)<p class="err">{{ $message }}</p>@enderror
+                            <x-saran-dosen :saran="$saran[$f]" :prop="$f" :pilih="$this->{$f}" />
                         </div>
                     @endforeach
                     <div class="sm:col-span-2"><label class="label">Catatan untuk mahasiswa</label><textarea wire:model="catatan" rows="2" class="field" placeholder="Wajib bila meminta revisi atau menolak"></textarea>@error('catatan')<p class="err">{{ $message }}</p>@enderror</div>

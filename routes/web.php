@@ -116,6 +116,7 @@ Route::middleware('auth')->group(function () {
     Route::livewire('/kelola/kompre', Livewire\Staf\Kompre::class)->middleware('permission:kelola-kompre')->name('kelola.kompre');
     Route::livewire('/kelola/aktivasi', Livewire\Staf\Aktivasi::class)->middleware('permission:kelola-master')->name('kelola.aktivasi');
     Route::livewire('/kelola/aktivasi/layar', Livewire\Staf\AktivasiLayar::class)->middleware('permission:kelola-master')->name('kelola.aktivasi.layar');
+    Route::livewire('/kelola/arsip-judul', Livewire\Staf\ArsipJudul::class)->middleware('permission:kelola-master')->name('kelola.arsip-judul');
     Route::livewire('/kelola/transisi', Livewire\Staf\Transisi::class)->middleware('permission:kelola-master')->name('kelola.transisi');
     Route::livewire('/kelola/transisi/qr', Livewire\Staf\AktivasiTransisi::class)->middleware('permission:kelola-master')->name('kelola.transisi.qr');
     Route::livewire('/kelola/transisi/qr/layar', Livewire\Staf\AktivasiTransisiLayar::class)->middleware('permission:kelola-master')->name('kelola.transisi.layar');
