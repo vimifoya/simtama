@@ -7,14 +7,17 @@ use App\Enums\StatusJudul;
 use App\Models\Dosen;
 use App\Models\Mahasiswa;
 use App\Models\PermohonanAcc;
+use App\Models\TawaranJudul;
 use App\Services\BebanBimbingan;
 use App\Services\LayananBimbingan;
 use App\Services\LayananJudul;
 use App\Services\LayananPerubahan;
+use App\Services\LayananTawaran;
 use App\Services\PenyimpananBerkas;
 use App\Support\BatasUnggah;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -41,6 +44,10 @@ class Skripsi extends Component
 
     public $proposal;
 
+    /** Pengajuan dari judul tawaran dosen tempat mahasiswa terpilih. */
+    #[Url]
+    public ?int $dariTawaran = null;
+
     /** Form perubahan yang terbuka: ganti_judul | pindah_jalur | null. */
     public ?string $ubah = null;
 
@@ -61,9 +68,21 @@ class Skripsi extends Component
         return auth()->user()->mahasiswa()->firstOr(fn () => abort(403, 'Akun ini tidak terhubung ke data mahasiswa.'));
     }
 
-    public function mount(): void
+    public function mount(LayananTawaran $tawaran): void
     {
-        $this->mahasiswa();
+        $m = $this->mahasiswa();
+        $t = $this->dariTawaran ? $tawaran->terpilihBelumDiajukan($m) : null;
+        if ($t && $t->id === $this->dariTawaran) {
+            $this->judul = $t->judul;
+            $this->ringkasan = $t->deskripsi;
+            $this->kbk = $t->kbk;
+            $this->jalur = $t->jalur->value;
+            $this->usul_pu_id = $t->dosen_id;
+            $this->alasan_usulan = 'Judul tawaran dosen; saya terpilih sebagai peminat.';
+            $this->form = true;
+        } else {
+            $this->dariTawaran = null;
+        }
     }
 
     public function buka(LayananJudul $layanan): void
@@ -108,13 +127,17 @@ class Skripsi extends Component
         ]);
 
         $data = collect($d)->except('proposal')->map(fn ($v) => $v === '' ? null : $v)->all();
+        $t = $this->dariTawaran ? app(LayananTawaran::class)->terpilihBelumDiajukan($m) : null;
+        if ($t && $t->id === $this->dariTawaran) {
+            $data['tawaran_judul_id'] = $t->id;
+        }
         if ($this->proposal) {
             $data['proposal_id'] = $penyimpanan->simpan($this->proposal, 'judul/'.$m->nim, $m)->id;
         }
         $layanan->ajukan($m, $data, $revisi);
 
         $this->form = false;
-        $this->reset('proposal');
+        $this->reset('proposal', 'dariTawaran');
         session()->flash('status', 'Pengajuan judul terkirim ke Koordinator Skripsi.');
     }
 
@@ -184,6 +207,8 @@ class Skripsi extends Component
             'pengajuan' => $pengajuan,
             'terakhir' => $terakhir,
             'hambatan' => $layanan->hambatan($m),
+            'terpilih' => $skripsi ? null : app(LayananTawaran::class)->terpilihBelumDiajukan($m),
+            'jumlahTawaran' => $skripsi ? 0 : TawaranJudul::query()->tampil()->count(),
             'bolehRevisi' => $terakhir?->status === StatusJudul::Revisi,
             'pilihanDosen' => $pilihanDosen,
             'kuota' => $beban->kuota(),

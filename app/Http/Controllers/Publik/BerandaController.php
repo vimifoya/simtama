@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Dosen;
 use App\Models\Pengumuman;
 use App\Models\Skripsi;
+use App\Models\TawaranJudul;
 use App\Models\Ujian;
 use App\Models\Unduhan;
 use App\Support\PeriodePendaftaran;
@@ -44,6 +45,8 @@ class BerandaController extends Controller
 
         return view('publik.beranda', [
             'jadwal' => $jadwal,
+            'tawaran' => TawaranJudul::query()->tampil()->with('dosen')
+                ->withCount(['minat as terpilih_count' => fn ($q) => $q->where('status', 'dipilih')])->latest()->limit(9)->get(),
             'angka' => $angka,
             'pengumuman' => $pengumuman,
             'kategori' => $kategori,

@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\Jalur;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/** Judul/topik yang ditawarkan dosen (lihat App\Services\LayananTawaran). */
+class TawaranJudul extends Model
+{
+    protected $table = 'tawaran_judul';
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['jalur' => Jalur::class, 'terbuka' => 'boolean', 'kuota' => 'integer'];
+    }
+
+    public function dosen(): BelongsTo
+    {
+        return $this->belongsTo(Dosen::class);
+    }
+
+    public function minat(): HasMany
+    {
+        return $this->hasMany(MinatTawaran::class);
+    }
+
+    public function scopeTampil(Builder $q): void
+    {
+        $q->where('terbuka', true);
+    }
+
+    /** Jumlah mahasiswa terpilih (memakai withCount 'terpilih' bila dimuat). */
+    public function terisi(): int
+    {
+        return (int) ($this->terpilih_count ?? $this->minat()->where('status', 'dipilih')->count());
+    }
+
+    public function penuh(): bool
+    {
+        return $this->terisi() >= $this->kuota;
+    }
+}

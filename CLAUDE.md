@@ -55,6 +55,9 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   Verifikasi `/transisi/verifikasi` (`Transisi\Verifikasi`): Koord. Skripsi/staf/admin semua, Dosen PA & PU (isi.pu_id) miliknya; cukup satu; bisa koreksi, kembalikan (catatan), sahkan.
   Sahkan → `ImporMigrasi::bentuk` (skripsi `transisi=true`, ujian lama + penguji + scan BA; revisi belum selesai = ujian Selesai + PU/PP menunggu), Kompre lama `catatLama`, artikel/LoA.
   Selama belum sah (`Mahasiswa::menungguRiwayat`) judul diblokir; Kompre tidak diblokir tahap skripsi (ikut periode akhir bulan).
+- Judul tawaran dosen: `App\Services\LayananTawaran` (tabel `tawaran_judul`, `minat_tawaran`). Dosen yang lolos `BebanBimbingan::alasanTidakBisa(pu)` menawarkan judul di `/dosen/tawaran` (langsung tampil, tanpa ACC).
+  Mahasiswa melihat di `/mahasiswa/tawaran-judul` (juga beranda publik tanpa tombol); "Berminat" hanya bila lulus Kompre & tanpa skripsi aktif, maks `MAKS_MINAT` (3) menunggu; tawaran penuh tetap tampil, tombol nonaktif.
+  Dosen memilih peminat → minat lain mahasiswa itu batal, sisa peminat ditolak bila penuh → mahasiswa ke `/mahasiswa/skripsi?dariTawaran=id` (formulir terisi, usul PU = dosen, `pengajuan_judul.tawaran_judul_id`) → Koordinator Skripsi seperti biasa.
 - Absen audiens QR (opsional, nonaktif default): `App\Services\HadirQr`. Diizinkan di pengaturan `ujian.qr_audiens` (halaman Syarat), staf menyalakan per seminar
   di hari-H (`ujian.qr_aktif`, rahasia baru tiap dinyalakan). Kode = HMAC(rahasia, slot `ujian.qr_detik`), sah 2 slot ke belakang; halaman `/hadir/{ujian.kode}/{kode}`
   (`Mahasiswa\Hadir`) → "Saya hadir" → `tambahAudiens(..., 'qr')`. QR memakai APP_URL, jadi APP_URL harus alamat yang bisa dibuka dari HP.

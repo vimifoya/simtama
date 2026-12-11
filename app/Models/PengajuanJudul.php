@@ -28,6 +28,11 @@ class PengajuanJudul extends Model
         return $this->belongsTo(Skripsi::class);
     }
 
+    public function tawaran(): BelongsTo
+    {
+        return $this->belongsTo(TawaranJudul::class, 'tawaran_judul_id');
+    }
+
     public function usulPu(): BelongsTo
     {
         return $this->belongsTo(Dosen::class, 'usul_pu_id');

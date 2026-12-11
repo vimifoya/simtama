@@ -20,7 +20,7 @@
         <div class="max-w-6xl mx-auto px-4 md:px-6 flex items-center gap-3 h-16">
             <a href="{{ route('beranda') }}"><x-logo /></a>
             <nav class="hidden md:flex gap-0.5 ml-4 text-[13.5px] font-semibold" aria-label="Bagian halaman">
-                @foreach (['pengumuman' => 'Pengumuman', 'jadwal' => 'Jadwal ujian', 'unduhan' => 'Unduhan', 'alur' => 'Alur skripsi'] as $id => $label)
+                @foreach (['pengumuman' => 'Pengumuman', 'jadwal' => 'Jadwal ujian', 'tawaran' => 'Judul tawaran', 'unduhan' => 'Unduhan', 'alur' => 'Alur skripsi'] as $id => $label)
                     <a class="px-3 py-2 rounded-lg text-navy-100/85 hover:bg-white/[.07] hover:text-white" href="{{ route('beranda') }}#{{ $id }}">{{ $label }}</a>
                 @endforeach
             </nav>
@@ -32,7 +32,7 @@
         </div>
         @if ($gelap)
             <nav class="md:hidden flex gap-1.5 overflow-x-auto px-4 pb-2.5 -mt-1 text-[12.5px] font-semibold bd-tanpa-scrollbar" aria-label="Bagian halaman">
-                @foreach (['pengumuman' => 'Pengumuman', 'jadwal' => 'Jadwal', 'unduhan' => 'Unduhan', 'alur' => 'Alur'] as $id => $label)
+                @foreach (['pengumuman' => 'Pengumuman', 'jadwal' => 'Jadwal', 'tawaran' => 'Tawaran', 'unduhan' => 'Unduhan', 'alur' => 'Alur'] as $id => $label)
                     <a class="shrink-0 px-3 py-1.5 rounded-full bg-white/[.06] ring-1 ring-inset ring-white/10 text-navy-100/90" href="#{{ $id }}">{{ $label }}</a>
                 @endforeach
             </nav>
@@ -51,7 +51,7 @@
             <div>
                 <p class="bd-label !text-gold/80 mb-3">Jelajahi</p>
                 <ul class="space-y-1.5">
-                    @foreach (['pengumuman' => 'Pengumuman', 'jadwal' => 'Jadwal ujian', 'unduhan' => 'Unduhan', 'alur' => 'Alur skripsi'] as $id => $label)
+                    @foreach (['pengumuman' => 'Pengumuman', 'jadwal' => 'Jadwal ujian', 'tawaran' => 'Judul tawaran', 'unduhan' => 'Unduhan', 'alur' => 'Alur skripsi'] as $id => $label)
                         <li><a href="{{ route('beranda') }}#{{ $id }}" class="hover:text-white">{{ $label }}</a></li>
                     @endforeach
                 </ul>

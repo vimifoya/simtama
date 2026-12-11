@@ -73,6 +73,7 @@ Route::middleware('auth')->group(function () {
         Route::livewire('/seminar', Livewire\Mahasiswa\Ujian::class)->name('ujian');
         Route::livewire('/artikel', Livewire\Mahasiswa\Artikel::class)->name('artikel');
         Route::livewire('/riwayat-transisi', Livewire\Mahasiswa\RiwayatTransisi::class)->name('transisi');
+        Route::livewire('/tawaran-judul', Livewire\Mahasiswa\TawaranJudul::class)->name('tawaran');
     });
 
     // Dosen (peran kontekstual: PA, PU/PP, penguji)
@@ -81,6 +82,7 @@ Route::middleware('auth')->group(function () {
         Route::livewire('/bimbingan', Livewire\Dosen\Bimbingan::class)->name('bimbingan');
         Route::livewire('/persetujuan', Livewire\Dosen\Persetujuan::class)->name('persetujuan');
         Route::livewire('/ujian', Livewire\Dosen\Ujian::class)->name('ujian');
+        Route::livewire('/tawaran', Livewire\Dosen\Tawaran::class)->name('tawaran');
     });
 
     Route::middleware('permission:putuskan-judul')->prefix('koordinator')->name('koord.')->group(function () {

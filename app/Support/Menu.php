@@ -27,6 +27,7 @@ class Menu
             ['grup' => 'Tugas akhir', 'item' => [
                 ['label' => 'Riwayat skripsi (transisi)', 'ikon' => 'switch', 'route' => 'mahasiswa.transisi', 'aktif' => 'mahasiswa.transisi', 'izin' => $riwayat],
                 ['label' => 'Ujian Kompre', 'ikon' => 'clipboard', 'route' => 'mahasiswa.kompre', 'aktif' => 'mahasiswa.kompre', 'izin' => $mhs],
+                ['label' => 'Judul tawaran dosen', 'ikon' => 'sparkles', 'route' => 'mahasiswa.tawaran', 'aktif' => 'mahasiswa.tawaran', 'izin' => fn (User $u) => $mhs($u) && ! $punyaSkripsi($u)],
                 ['label' => 'Skripsi saya', 'ikon' => 'book', 'route' => 'mahasiswa.skripsi', 'aktif' => 'mahasiswa.skripsi', 'izin' => $mhs],
                 ['label' => 'Bimbingan', 'ikon' => 'layers', 'route' => 'mahasiswa.bimbingan', 'aktif' => 'mahasiswa.bimbingan', 'izin' => $punyaSkripsi],
                 ['label' => 'Artikel & LoA', 'ikon' => 'file', 'route' => 'mahasiswa.artikel', 'aktif' => 'mahasiswa.artikel', 'izin' => $publikasi],
@@ -36,6 +37,7 @@ class Menu
                 ['label' => 'Mahasiswa bimbingan', 'ikon' => 'users', 'route' => 'dosen.bimbingan', 'aktif' => 'dosen.bimbingan', 'izin' => $dsn],
                 ['label' => 'Persetujuan', 'ikon' => 'check-circle', 'route' => 'dosen.persetujuan', 'aktif' => 'dosen.persetujuan', 'izin' => $dsn],
                 ['label' => 'Seminar & ujian', 'ikon' => 'award', 'route' => 'dosen.ujian', 'aktif' => 'dosen.ujian', 'izin' => $dsn],
+                ['label' => 'Tawaran judul', 'ikon' => 'sparkles', 'route' => 'dosen.tawaran', 'aktif' => 'dosen.tawaran', 'izin' => $dsn],
                 ['label' => 'Kompre (PA & penguji)', 'ikon' => 'clipboard', 'route' => 'dosen.kompre', 'aktif' => 'dosen.kompre', 'izin' => $dsn],
                 ['label' => 'Verifikasi transisi', 'ikon' => 'switch', 'route' => 'transisi.verifikasi', 'aktif' => 'transisi.verifikasi', 'izin' => $verifDosen],
             ]],

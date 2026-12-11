@@ -34,6 +34,11 @@ class Dosen extends Model
         return $this->hasMany(Mahasiswa::class, 'dosen_pa_id');
     }
 
+    public function tawaranJudul(): HasMany
+    {
+        return $this->hasMany(TawaranJudul::class);
+    }
+
     public function pembimbing(): HasMany
     {
         return $this->hasMany(Pembimbing::class);

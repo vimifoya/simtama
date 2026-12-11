@@ -214,9 +214,30 @@
             @endif
         </section>
 
+        {{-- ================= TAWARAN JUDUL ================= --}}
+        <section id="tawaran" class="scroll-mt-28 pt-12 md:pt-16 bd-muncul" aria-labelledby="hTawaran">
+            @include('publik.partials.kepala-bagian', ['no' => '03', 'eyebrow' => 'Dari dosen', 'id' => 'hTawaran', 'judul' => 'Judul tawaran dosen', 'sub' => 'Masuk ke SIMTAMA untuk menyatakan minat. Minat bisa dikirim setelah lulus Kompre.'])
+            @if ($tawaran->isNotEmpty())
+                <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($tawaran as $t)
+                        <article class="rounded-2xl bg-white/[.03] ring-1 ring-inset ring-white/[.08] p-4 flex flex-col">
+                            <div class="flex flex-wrap gap-1.5">
+                                <span class="bd-chip bd-chip-info">{{ $t->kbk }}</span>
+                                @if ($t->penuh())<span class="bd-chip bd-chip-warn">Penuh</span>@else<span class="bd-chip bd-chip-ok">{{ $t->terisi() }}/{{ $t->kuota }} terisi</span>@endif
+                            </div>
+                            <h3 class="text-[14px] font-bold text-white mt-2 leading-snug line-clamp-3">{{ $t->judul }}</h3>
+                            <p class="text-[12.5px] text-slate-400 mt-1">{{ $t->dosen->nama_lengkap }} · {{ $t->jalur->label() }}</p>
+                        </article>
+                    @endforeach
+                </div>
+            @else
+                @include('publik.partials.kosong-gelap', ['ikon' => 'send', 'judul' => 'Belum ada judul tawaran', 'pesan' => 'Judul yang ditawarkan dosen akan tampil di sini.'])
+            @endif
+        </section>
+
         {{-- ================= UNDUHAN ================= --}}
         <section id="unduhan" class="scroll-mt-28 pt-12 md:pt-16 bd-muncul" aria-labelledby="hUnduh">
-            @include('publik.partials.kepala-bagian', ['no' => '03', 'eyebrow' => 'Berkas resmi', 'id' => 'hUnduh', 'judul' => 'Unduhan', 'sub' => 'Panduan skripsi dan template lampiran yang dipakai di setiap tahap.'])
+            @include('publik.partials.kepala-bagian', ['no' => '04', 'eyebrow' => 'Berkas resmi', 'id' => 'hUnduh', 'judul' => 'Unduhan', 'sub' => 'Panduan skripsi dan template lampiran yang dipakai di setiap tahap.'])
             @php($warnaEkst = fn ($e) => ['PDF' => 'bg-rose-500/15 text-rose-300 ring-rose-400/25', 'DOC' => 'bg-sky-500/15 text-sky-300 ring-sky-400/25', 'DOCX' => 'bg-sky-500/15 text-sky-300 ring-sky-400/25', 'XLS' => 'bg-emerald-500/15 text-emerald-300 ring-emerald-400/25', 'XLSX' => 'bg-emerald-500/15 text-emerald-300 ring-emerald-400/25', 'PPT' => 'bg-orange-500/15 text-orange-300 ring-orange-400/25', 'PPTX' => 'bg-orange-500/15 text-orange-300 ring-orange-400/25'][$e] ?? 'bg-white/[.06] text-navy-100 ring-white/10')
             @if ($utama)
                 <a href="{{ route('unduh.panduan') }}" class="group relative overflow-hidden flex flex-wrap sm:flex-nowrap gap-4 items-center rounded-2xl p-4 md:p-5 bg-gradient-to-r from-gold/[.15] via-gold/[.05] to-transparent ring-1 ring-inset ring-gold/30 hover:ring-gold/60 transition">
@@ -252,7 +273,7 @@
 
         {{-- ================= ALUR ================= --}}
         <section id="alur" class="min-w-0 scroll-mt-28 pt-12 md:pt-16 bd-muncul" aria-labelledby="hAlur">
-            @include('publik.partials.kepala-bagian', ['no' => '04', 'eyebrow' => 'Dari judul sampai lulus', 'id' => 'hAlur', 'judul' => 'Alur skripsi', 'sub' => $alur['jalur'][$jalur]['catatan']])
+            @include('publik.partials.kepala-bagian', ['no' => '05', 'eyebrow' => 'Dari judul sampai lulus', 'id' => 'hAlur', 'judul' => 'Alur skripsi', 'sub' => $alur['jalur'][$jalur]['catatan']])
             <div class="bd-kaca p-4 md:p-6">
             <div class="flex justify-end mb-5 -mt-1">
                 <div class="flex gap-1 p-1 rounded-xl bg-black/20 ring-1 ring-inset ring-white/[.06] overflow-x-auto max-w-full bd-tanpa-scrollbar">

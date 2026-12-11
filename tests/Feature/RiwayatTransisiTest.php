@@ -21,6 +21,7 @@ use App\Services\LayananKompre;
 use App\Services\LayananTransisi;
 use App\Services\LayananUjian;
 use App\Support\KartuAkun;
+use App\Support\Tugas;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -132,7 +133,7 @@ class RiwayatTransisiTest extends TestCase
         $this->assertSame('dikirim', $r->status);
         $this->assertSame($this->pu->id, $r->nilai('pu_id'));
         // Lencana angka di sidebar verifikator.
-        $this->assertSame(1, \App\Support\Tugas::perMenu($this->pu->user)['/transisi/verifikasi'] ?? 0);
+        $this->assertSame(1, Tugas::perMenu($this->pu->user)['/transisi/verifikasi'] ?? 0);
         $this->actingAs($this->pu->user)->get(route('dosen.bimbingan'))->assertSee('1 perlu ditindaklanjuti');
 
         // PU & PA boleh memverifikasi; dosen lain tidak.

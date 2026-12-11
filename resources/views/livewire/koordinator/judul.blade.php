@@ -75,7 +75,7 @@
             <tbody>
             @forelse ($rows as $p)
                 <tr wire:key="p{{ $p->id }}" @class(['bg-gold-50/40' => $pilihId === $p->id])>
-                    <td class="td-utama max-w-[420px]"><div class="text-[12px] text-slate-500"><span class="font-semibold text-slate-700">{{ $p->mahasiswa->nama }}</span> · <span class="font-mono">{{ $p->mahasiswa->nim }}</span> · {{ $p->created_at->translatedFormat('j M') }}</div><div class="font-semibold text-slate-800 leading-snug line-clamp-2">{{ $p->judul }}</div></td>
+                    <td class="td-utama max-w-[420px]"><div class="text-[12px] text-slate-500"><span class="font-semibold text-slate-700">{{ $p->mahasiswa->nama }}</span> · <span class="font-mono">{{ $p->mahasiswa->nim }}</span> · {{ $p->created_at->translatedFormat('j M') }}</div><div class="font-semibold text-slate-800 leading-snug line-clamp-2">{{ $p->judul }}</div>@if ($p->tawaran_judul_id)<span class="chip chip-info mt-0.5">Dari tawaran dosen</span>@endif</td>
                     <td data-label="KBK" class="text-slate-600 text-[12.5px]">{{ $p->kbk }}</td>
                     <td data-label="Pembimbing" class="td-lebar text-[12.5px]">
                         @if ($p->skripsi)

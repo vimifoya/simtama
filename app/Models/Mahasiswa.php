@@ -61,6 +61,11 @@ class Mahasiswa extends Model
         return $this->hasOne(Skripsi::class)->where('aktif', true)->latestOfMany();
     }
 
+    public function minatTawaran(): HasMany
+    {
+        return $this->hasMany(MinatTawaran::class);
+    }
+
     public function riwayatTransisi(): HasOne
     {
         return $this->hasOne(RiwayatTransisi::class);

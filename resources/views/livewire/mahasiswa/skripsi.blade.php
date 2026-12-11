@@ -116,6 +116,19 @@
                 </x-form-panel>
             @endif
         @else
+            @if ($terpilih && ! $form)
+                <section class="card !bg-emerald-50 ring-1 ring-inset ring-emerald-200 flex flex-wrap items-center gap-3">
+                    <x-ikon n="check-circle" size="20" class="text-emerald-600" />
+                    <div class="min-w-0 flex-1"><div class="font-bold text-emerald-900">Anda terpilih oleh {{ $terpilih->dosen->nama_lengkap }}</div><div class="text-[12.5px] text-emerald-800">{{ $terpilih->judul }}</div></div>
+                    <a href="{{ route('mahasiswa.skripsi', ['dariTawaran' => $terpilih->id]) }}" class="btn btn-gold btn-sm"><x-ikon n="send" size="14" />Ajukan judul ini</a>
+                </section>
+            @elseif ($jumlahTawaran && ! $form)
+                <a href="{{ route('mahasiswa.tawaran') }}" wire:navigate class="card flex items-center gap-3 hover:ring-navy-200">
+                    <x-ikon n="sparkles" size="18" class="text-gold-700" />
+                    <span class="flex-1 text-[13px]"><b class="text-navy">{{ $jumlahTawaran }} judul tawaran dosen</b> tersedia. Lihat dan nyatakan minat.</span>
+                    <x-ikon n="chevron-right" size="16" class="text-slate-400" />
+                </a>
+            @endif
             <section class="card">
                 <div class="flex flex-wrap items-start gap-3">
                     <span class="w-10 h-10 rounded-xl bg-navy text-gold flex items-center justify-center shrink-0"><x-ikon n="send" size="18" /></span>
@@ -146,7 +159,7 @@
             </section>
 
             @if ($form)
-                <x-form-panel wire:submit="kirim" judul="Pengajuan judul" ikon="send">
+                <x-form-panel wire:submit="kirim" :judul="$dariTawaran ? 'Pengajuan judul dari tawaran dosen' : 'Pengajuan judul'" ikon="send">
                     @error('form')<p class="err mb-2">{{ $message }}</p>@enderror
                     <div class="grid gap-3 sm:grid-cols-2">
                         <div class="sm:col-span-2"><label class="label">Judul</label><textarea wire:model="judul" rows="2" class="field font-semibold"></textarea>@error('judul')<p class="err">{{ $message }}</p>@enderror</div>

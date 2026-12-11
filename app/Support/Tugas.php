@@ -9,6 +9,7 @@ use App\Enums\StatusUjian;
 use App\Models\BimbinganLog;
 use App\Models\KomprePendaftaran;
 use App\Models\Mahasiswa;
+use App\Models\MinatTawaran;
 use App\Models\PengajuanJudul;
 use App\Models\PermohonanAcc;
 use App\Models\Persetujuan;
@@ -16,6 +17,7 @@ use App\Models\Skripsi;
 use App\Models\Ujian;
 use App\Models\UjianDosen;
 use App\Models\User;
+use App\Services\LayananTawaran;
 use App\Services\LayananTransisi;
 
 /** Daftar hal yang menunggu tindakan pengguna (kartu "Perlu tindakan" di beranda + lencana angka di sidebar). */
@@ -54,11 +56,15 @@ class Tugas
     protected static function hitung(User $user): array
     {
         $t = [];
-        if ($m = $user->mahasiswa) {
+        $m = $user->mahasiswa;
+        if ($m) {
             $r = $m->riwayatTransisi()->whereIn('status', ['draf', 'ditolak'])->first();
             if ($r) {
                 $t[] = ['switch', $r->status === 'ditolak' ? 'Riwayat skripsi perlu diperbaiki' : 'Riwayat skripsi belum dikirim', 1, route('mahasiswa.transisi')];
             }
+        }
+        if ($m && app(LayananTawaran::class)->terpilihBelumDiajukan($m)) {
+            $t[] = ['send', 'Anda terpilih di tawaran judul, ajukan judulnya', 1, route('mahasiswa.skripsi')];
         }
         if ($user->can(Izin::KelolaMaster->value)) {
             $t[] = ['user-check', 'Pendaftar akun (QR) perlu ditinjau', Mahasiswa::query()->whereNotNull('daftar_mandiri_at')->whereNull('ditinjau_at')->count(), route('kelola.aktivasi')];
@@ -88,6 +94,7 @@ class Tugas
             $t[] = ['award', 'Administrasi akhir perlu diperiksa', Skripsi::where('aktif', true)->where('akhir_status', 'diajukan')->count(), route('kelola.kelulusan')];
         }
         if ($dosen = $user->dosen) {
+            $t[] = ['send', 'Peminat tawaran judul menunggu pilihan', MinatTawaran::query()->where('status', 'menunggu')->whereHas('tawaran', fn ($q) => $q->where('dosen_id', $dosen->id))->count(), route('dosen.tawaran')];
             $t[] = ['book', 'Log bimbingan menunggu persetujuan', BimbinganLog::where('dosen_id', $dosen->id)->where('status', 'menunggu')->count(), route('dosen.persetujuan')];
             $t[] = ['check-circle', 'Permohonan ACC / rekomendasi', Persetujuan::where('dosen_id', $dosen->id)->where('status', 'menunggu')->whereHas('permohonan', fn ($q) => $q->where('status', 'menunggu'))->count(), route('dosen.persetujuan')];
             $t[] = ['award', 'Nilai seminar belum Anda isi', UjianDosen::where('dosen_id', $dosen->id)->whereIn('kehadiran', ['luring', 'daring'])->whereNull('dinilai_at')->whereHas('ujian', fn ($q) => $q->where('status', StatusUjian::Berlangsung))->count(), route('dosen.ujian')];
