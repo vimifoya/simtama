@@ -140,6 +140,9 @@
     .bd-form .muted { @apply text-navy-100/70; }
     .bd-form .label { @apply text-navy-100/80; }
     .bd-form .field { @apply bg-white/[.05] text-white ring-white/15 placeholder:text-navy-300/50 focus:ring-gold/70 focus:bg-white/[.08]; }
+    /* Daftar pilihan <select> dirender OS: paksa skema gelap agar teks putih tidak di atas latar putih. */
+    .bd-form select.field, .bd-form input.field[type=date] { color-scheme: dark; }
+    .bd-form select.field option { @apply bg-navy-900 text-white; }
     .bd-form .field-cari > svg, .bd-form .sandi-mata { @apply text-navy-300; }
     .bd-form .sandi-mata:hover { @apply text-white; }
     .bd-form .err { @apply text-rose-300; }
