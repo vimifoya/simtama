@@ -63,7 +63,7 @@
             @endif
 
             @if ($mhsSaya->isNotEmpty())
-                @php $nBim = $mhsSaya->where('bimbingan', true)->count(); @endphp
+                @php $nBim = $mhsSaya->filter(fn ($r) => array_intersect(['PU', 'PP'], $r['peran']))->count(); @endphp
                 <section class="card">
                     <div class="card-head !mb-2">
                         <span class="card-ikon"><x-ikon n="users" size="16" /></span>

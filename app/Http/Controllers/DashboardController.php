@@ -7,6 +7,7 @@ use App\Enums\Peran;
 use App\Enums\StatusJudul;
 use App\Enums\StatusKompre;
 use App\Enums\StatusUjian;
+use App\Enums\TahapSkripsi;
 use App\Models\BimbinganLog;
 use App\Models\Dosen;
 use App\Models\KomprePendaftaran;
@@ -89,16 +90,26 @@ class DashboardController extends Controller
             ->with('skripsi.mahasiswa.user.foto')->get();
         foreach ($bimbingan as $p) {
             $m = $p->skripsi->mahasiswa;
-            $daftar[$m->id] ??= ['mhs' => $m, 'peran' => [], 'tahap' => $p->skripsi->tahap->label(), 'bimbingan' => true];
+            $daftar[$m->id] ??= ['mhs' => $m, 'peran' => [], 'tahap' => $p->skripsi->tahap->label(), 'urut' => $this->urutTahap($p->skripsi->tahap)];
             $daftar[$m->id]['peran'][] = strtoupper($p->peran);
         }
         $pa = Mahasiswa::query()->aktif()->where('dosen_pa_id', $dosen->id)->with('user.foto', 'skripsiAktif')->orderBy('nim')->get();
         foreach ($pa as $m) {
-            $daftar[$m->id] ??= ['mhs' => $m, 'peran' => [], 'tahap' => $m->skripsiAktif?->tahap->label(), 'bimbingan' => false];
+            $daftar[$m->id] ??= ['mhs' => $m, 'peran' => [], 'tahap' => $m->skripsiAktif?->tahap->label(), 'urut' => $this->urutTahap($m->skripsiAktif?->tahap)];
             $daftar[$m->id]['peran'][] = 'PA';
         }
 
-        return collect($daftar)->sortBy([['bimbingan', 'desc'], fn ($a, $b) => strcmp($a['mhs']->nim, $b['mhs']->nim)])->values();
+        // Urut menurut tahap alur (proposal → administrasi akhir), lalu yang belum mulai skripsi, yang lulus paling bawah.
+        return collect($daftar)->sortBy([['urut', 'asc'], fn ($a, $b) => strcmp($a['mhs']->nim, $b['mhs']->nim)])->values();
+    }
+
+    private function urutTahap(?TahapSkripsi $t): int
+    {
+        return match (true) {
+            $t === null => 90,
+            $t === TahapSkripsi::Lulus => 99,
+            default => array_search($t, TahapSkripsi::cases(), true),
+        };
     }
 
     /** Daftar hal yang menunggu tindakan pengguna, sesuai peran & data. */
