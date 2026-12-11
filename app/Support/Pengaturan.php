@@ -46,6 +46,8 @@ class Pengaturan
         // Seminar/sidang.
         'sempro.sks_min' => 132,
         'ujian.min_audiens' => 15,
+        'ujian.qr_audiens' => false, // izinkan absen audiens lewat QR (tetap diaktifkan staf per seminar)
+        'ujian.qr_detik' => 30, // kode QR berganti tiap n detik
         'ujian.durasi_menit' => 120,
         'ujian.naskah_hari' => 3, // naskah fisik paling lambat H-n (hari kerja dosen)
         'ujian.ruang' => ['Ruang Seminar Informatika', 'Ruang Sidang Fakultas Teknik'],

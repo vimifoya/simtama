@@ -68,6 +68,10 @@ class Syarat extends Component
 
     public $turnitin = 20;
 
+    public bool $qrAudiens = false;
+
+    public int $qrDetik = 30;
+
     public function mount(Pengaturan $p): void
     {
         $this->ruang = implode("\n", (array) $p->get('ujian.ruang'));
@@ -81,6 +85,8 @@ class Syarat extends Component
         $this->maksSidang = (int) $p->get('sidang.maks_bulan');
         $this->toefl = (int) $p->get('sidang.toefl_min');
         $this->turnitin = (float) $p->get('sidang.turnitin_maks');
+        $this->qrAudiens = (bool) $p->get('ujian.qr_audiens');
+        $this->qrDetik = (int) $p->get('ujian.qr_detik');
     }
 
     /** Tab: jenis ujian + administrasi akhir. @return array<string, string> */
@@ -197,6 +203,7 @@ class Syarat extends Component
             'maksSidang' => ['required', 'integer', 'between:1,60'],
             'toefl' => ['required', 'integer', 'between:0,700'],
             'turnitin' => ['required', 'numeric', 'between:0,100'],
+            'qrDetik' => ['required', 'integer', 'between:10,300'],
         ], [], ['minAudiens' => 'minimal audiens', 'sksSempro' => 'SKS minimal', 'sksSemhas' => 'SKS minimal', 'sksSidang' => 'SKS minimal', 'naskahHari' => 'batas naskah', 'maksSemhas' => 'batas bulan', 'maksSidang' => 'batas bulan']);
         $p->set([
             'ujian.ruang' => collect(preg_split('/\R/', $this->ruang))->map(fn ($r) => trim($r))->filter()->unique()->values()->all(),
@@ -210,6 +217,8 @@ class Syarat extends Component
             'sidang.maks_bulan' => $this->maksSidang,
             'sidang.toefl_min' => $this->toefl,
             'sidang.turnitin_maks' => (float) $this->turnitin,
+            'ujian.qr_audiens' => $this->qrAudiens,
+            'ujian.qr_detik' => $this->qrDetik,
         ]);
         session()->flash('status', 'Aturan seminar disimpan.');
     }

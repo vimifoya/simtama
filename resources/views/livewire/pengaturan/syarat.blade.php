@@ -83,6 +83,10 @@
             <div><label class="label">Minimal audiens</label><input wire:model="minAudiens" type="number" class="field">@error('minAudiens')<p class="err">{{ $message }}</p>@enderror</div>
             <div><label class="label">Durasi (menit)</label><input wire:model="durasi" type="number" class="field">@error('durasi')<p class="err">{{ $message }}</p>@enderror</div>
             <div><label class="label">Naskah fisik H-</label><input wire:model="naskahHari" type="number" class="field"><p class="text-[11px] text-slate-400 mt-0.5">hari kerja dosen</p>@error('naskahHari')<p class="err">{{ $message }}</p>@enderror</div>
+            <div class="col-span-2 rounded-lg bg-slate-50 ring-1 ring-inset ring-slate-200 px-3 py-2.5">
+                <label class="flex items-start gap-2 text-[13px]"><input type="checkbox" wire:model.live="qrAudiens" class="cek mt-0.5"><span><strong class="text-slate-800">Izinkan absen audiens lewat QR</strong><span class="block text-[11.5px] text-slate-500">Opsional. Pencatatan NPM oleh staf tetap utama; staf menyalakan QR per seminar pada hari-H.</span></span></label>
+                @if ($qrAudiens)<div class="mt-2 flex items-center gap-2"><label class="label !mb-0">Kode berganti tiap</label><input wire:model="qrDetik" type="number" class="field !w-20 !h-8"><span class="text-[12px] text-slate-500">detik</span></div>@error('qrDetik')<p class="err">{{ $message }}</p>@enderror @endif
+            </div>
             <div class="col-span-2"><label class="label">Daftar ruang (satu per baris)</label><textarea wire:model="ruang" rows="4" class="field"></textarea>@error('ruang')<p class="err">{{ $message }}</p>@enderror</div>
         </div>
         <div class="flex justify-end mt-3 pt-3 border-t border-slate-100"><button class="btn"><x-ikon n="check" size="16" />Simpan aturan</button></div>

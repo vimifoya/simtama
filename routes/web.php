@@ -40,6 +40,8 @@ Route::middleware('auth')->group(function () {
     })->name('notifikasi.buka');
 
     // Mahasiswa (halaman mengecek sendiri akun terhubung ke data mahasiswa)
+    Route::livewire('/hadir/{ujian}/{kode}', Livewire\Mahasiswa\Hadir::class)->middleware('throttle:30,1')->name('hadir');
+
     Route::prefix('mahasiswa')->name('mahasiswa.')->group(function () {
         Route::livewire('/kompre', Livewire\Mahasiswa\Kompre::class)->name('kompre');
         Route::livewire('/skripsi', Livewire\Mahasiswa\Skripsi::class)->name('skripsi');

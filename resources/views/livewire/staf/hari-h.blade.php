@@ -1,5 +1,5 @@
 @php use App\Enums\StatusUjian as S; $m = $u->skripsi->mahasiswa; $bisaUbah = in_array($u->status, [S::Dijadwalkan, S::Berlangsung], true); @endphp
-<div class="flex flex-col gap-4">
+<div class="flex flex-col gap-4" @if ($u->qr_aktif) wire:poll.{{ $qr['detik'] }}s @endif>
     <div class="flex flex-wrap items-center gap-2">
         <a href="{{ route('kelola.ujian', ['periode' => $u->periode_id]) }}" wire:navigate class="btn btn-ghost btn-sm"><x-ikon n="arrow-left" size="14" />Kelola seminar</a>
         <x-status-chip :status="$u->status" />
@@ -67,6 +67,39 @@
                     <div @class(['rounded-lg ring-1 ring-inset py-1.5', 'bg-emerald-50 ring-emerald-100' => $n >= $min, 'bg-slate-50 ring-slate-100' => $n < $min])><div class="text-[18px] font-extrabold tabular-nums text-navy">{{ $n }}<span class="text-[11px] text-slate-400 font-semibold">/{{ $min }}</span></div><div class="text-[11px] text-slate-500">{{ $l }}</div></div>
                 @endforeach
             </div>
+            @if ($qr['izin'] && $bisaUbah)
+                <div x-data="{ besar: false }" class="mb-3 rounded-xl ring-1 ring-inset {{ $u->qr_aktif ? 'ring-gold/40 bg-gold-50/40' : 'ring-slate-200 bg-slate-50' }} p-3">
+                    <div class="flex items-center gap-2">
+                        <x-ikon n="sparkles" size="15" class="text-navy" />
+                        <span class="text-[13px] font-bold text-navy flex-1">Absen QR (opsional)</span>
+                        @if ($u->qr_aktif)
+                            <span class="chip chip-ok">{{ $qr['jumlah'] }} lewat QR</span>
+                            <button wire:click="aturQr(false)" class="btn btn-ghost btn-sm">Matikan</button>
+                        @else
+                            <button wire:click="aturQr(true)" @disabled($qr['hambatan']) class="btn btn-soft btn-sm"><x-ikon n="power" size="14" />Nyalakan</button>
+                        @endif
+                    </div>
+                    @if ($u->qr_aktif)
+                        <div class="flex items-center gap-3 mt-2.5">
+                            <button type="button" x-on:click="besar = true" class="shrink-0 rounded-lg bg-white ring-1 ring-slate-200 p-1.5 hover:ring-navy-300" aria-label="Perbesar QR"><img src="{{ $qr['gambar'] }}" alt="QR daftar hadir" class="w-28 h-28"></button>
+                            <div class="text-[12px] text-slate-600 space-y-1">
+                                <p>Tampilkan di layar ruangan. Audiens yang sudah masuk SIMTAMA memindai lalu menekan <strong>Saya hadir</strong>.</p>
+                                <p class="text-slate-400">Kode berganti tiap {{ $qr['detik'] }} detik, jadi foto QR yang dikirim ke luar ruangan cepat kedaluwarsa.</p>
+                                <button type="button" x-on:click="besar = true" class="link">Perbesar untuk proyektor</button>
+                            </div>
+                        </div>
+                        <div x-show="besar" x-cloak x-on:keydown.escape.window="besar = false" class="fixed inset-0 z-50 bg-navy flex flex-col items-center justify-center gap-5 p-6 text-center">
+                            <div class="text-gold text-[13px] font-bold uppercase tracking-widest">{{ $u->judulLengkap() }} · {{ $m->nama }}</div>
+                            <div class="bg-white rounded-2xl p-4"><img src="{{ $qr['gambar'] }}" alt="QR daftar hadir" class="w-[min(70vh,80vw)] h-[min(70vh,80vw)]"></div>
+                            <div class="text-white text-[18px] font-bold">Pindai, lalu tekan “Saya hadir” · <span class="text-gold tabular-nums">{{ $komposisi['total'] }}</span> audiens tercatat</div>
+                            <button type="button" x-on:click="besar = false" class="btn btn-ghost !bg-white/10 !text-white !ring-white/20">Tutup</button>
+                        </div>
+                    @elseif ($qr['hambatan'])
+                        <p class="text-[11.5px] text-slate-500 mt-1.5">{{ implode(' ', $qr['hambatan']) }}</p>
+                    @endif
+                    @error('qr')<p class="err">{{ $message }}</p>@enderror
+                </div>
+            @endif
             @if ($u->status !== S::BatalKuorum && $u->status !== S::RevisiDisetujui)
                 <form wire:submit="tambah" class="flex gap-2" x-on:audiens-ditambah.window="$refs.nim.focus()">
                     <input x-ref="nim" wire:model="nim" class="field font-mono" placeholder="Ketik NPM lalu Enter" autocomplete="off" inputmode="text">
@@ -79,6 +112,7 @@
                     <li class="py-1.5 flex items-center gap-2 text-[13px]" wire:key="a{{ $a->id }}">
                         <span class="font-mono text-[12px] text-slate-400 w-[92px] shrink-0">{{ $a->mahasiswa->nim }}</span>
                         <span class="truncate flex-1">{{ $a->mahasiswa->nama }}</span>
+                        @if ($a->metode === 'qr')<span class="chip chip-navy !text-[10px]">QR</span>@endif
                         <span class="text-[11px] text-slate-400">{{ $a->created_at->format('H:i') }}</span>
                         @if ($bisaUbah)<button wire:click="hapus({{ $a->id }})" class="btn btn-ghost btn-icon !h-7 !w-7" aria-label="Hapus"><x-ikon n="x" size="13" /></button>@endif
                     </li>
