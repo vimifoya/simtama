@@ -77,6 +77,28 @@ class JadwalKontakDosenTest extends TestCase
         Livewire::actingAs($lain->user)->test(Profil::class, ['dosen' => $this->pp])->assertForbidden();
     }
 
+    public function test_templat_pesan_wa_dan_email(): void
+    {
+        $isi = ['dosen' => 'Dr. A', 'nama' => 'Budi', 'npm' => 'G1A1', 'judul' => '', 'peran' => 'Dosen PA'];
+        $this->assertSame('Halo Dr. A, saya Budi (G1A1).', LayananKontakDosen::isiTemplat('Halo {dosen}, saya {nama} ({npm})[, judul "{judul}"].', $isi));
+        $this->assertSame('Halo, judul "X".', LayananKontakDosen::isiTemplat('Halo[, judul "{judul}"].', ['judul' => 'X'] + $isi));
+        $this->assertSame('[Bimbingan] G1A1 - Budi', LayananKontakDosen::isiTemplat('[Bimbingan] {npm} - {nama}', $isi));
+
+        $s = $this->skripsi('G1A022431');
+        $this->pu->update(['email' => 'pu@contoh.ac.id']);
+        Livewire::actingAs($this->pu->user)->test(JadwalKontak::class)
+            ->set('kontak.kontak_wa', true)->set('kontak.wa', '081234567890')
+            ->set('kontak.templat_wa', 'Permisi {dosen}, saya {nama} ({peran}).')->set('kontak.templat_email', 'Konsultasi {npm}')
+            ->assertSee('saya Nama Mahasiswa (Pembimbing Utama)')->call('simpanKontak')->assertHasNoErrors();
+        $t = app(LayananKontakDosen::class)->tautan($this->pu->fresh(), $s->mahasiswa);
+        $this->assertStringContainsString(rawurlencode('saya Mhs G1A022431 (Pembimbing Utama).'), $t['wa']);
+        $this->assertStringEndsWith(rawurlencode('Konsultasi G1A022431'), $t['email']);
+
+        // Dosen lain tanpa templat → bawaan prodi (judul ikut karena PP).
+        $this->pp->update(['kontak_wa' => true, 'wa' => '0811', 'kontak_email' => false]);
+        $this->assertStringContainsString(rawurlencode('judul "Judul G1A022431"'), app(LayananKontakDosen::class)->tautan($this->pp->fresh(), $s->mahasiswa)['wa']);
+    }
+
     public function test_pengumuman_ke_sasaran(): void
     {
         Notification::fake();

@@ -31,6 +31,16 @@
 
         <section class="card">
             <div class="card-head">
+                <span class="card-ikon"><x-ikon n="phone" size="16" /></span>
+                <div><div class="card-title">Pesan pembuka ke dosen</div><div class="card-sub">Terisi otomatis saat mahasiswa menekan tombol WhatsApp/Email di kartu dosen. Dosen bisa memakai pesannya sendiri.</div></div>
+            </div>
+            <p class="text-[11.5px] text-slate-500 mb-2">Isian: <code>{dosen}</code> <code>{nama}</code> <code>{npm}</code> <code>{judul}</code> <code>{peran}</code>. Bagian dalam <code>[ ]</code> hilang bila isiannya kosong.</p>
+            <label class="label">Pesan WhatsApp</label><textarea wire:model="templatWa" rows="3" class="field"></textarea>@error('templatWa')<p class="err">{{ $message }}</p>@enderror
+            <label class="label mt-2">Subjek email</label><input wire:model="templatEmail" class="field">@error('templatEmail')<p class="err">{{ $message }}</p>@enderror
+        </section>
+
+        <section class="card">
+            <div class="card-head">
                 <span class="card-ikon"><x-ikon n="calendar" size="16" /></span>
                 <div><div class="card-title">Hari kerja</div><div class="card-sub">Dua kalender terpisah; hari libur berlaku untuk keduanya</div></div>
             </div>

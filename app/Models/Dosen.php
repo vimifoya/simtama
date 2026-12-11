@@ -17,7 +17,7 @@ class Dosen extends Model
     protected $fillable = [
         'user_id', 'nip', 'nidn', 'nama', 'gelar_depan', 'gelar_belakang',
         'homebase', 'instansi', 'kbk', 'jabatan', 'pendidikan', 'email', 'phone', 'aktif',
-        'kontak_email', 'kontak_wa', 'wa', 'kontak_jam', 'kontak_catatan', 'cuti_dari', 'cuti_sampai', 'cuti_ket',
+        'kontak_email', 'kontak_wa', 'wa', 'kontak_jam', 'kontak_catatan', 'templat_wa', 'templat_email', 'cuti_dari', 'cuti_sampai', 'cuti_ket',
     ];
 
     protected function casts(): array

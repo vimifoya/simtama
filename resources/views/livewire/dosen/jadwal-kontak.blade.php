@@ -104,6 +104,18 @@
             @endif
             <label class="label mt-2">Jam boleh dihubungi <span class="text-slate-400 font-normal">(opsional)</span></label><input wire:model="kontak.kontak_jam" class="field" placeholder="mis. hari kerja 08.00–16.00">
             <label class="label mt-2">Catatan <span class="text-slate-400 font-normal">(opsional)</span></label><input wire:model="kontak.kontak_catatan" class="field" placeholder="mis. sebutkan nama & NPM di awal pesan">
+            <details class="mt-3 group" @if ($kontak['templat_wa'] || $kontak['templat_email']) open @endif>
+                <summary class="cursor-pointer text-[12.5px] font-semibold text-navy-500 select-none">Pesan pembuka dari mahasiswa</summary>
+                <p class="text-[11.5px] text-slate-500 mt-1.5">Isian: <code>{dosen}</code> <code>{nama}</code> <code>{npm}</code> <code>{judul}</code> <code>{peran}</code>. Bagian dalam <code>[ ]</code> hilang bila isiannya kosong. Kosongkan untuk memakai pesan bawaan prodi.</p>
+                @if ($kontak['kontak_wa'] ?? false)
+                    <label class="label mt-2">Pesan WhatsApp</label><textarea wire:model.live.debounce.500ms="kontak.templat_wa" rows="3" class="field" placeholder="{{ $templatWa }}"></textarea>@error('kontak.templat_wa')<p class="err">{{ $message }}</p>@enderror
+                    <p class="text-[11.5px] text-slate-500 mt-1 rounded-md bg-emerald-50/60 px-2 py-1.5">{{ $contoh['wa'] }}</p>
+                @endif
+                @if ($kontak['kontak_email'] ?? false)
+                    <label class="label mt-2">Subjek email</label><input wire:model.live.debounce.500ms="kontak.templat_email" class="field" placeholder="{{ $templatEmail }}">@error('kontak.templat_email')<p class="err">{{ $message }}</p>@enderror
+                    <p class="text-[11.5px] text-slate-500 mt-1 rounded-md bg-slate-50 px-2 py-1.5">{{ $contoh['email'] }}</p>
+                @endif
+            </details>
             <div class="flex mt-3"><button class="btn btn-sm ml-auto"><x-ikon n="check" size="14" />Simpan</button></div>
         </form>
 

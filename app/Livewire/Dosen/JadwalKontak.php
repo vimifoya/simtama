@@ -50,6 +50,7 @@ class JadwalKontak extends Component
         $this->kontak = [
             'kontak_email' => $d->kontak_email, 'kontak_wa' => $d->kontak_wa, 'wa' => (string) ($d->wa ?: $d->phone),
             'kontak_jam' => (string) $d->kontak_jam, 'kontak_catatan' => (string) $d->kontak_catatan,
+            'templat_wa' => (string) $d->templat_wa, 'templat_email' => (string) $d->templat_email,
         ];
         $this->cuti = ['cuti_dari' => $d->cuti_dari?->toDateString() ?? '', 'cuti_sampai' => $d->cuti_sampai?->toDateString() ?? '', 'cuti_ket' => (string) $d->cuti_ket];
     }
@@ -67,6 +68,8 @@ class JadwalKontak extends Component
             'kontak.wa' => [Rule::requiredIf((bool) ($this->kontak['kontak_wa'] ?? false)), 'nullable', 'regex:/^[0-9+\s-]{9,20}$/'],
             'kontak.kontak_jam' => ['nullable', 'string', 'max:100'],
             'kontak.kontak_catatan' => ['nullable', 'string', 'max:255'],
+            'kontak.templat_wa' => ['nullable', 'string', 'max:500'],
+            'kontak.templat_email' => ['nullable', 'string', 'max:200'],
         ], ['kontak.wa.regex' => 'Nomor WA tidak valid.'], ['kontak.wa' => 'nomor WA']);
         if (! $this->kontak['kontak_email'] && ! $this->kontak['kontak_wa']) {
             $this->addError('kontak.kontak_email', 'Pilih minimal satu cara dihubungi.');
@@ -186,6 +189,17 @@ class JadwalKontak extends Component
         }
     }
 
+    /** Pratinjau pesan WA & subjek email dengan data contoh. */
+    protected function contoh(LayananKontakDosen $layanan, Dosen $d): array
+    {
+        $isian = ['dosen' => $d->nama_lengkap, 'nama' => 'Nama Mahasiswa', 'npm' => 'G1A022001', 'judul' => 'Judul Skripsi Mahasiswa', 'peran' => 'Pembimbing Utama'];
+
+        return [
+            'wa' => LayananKontakDosen::isiTemplat(($this->kontak['templat_wa'] ?? '') ?: (string) pengaturan('kontak.templat_wa'), $isian),
+            'email' => LayananKontakDosen::isiTemplat(($this->kontak['templat_email'] ?? '') ?: (string) pengaturan('kontak.templat_email'), $isian),
+        ];
+    }
+
     public function render(LayananKontakDosen $layanan)
     {
         $d = $this->dosen()->load('jadwalBimbingan', 'user');
@@ -197,6 +211,9 @@ class JadwalKontak extends Component
             'bimbingan' => $layanan->mahasiswaBimbingan($d),
             'daftarUmum' => $d->pengumumanDosen()->withCount('penerima')->with('lampiran')->orderByDesc('disematkan')->latest()->limit(30)->get(),
             'maksMb' => BatasUnggah::mb('pengumuman_dosen'),
+            'templatWa' => (string) pengaturan('kontak.templat_wa'),
+            'templatEmail' => (string) pengaturan('kontak.templat_email'),
+            'contoh' => $this->contoh($layanan, $d),
         ]);
     }
 }

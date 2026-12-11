@@ -122,20 +122,54 @@ class LayananKontakDosen
     /** Tautan sesuai kanal yang dipilih dosen: ['wa' => url, 'email' => url]. Pesan pembuka terisi bila ada mahasiswa. */
     public function tautan(Dosen $d, ?Mahasiswa $m = null): array
     {
-        $judul = $m && array_intersect(['PU', 'PP'], $this->peranTerhadap($m, $d)) ? $m->skripsiAktif?->judul : null;
+        $isian = $m ? $this->isianTemplat($d, $m) : null;
         $hasil = [];
         if ($d->kontak_wa && ($wa = $this->nomorWa($d))) {
-            $teks = $m
-                ? "Assalamu'alaikum / Selamat pagi, {$d->nama_lengkap}. Saya {$m->nama} (NPM {$m->nim})".($judul ? ", mahasiswa bimbingan dengan judul \"{$judul}\"" : '').'. '
-                : '';
-            $hasil['wa'] = 'https://wa.me/'.$wa.($teks ? '?text='.rawurlencode($teks) : '');
+            $teks = $isian ? self::isiTemplat($d->templat_wa ?: (string) pengaturan('kontak.templat_wa'), $isian) : '';
+            $hasil['wa'] = 'https://wa.me/'.$wa.($teks !== '' ? '?text='.rawurlencode($teks) : '');
         }
         if ($d->kontak_email && ($email = $this->emailDosen($d))) {
-            $subjek = $m ? "[Bimbingan] {$m->nim} - {$m->nama}" : '';
-            $hasil['email'] = 'mailto:'.$email.($subjek ? '?subject='.rawurlencode($subjek) : '');
+            $subjek = $isian ? self::isiTemplat($d->templat_email ?: (string) pengaturan('kontak.templat_email'), $isian) : '';
+            $hasil['email'] = 'mailto:'.$email.($subjek !== '' ? '?subject='.rawurlencode($subjek) : '');
         }
 
         return $hasil;
+    }
+
+    /** Nilai isian templat untuk pasangan dosen–mahasiswa. Judul hanya untuk mahasiswa bimbingan (PU/PP). */
+    public function isianTemplat(Dosen $d, Mahasiswa $m): array
+    {
+        $peran = array_merge($this->peranTerhadap($m, $d), $this->jabatan($d));
+        $label = ['PU' => 'Pembimbing Utama', 'PP' => 'Pembimbing Pendamping', 'PA' => 'Dosen PA', 'KS' => 'Koordinator Skripsi', 'KP' => 'Koordinator Prodi'];
+
+        return [
+            'dosen' => $d->nama_lengkap,
+            'nama' => $m->nama,
+            'npm' => $m->nim,
+            'judul' => array_intersect(['PU', 'PP'], $peran) ? (string) $m->skripsiAktif?->judul : '',
+            'peran' => implode(', ', array_map(fn ($p) => $label[$p] ?? $p, array_unique($peran))),
+        ];
+    }
+
+    /** Ganti {isian}; bagian dalam [ ] dihapus bila ada isian di dalamnya yang kosong. */
+    public static function isiTemplat(string $templat, array $isian): string
+    {
+        $ganti = fn (string $t) => preg_replace_callback('/\{(\w+)\}/', fn ($x) => array_key_exists($x[1], $isian) ? (string) $isian[$x[1]] : $x[0], $t);
+        $t = preg_replace_callback('/\[([^\[\]]*)\]/', function ($x) use ($isian, $ganti) {
+            preg_match_all('/\{(\w+)\}/', $x[1], $k);
+            if ($k[1] === []) {
+                return $x[0]; // tanpa isian: kurung siku tetap, mis. "[Bimbingan]"
+            }
+            foreach ($k[1] as $kunci) {
+                if (array_key_exists($kunci, $isian) && trim((string) $isian[$kunci]) === '') {
+                    return '';
+                }
+            }
+
+            return $ganti($x[1]);
+        }, $templat);
+
+        return trim(preg_replace('/[ \t]+/', ' ', $ganti($t)));
     }
 
     /** Buat pengumuman, tetapkan penerima, kirim notifikasi (in-app + email lewat antrean). */

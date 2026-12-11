@@ -46,6 +46,10 @@ class Pengaturan
         // Mahasiswa transisi: skripsi yang dimulai sebelum tanggal ini (Y-m-d) cukup lulus Kompre sebelum daftar Sidang.
         'kompre.transisi_sebelum' => null,
 
+        // Pesan pembuka WA & subjek email ke dosen. Isian: {dosen} {nama} {npm} {judul} {peran}; bagian [ ] hilang bila isiannya kosong.
+        'kontak.templat_wa' => "Assalamu'alaikum / Selamat pagi, {dosen}. Saya {nama} (NPM {npm})[, mahasiswa bimbingan dengan judul \"{judul}\"]. ",
+        'kontak.templat_email' => '[Bimbingan] {npm} - {nama}',
+
         // Bimbingan: jumlah log disetujui minimal per fase (pengganti 10 ttd kartu bimbingan).
         'bimbingan.min_log' => 10,
 
