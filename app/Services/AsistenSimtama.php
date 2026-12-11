@@ -21,6 +21,7 @@ use App\Support\KontakProdi;
 use App\Support\RapikanTanya;
 use App\Support\TeksIndonesia;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
@@ -188,7 +189,7 @@ class AsistenSimtama
             $f = $faq[0]['faq'];
             $yakin = $faq[0]['skor'] >= self::COCOK;
             if ($catat) {
-                $f->increment('dipakai');
+                DB::table('faq')->where('id', $f->id)->increment('dipakai'); // tanpa updated_at: FAQ bawaan tetap dianggap belum diubah staf
                 if (! $yakin) {
                     $this->catat($tanya, $dasar, $user);
                 }
