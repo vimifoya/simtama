@@ -78,8 +78,6 @@ class Aktivasi extends Component
             'url' => $url,
             'gambar' => $url ? KodeQr::dataUri($url, 10) : null,
             'detik' => $a->detik(),
-            'sisa' => $a->detik() - now()->getTimestamp() % $a->detik(),
-            'slot' => $a->slot(),
             'sampai' => $a->sampai(),
             'pilihan' => AktivasiAkun::VERIFIKASI,
             'stat' => [

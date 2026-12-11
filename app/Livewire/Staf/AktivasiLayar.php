@@ -21,8 +21,6 @@ class AktivasiLayar extends Component
         return view('livewire.staf.aktivasi-layar', [
             'gambar' => $url ? KodeQr::dataUri($url, 12) : null,
             'detik' => $a->detik(),
-            'sisa' => $a->detik() - now()->getTimestamp() % $a->detik(),
-            'slot' => $a->slot(),
             'label' => AktivasiAkun::VERIFIKASI[$a->verifikasi()],
             'hariIni' => Mahasiswa::query()->where('daftar_mandiri_at', '>=', today())->count(),
         ]);

@@ -11,7 +11,7 @@
                     <button wire:click="akhiri" wire:confirm="Akhiri sesi pendaftaran sekarang?" class="btn btn-danger btn-sm"><x-ikon n="power" size="14" />Akhiri sesi</button>
                 </div>
                 <img src="{{ $gambar }}" alt="QR pendaftaran akun" class="w-full max-w-[420px] aspect-square mt-3 rounded-xl ring-1 ring-slate-200">
-                <x-hitung-qr :sisa="$sisa" :detik="$detik" :slot="$slot" class="max-w-[420px] mt-2 text-[15px]" />
+                <x-hitung-qr :detik="$detik" class="max-w-[420px] mt-2 text-[15px]" />
                 <p class="mt-3 text-lg font-extrabold text-navy">Pindai untuk daftar akun SIMTAMA</p>
                 <p class="muted text-[13px]">Siapkan NPM, {{ strtolower($pilihan[$verifikasi]) }}, email aktif, dan foto wajah.</p>
                 
