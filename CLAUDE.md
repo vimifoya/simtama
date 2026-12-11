@@ -70,7 +70,7 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   `aktivasi.verifikasi` (tgl_lahir | nik4), foto, sandi. NPM/nama dirapikan `App\Support\FormatData` (pola NPM & angkatan di `config('simtama.npm')`, juga dipakai form/impor staf).
   NPM yang sudah ada di master dengan data verifikasi harus cocok; sekali per NPM (`users.diaktifkan_at`); 5 salah = kunci 15 menit.
   Staf meninjau `mahasiswa.daftar_mandiri_at` tanpa `ditinjau_at` (Sesuai / Nonaktifkan) di layar yang sama.
-- Foto profil: `App\Services\FotoProfil` (browser memotong/atur posisi lewat komponen `x-unggah-foto` tanpa Alpine, server selalu mengompres ulang ke JPEG 400×400 q78 ≈ 20–40 KB),
+- Foto profil: `App\Services\FotoProfil` (browser memotong/atur posisi lewat komponen `x-unggah-foto` tanpa Alpine, server selalu mengompres ulang ke JPEG 600×600 q78 ≈ 40–70 KB),
   `users.foto_id` → `berkas` (folder `foto`, pemilik User), tampil lewat `/foto/{uuid}` dengan salinan lokal `storage/app/foto-cache`. Avatar `x-avatar` (tampil di data master/akun; `ubah` = tautan ke `/akun/{user}/foto`, staf/admin mengganti/menghapus foto akun lain, tercatat `log_admin` aksi ganti_foto, foto admin hanya oleh admin).
   Wajib untuk mahasiswa (`config('simtama.foto_wajib_mahasiswa')`): aktivasi QR mewajibkan foto, middleware `PastikanAkunAktif` mengarahkan mahasiswa tanpa foto ke profil. Tes mematikannya di `Tests\TestCase`.
 - Akses unduh berkas privat: `Berkas::bolehDilihat()` menurut pemiliknya (Ujian, Skripsi, Mahasiswa, Persyaratan).

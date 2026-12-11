@@ -12,12 +12,12 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Foto profil. Browser memotong & mengatur posisi (komponen x-unggah-foto), lalu server
  * selalu mengompres ulang ke JPEG persegi kecil agar storage tidak cepat penuh
- * (±20–40 KB per foto) dan isi unggahan tidak pernah disimpan mentah.
+ * (±40–70 KB per foto, 600 px agar tetap tajam saat diperbesar) dan isi unggahan tidak pernah disimpan mentah.
  * Wajib untuk mahasiswa, opsional untuk peran lain.
  */
 class FotoProfil
 {
-    public const UKURAN = 400;
+    public const UKURAN = 600;
 
     public const KUALITAS = 78;
 

@@ -54,9 +54,9 @@ class FotoProfilTest extends TestCase
         $masuk = self::dataUrl();
         $jpeg = app(FotoProfil::class)->olah($masuk);
         [$w, $h, $tipe] = getimagesizefromstring($jpeg);
-        $this->assertSame([400, 400, IMAGETYPE_JPEG], [$w, $h, $tipe]);
+        $this->assertSame([600, 600, IMAGETYPE_JPEG], [$w, $h, $tipe]);
         $this->assertLessThan(strlen($masuk), strlen($jpeg));
-        $this->assertLessThan(60 * 1024, strlen($jpeg));
+        $this->assertLessThan(120 * 1024, strlen($jpeg));
     }
 
     public function test_bukan_gambar_ditolak(): void
