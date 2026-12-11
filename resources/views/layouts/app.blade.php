@@ -116,6 +116,7 @@
     </div>
 </div>
 <x-toast />
+<livewire:asisten />
 {{-- Perbesar foto: elemen apa pun memanggil $dispatch('lihat-foto', { src, nama }). --}}
 <div x-data="{ src: null, nama: '' }" @lihat-foto.window="src = $event.detail.src; nama = $event.detail.nama" @keydown.escape.window="src = null"
      x-show="src" x-transition.opacity x-cloak @click="src = null"

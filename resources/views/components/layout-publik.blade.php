@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css'])
+    @livewireStyles
 </head>
 <body @class(['font-sans', 'bd-body' => $gelap])>
 <div class="min-h-screen flex flex-col">
@@ -75,5 +76,9 @@
         </div>
     </footer>
 </div>
+@guest
+    <livewire:asisten />
+@endguest
+@livewireScripts
 </body>
 </html>

@@ -111,6 +111,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:kelola-pengumuman')->prefix('kelola')->name('kelola.')->group(function () {
         Route::livewire('/pengumuman', Livewire\Kelola\PengumumanIndex::class)->name('pengumuman');
         Route::livewire('/unduhan', Livewire\Kelola\UnduhanIndex::class)->name('unduhan');
+        Route::livewire('/faq', Livewire\Kelola\FaqIndex::class)->name('faq');
     });
 
     Route::livewire('/kelola/kompre', Livewire\Staf\Kompre::class)->middleware('permission:kelola-kompre')->name('kelola.kompre');

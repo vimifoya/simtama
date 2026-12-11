@@ -79,6 +79,7 @@ class Menu
             ]],
             ['grup' => 'Informasi publik', 'item' => [
                 ['label' => 'Pengumuman', 'ikon' => 'megaphone', 'route' => 'kelola.pengumuman', 'aktif' => 'kelola.pengumuman*', 'izin' => Izin::KelolaPengumuman],
+                ['label' => 'Asisten & FAQ', 'ikon' => 'sparkles', 'route' => 'kelola.faq', 'aktif' => 'kelola.faq', 'izin' => Izin::KelolaPengumuman],
                 ['label' => 'Unduhan', 'ikon' => 'download', 'route' => 'kelola.unduhan', 'aktif' => 'kelola.unduhan*', 'izin' => Izin::KelolaPengumuman],
             ]],
             ['grup' => 'Admin', 'item' => [
