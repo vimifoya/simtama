@@ -17,6 +17,7 @@ use App\Models\Skripsi;
 use App\Models\Ujian;
 use App\Models\UjianDosen;
 use App\Models\User;
+use App\Services\LayananAkademik;
 use App\Services\LayananTawaran;
 use App\Services\LayananTransisi;
 
@@ -62,6 +63,12 @@ class Tugas
             if ($r) {
                 $t[] = ['switch', $r->status === 'ditolak' ? 'Riwayat skripsi perlu diperbaiki' : 'Riwayat skripsi belum dikirim', 1, route('mahasiswa.transisi')];
             }
+        }
+        if ($m && ($ak = app(LayananAkademik::class))->berlaku($m) && ! $ak->menunggu($m) && $ak->hambatan($m)) {
+            $t[] = ['graduation', 'Data akademik perlu diisi/diperbarui', 1, route('mahasiswa.akademik')];
+        }
+        if ($user->dosen || LayananAkademik::peranCadangan($user)) {
+            $t[] = ['graduation', 'Data akademik menunggu pengesahan', app(LayananAkademik::class)->jumlahTugas($user), route('akademik.pengesahan')];
         }
         if ($m && app(LayananTawaran::class)->terpilihBelumDiajukan($m)) {
             $t[] = ['send', 'Anda terpilih di tawaran judul, ajukan judulnya', 1, route('mahasiswa.skripsi')];

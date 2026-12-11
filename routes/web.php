@@ -74,6 +74,7 @@ Route::middleware('auth')->group(function () {
         Route::livewire('/artikel', Livewire\Mahasiswa\Artikel::class)->name('artikel');
         Route::livewire('/riwayat-transisi', Livewire\Mahasiswa\RiwayatTransisi::class)->name('transisi');
         Route::livewire('/tawaran-judul', Livewire\Mahasiswa\TawaranJudul::class)->name('tawaran');
+        Route::livewire('/data-akademik', Livewire\Mahasiswa\DataAkademik::class)->name('akademik');
     });
 
     // Dosen (peran kontekstual: PA, PU/PP, penguji)
@@ -113,6 +114,7 @@ Route::middleware('auth')->group(function () {
     Route::livewire('/kelola/transisi/qr', Livewire\Staf\AktivasiTransisi::class)->middleware('permission:kelola-master')->name('kelola.transisi.qr');
     Route::livewire('/kelola/transisi/qr/layar', Livewire\Staf\AktivasiTransisiLayar::class)->middleware('permission:kelola-master')->name('kelola.transisi.layar');
     Route::livewire('/transisi/verifikasi', Livewire\Transisi\Verifikasi::class)->name('transisi.verifikasi');
+    Route::livewire('/data-akademik/pengesahan', Livewire\Akademik\Pengesahan::class)->name('akademik.pengesahan');
     Route::livewire('/koordinator-prodi/rekomendasi-sidang', Livewire\KoordinatorProdi\RekomendasiSidang::class)->middleware('permission:setujui-sidang')->name('kaprodi.sidang');
     Route::livewire('/kelola/kelulusan', Livewire\Staf\Kelulusan::class)->middleware('permission:kelola-kelulusan|setujui-sidang')->name('kelola.kelulusan');
     Route::get('/kelulusan/{skripsi}/lembar-nilai', [KelulusanController::class, 'lembarNilai'])->name('kelulusan.pdf');

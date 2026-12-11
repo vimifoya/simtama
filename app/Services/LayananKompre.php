@@ -34,8 +34,10 @@ class LayananKompre
 
             return $alasan;
         }
+        $akademik = app(LayananAkademik::class)->hambatan($m);
+        array_push($alasan, ...$akademik);
         $sks = (int) $this->pengaturan->get('kompre.sks_min');
-        if ($m->sks_lulus < $sks) {
+        if (! $akademik && $m->sks_lulus < $sks) {
             $alasan[] = "SKS lulus {$m->sks_lulus}, minimal {$sks} SKS.";
         }
         $ipk = (float) $this->pengaturan->get('kompre.ipk_min');

@@ -18,12 +18,12 @@ class Mahasiswa extends Model
     protected $table = 'mahasiswa';
 
     protected $fillable = [
-        'user_id', 'nim', 'nama', 'angkatan', 'tgl_lahir', 'nik4', 'daftar_mandiri_at', 'ditinjau_at', 'dosen_pa_id', 'sks_lulus', 'ipk', 'status', 'email', 'phone',
+        'user_id', 'nim', 'nama', 'angkatan', 'tgl_lahir', 'nik4', 'daftar_mandiri_at', 'ditinjau_at', 'dosen_pa_id', 'sks_lulus', 'ipk', 'ada_de', 'status', 'email', 'phone',
     ];
 
     protected function casts(): array
     {
-        return ['ipk' => 'decimal:2', 'angkatan' => 'integer', 'sks_lulus' => 'integer', 'tgl_lahir' => 'date', 'daftar_mandiri_at' => 'datetime', 'ditinjau_at' => 'datetime'];
+        return ['ipk' => 'decimal:2', 'angkatan' => 'integer', 'sks_lulus' => 'integer', 'ada_de' => 'boolean', 'tgl_lahir' => 'date', 'daftar_mandiri_at' => 'datetime', 'ditinjau_at' => 'datetime'];
     }
 
     public function user(): BelongsTo
@@ -64,6 +64,11 @@ class Mahasiswa extends Model
     public function minatTawaran(): HasMany
     {
         return $this->hasMany(MinatTawaran::class);
+    }
+
+    public function dataAkademik(): HasMany
+    {
+        return $this->hasMany(DataAkademik::class);
     }
 
     public function riwayatTransisi(): HasOne

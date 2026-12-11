@@ -32,6 +32,8 @@ class NilaiRevisi extends Component
 
     public int $minLog = 10;
 
+    public int $batasPa = 3;
+
     public string $transisiSebelum = '';
 
     public function mount(Pengaturan $p): void
@@ -44,6 +46,7 @@ class NilaiRevisi extends Component
         $this->kompreLulus = (float) $p->get('kompre.nilai_lulus');
         $this->wajibKompre = (bool) $p->get('judul.wajib_lulus_kompre');
         $this->minLog = (int) $p->get('bimbingan.min_log');
+        $this->batasPa = (int) $p->get('akademik.batas_pa_hari');
         $this->transisiSebelum = (string) $p->get('kompre.transisi_sebelum');
         $this->skala = SkalaNilai::query()->orderByDesc('nilai_min')->get(['huruf', 'nilai_min', 'bobot', 'lulus'])->toArray();
     }
@@ -67,12 +70,14 @@ class NilaiRevisi extends Component
             'kompreLulus' => ['required', 'numeric', 'between:0,100'],
             'wajibKompre' => ['boolean'],
             'minLog' => ['required', 'integer', 'between:1,50'],
+            'batasPa' => ['required', 'integer', 'between:1,30'],
             'transisiSebelum' => ['nullable', 'date_format:Y-m-d'],
-        ], [], ['minLog' => 'log bimbingan minimal', 'kompreSks' => 'SKS minimum', 'kompreIpk' => 'IPK minimum', 'kompreLulus' => 'nilai lulus']);
+        ], [], ['minLog' => 'log bimbingan minimal', 'kompreSks' => 'SKS minimum', 'kompreIpk' => 'IPK minimum', 'kompreLulus' => 'nilai lulus', 'batasPa' => 'batas pengesahan PA']);
         $p->set([
             'kompre.sks_min' => $this->kompreSks, 'kompre.ipk_min' => (float) $this->kompreIpk,
             'kompre.nilai_lulus' => (float) $this->kompreLulus, 'judul.wajib_lulus_kompre' => $this->wajibKompre,
             'bimbingan.min_log' => $this->minLog,
+            'akademik.batas_pa_hari' => $this->batasPa,
             'kompre.transisi_sebelum' => $this->transisiSebelum ?: null,
         ]);
         session()->flash('status', 'Syarat Kompre & judul disimpan.');

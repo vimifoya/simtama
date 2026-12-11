@@ -55,6 +55,11 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   Verifikasi `/transisi/verifikasi` (`Transisi\Verifikasi`): Koord. Skripsi/staf/admin semua, Dosen PA & PU (isi.pu_id) miliknya; cukup satu; bisa koreksi, kembalikan (catatan), sahkan.
   Sahkan → `ImporMigrasi::bentuk` (skripsi `transisi=true`, ujian lama + penguji + scan BA; revisi belum selesai = ujian Selesai + PU/PP menunggu), Kompre lama `catatLama`, artikel/LoA.
   Selama belum sah (`Mahasiswa::menungguRiwayat`) judul diblokir; Kompre tidak diblokir tahap skripsi (ikut periode akhir bulan).
+- Data akademik mahasiswa reguler: `App\Services\LayananAkademik` (tabel `data_akademik`, riwayat; `mahasiswa.ada_de`). Mahasiswa mengisi SKS/IPK/D-E + transkrip di `/mahasiswa/data-akademik`,
+  disahkan di `/data-akademik/pengesahan` (`Akademik\Pengesahan`): Dosen PA kapan saja (sah / betulkan lalu sah, isian asli di `isian_awal` / kembalikan), Koord. Skripsi/Koord. Prodi/staf/admin
+  hanya setelah `akademik.batas_pa_hari` hari kerja dosen (atau tanpa PA); scheduler harian `ingatkanLewatBatas`. Saat sah angka disalin ke `mahasiswa.sks_lulus/ipk/ada_de` (yang dibaca syarat ujian).
+  `hambatan()` dipakai `LayananKompre::hambatan` & `LayananUjian::cek/hambatan`: menunggu, belum ada data sah, ada D/E, atau data sah lebih lama dari Kompre/ujian terakhir (wajib diperbarui).
+  Tidak berlaku untuk mahasiswa transisi (`berlaku()`); `config('simtama.akademik_wajib_sah')`, dimatikan di `Tests\TestCase` kecuali `DataAkademikTest`.
 - Judul tawaran dosen: `App\Services\LayananTawaran` (tabel `tawaran_judul`, `minat_tawaran`). Dosen yang lolos `BebanBimbingan::alasanTidakBisa(pu)` menawarkan judul di `/dosen/tawaran` (langsung tampil, tanpa ACC).
   Mahasiswa melihat di `/mahasiswa/tawaran-judul` (juga beranda publik tanpa tombol); "Berminat" hanya bila lulus Kompre & tanpa skripsi aktif, maks `MAKS_MINAT` (3) menunggu; tawaran penuh tetap tampil, tombol nonaktif.
   Dosen memilih peminat → minat lain mahasiswa itu batal, sisa peminat ditolak bila penuh → mahasiswa ke `/mahasiswa/skripsi?dariTawaran=id` (formulir terisi, usul PU = dosen, `pengajuan_judul.tawaran_judul_id`) → Koordinator Skripsi seperti biasa.

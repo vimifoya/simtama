@@ -30,6 +30,9 @@ return [
     // Foto profil wajib untuk akun mahasiswa (aturan prodi). Peran lain opsional.
     'foto_wajib_mahasiswa' => true,
 
+    // Data akademik mahasiswa reguler (SKS, IPK, D/E) diisi mahasiswa + transkrip, wajib disahkan Dosen PA sebelum daftar ujian.
+    'akademik_wajib_sah' => true,
+
     'disk_default' => env('BERKAS_DISK', 'berkas_lokal'),
 
     // Kuota bimbingan dosen homebase (keputusan prodi, bukan pengaturan admin):

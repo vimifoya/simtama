@@ -41,6 +41,8 @@ class Pengaturan
         'kompre.ipk_min' => 2.75,
         'kompre.nilai_lulus' => 70,
         'judul.wajib_lulus_kompre' => true,
+        // Data akademik: PA diberi n hari kerja dosen sebelum Koord. Skripsi/Koord. Prodi/staf/admin boleh mengesahkan.
+        'akademik.batas_pa_hari' => 3,
         // Mahasiswa transisi: skripsi yang dimulai sebelum tanggal ini (Y-m-d) cukup lulus Kompre sebelum daftar Sidang.
         'kompre.transisi_sebelum' => null,
 

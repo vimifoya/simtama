@@ -117,6 +117,9 @@ class LayananUjian
         if ($jenis === JenisUjian::Sidang || ($jenis === JenisUjian::Sempro && ! $transisi)) {
             $cek[] = [$transisi ? 'Lulus Ujian Komprehensif (mahasiswa transisi)' : 'Lulus Ujian Komprehensif', $m->lulusKompre(), null];
         }
+        if ($akademik = app(LayananAkademik::class)->cek($m)) {
+            $cek[] = $akademik;
+        }
         $cek[] = ["SKS lulus minimal {$sks}", (int) $m->sks_lulus >= $sks, $m->sks_lulus.' SKS'];
         if ($jenis === JenisUjian::Sempro) {
             $cek[] = ['ACC proposal PU, PP & Koordinator Skripsi', (bool) $this->accProposal($s), null];
@@ -163,8 +166,10 @@ class LayananUjian
         if (! in_array($s->tahap, $tahapBoleh, true)) {
             $alasan[] = "Tahap skripsi saat ini: {$s->tahap->label()}.";
         }
-        foreach ($this->cek($m, $jenis) as [$label, $ok]) {
-            if (! $ok) {
+        foreach ($this->cek($m, $jenis) as [$label, $ok, $ket]) {
+            if (! $ok && str_starts_with($label, 'Data akademik')) {
+                array_push($alasan, ...app(LayananAkademik::class)->hambatan($m));
+            } elseif (! $ok) {
                 $alasan[] = str_starts_with($label, 'SKS') ? "SKS lulus {$m->sks_lulus}, minimal ".$this->pengaturan->get($jenis->value.'.sks_min').' SKS.' : "Belum terpenuhi: {$label}.";
             }
         }
