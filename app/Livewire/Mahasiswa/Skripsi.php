@@ -51,6 +51,8 @@ class Skripsi extends Component
 
     public string $alasanUbah = '';
 
+    public string $logUbah = 'baru';
+
     public $berkasUbah;
 
     protected function mahasiswa(): Mahasiswa
@@ -120,7 +122,7 @@ class Skripsi extends Component
         abort_unless(in_array($jenis, PermohonanAcc::PERUBAHAN, true), 404);
         $s = $this->mahasiswa()->skripsiAktif()->firstOrFail();
         $this->resetErrorBag();
-        $this->reset('judulBaru', 'alasanUbah', 'berkasUbah');
+        $this->reset('judulBaru', 'alasanUbah', 'berkasUbah', 'logUbah');
         $this->ringkasanBaru = (string) $s->ringkasan;
         $this->jalurBaru = $s->jalur === Jalur::Reguler ? Jalur::Publikasi->value : Jalur::Reguler->value;
         $this->ubah = $jenis;
@@ -135,6 +137,7 @@ class Skripsi extends Component
             'judulBaru' => ['required', 'string', 'min:10', 'max:500'],
             'ringkasanBaru' => ['required', 'string', 'min:30', 'max:3000'],
             'alasanUbah' => ['required', 'string', 'min:10', 'max:500'],
+            'logUbah' => ['required', Rule::in(array_keys(LayananPerubahan::LOG))],
             'berkasUbah' => ['nullable', 'file', 'mimes:pdf', 'max:'.$maks],
         ] : [
             'jalurBaru' => ['required', Rule::enum(Jalur::class)],
@@ -150,7 +153,7 @@ class Skripsi extends Component
         }
         $berkasId = $this->berkasUbah ? $penyimpanan->simpan($this->berkasUbah, 'perubahan/'.$s->mahasiswa->nim, $s)->id : null;
         $judul
-            ? $layanan->ajukanJudul($s, ['judul' => $this->judulBaru, 'ringkasan' => $this->ringkasanBaru, 'alasan' => $this->alasanUbah], $berkasId)
+            ? $layanan->ajukanJudul($s, ['judul' => $this->judulBaru, 'ringkasan' => $this->ringkasanBaru, 'alasan' => $this->alasanUbah, 'log' => $this->logUbah], $berkasId)
             : $layanan->ajukanJalur($s, Jalur::from($this->jalurBaru), $this->alasanUbah, $berkasId);
 
         $this->reset('ubah', 'judulBaru', 'alasanUbah', 'berkasUbah');

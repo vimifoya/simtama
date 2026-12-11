@@ -17,6 +17,7 @@ use App\Services\LayananUjian;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Feature\Concerns\AlurSkripsi;
 use Tests\TestCase;
 
@@ -118,6 +119,32 @@ class PerubahanTest extends TestCase
 
         // Kembali ke reguler: Artikel → Penelitian.
         $this->assertSame(TahapSkripsi::Penelitian, $l->tahapPindah(TahapSkripsi::Artikel, Jalur::Reguler));
+    }
+
+    public function test_ganti_judul_mengikuti_log_lama_bisa_diatur_koordinator(): void
+    {
+        $this->logDisetujui('proposal', 10);
+        $lama = $this->s->fresh();
+        $this->actingAs($lama->mahasiswa->user);
+        Livewire::test(MhsSkripsi::class)->call('bukaUbah', 'ganti_judul')->assertSet('logUbah', 'baru')
+            ->set('judulBaru', 'Judul Pengganti yang Cukup Panjang')->set('ringkasanBaru', str_repeat('Ringkasan baru. ', 3))
+            ->set('alasanUbah', 'Objek penelitian berubah')->set('logUbah', 'lama')->call('kirimUbah')->assertHasNoErrors();
+        $p = PermohonanAcc::query()->where('jenis', 'ganti_judul')->sole();
+        $this->assertSame('lama', $p->data['log']);
+
+        // Koordinator bisa mengubah pilihan sebelum memutuskan.
+        Livewire::actingAs($this->koord)->test(KoordAcc::class)->set('tab', 'proses')->assertSee('ikuti log lama')
+            ->call('aturLog', $p->id, 'baru')->call('aturLog', $p->id, 'lama');
+        $this->assertSame('lama', $p->fresh()->data['log']);
+        $this->setujuiSemua($p->fresh());
+
+        $baru = $lama->mahasiswa->skripsiAktif()->first();
+        $b = app(LayananBimbingan::class);
+        $this->assertSame(10, $b->jumlahDisetujui($baru));
+        $this->assertSame(10, $lama->log()->count(), 'riwayat asli tetap di skripsi lama');
+        $this->assertSame([], array_values(array_filter($b->hambatanAcc($baru), fn ($h) => str_contains($h, 'Log'))));
+        $this->expectException(HttpException::class);
+        app(LayananPerubahan::class)->aturLog($p->fresh(), 'baru', $this->koord);
     }
 
     public function test_hambatan_perubahan(): void

@@ -72,9 +72,17 @@
                     @error('perubahan')<p class="err mb-2">{{ $message }}</p>@enderror
                     <div class="grid gap-3">
                         @if ($ubah === 'ganti_judul')
-                            <div class="rounded-lg bg-amber-50 ring-1 ring-inset ring-amber-200 text-amber-900 px-3 py-2 text-[12.5px] flex gap-2"><x-ikon n="alert" size="15" class="mt-0.5 shrink-0" /><div>Setelah disetujui, skripsi dengan judul lama ditutup. Anda mulai lagi dari <strong>bimbingan proposal</strong> (log minimal {{ $minLog }}), ACC proposal, lalu <strong>Seminar Proposal ulang</strong>. PU dan PP tetap.</div></div>
+                            <div class="rounded-lg bg-amber-50 ring-1 ring-inset ring-amber-200 text-amber-900 px-3 py-2 text-[12.5px] flex gap-2"><x-ikon n="alert" size="15" class="mt-0.5 shrink-0" /><div>Setelah disetujui, skripsi dengan judul lama ditutup. Anda kembali ke tahap <strong>bimbingan proposal</strong>, ACC proposal, lalu <strong>Seminar Proposal ulang</strong>. PU dan PP tetap.</div></div>
                             <div><label class="label">Judul baru</label><textarea wire:model="judulBaru" rows="2" class="field font-semibold"></textarea>@error('judulBaru')<p class="err">{{ $message }}</p>@enderror</div>
                             <div><label class="label">Ringkasan judul baru</label><textarea wire:model="ringkasanBaru" rows="3" class="field"></textarea>@error('ringkasanBaru')<p class="err">{{ $message }}</p>@enderror</div>
+                            <div><span class="label">Log bimbingan setelah ganti judul</span>
+                                <div class="grid sm:grid-cols-2 gap-1.5">
+                                    <label class="pilihan"><input type="radio" wire:model="logUbah" value="baru" class="text-navy focus:ring-navy-600"><span><span class="block">Log baru</span><span class="block text-[11px] font-normal text-slate-500">mulai dari nol, minimal {{ $minLog }} lagi</span></span></label>
+                                    <label class="pilihan"><input type="radio" wire:model="logUbah" value="lama" class="text-navy focus:ring-navy-600"><span><span class="block">Ikuti log lama</span><span class="block text-[11px] font-normal text-slate-500">log disetujui ikut dihitung</span></span></label>
+                                </div>
+                                <p class="text-[11.5px] text-slate-400 mt-1">Keputusan akhir di Koordinator Skripsi.</p>
+                                @error('logUbah')<p class="err">{{ $message }}</p>@enderror
+                            </div>
                         @else
                             <div><span class="label">Pindah ke jalur</span>
                                 <div class="flex gap-1.5">@foreach (\App\Enums\Jalur::options() as $v => $l)<label @class(['pilihan flex-1 justify-center', 'opacity-50' => $v === $skripsi->jalur->value])><input type="radio" wire:model.live="jalurBaru" value="{{ $v }}" @disabled($v === $skripsi->jalur->value) class="text-navy focus:ring-navy-600">{{ $l }}</label>@endforeach</div>
