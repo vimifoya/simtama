@@ -11,5 +11,6 @@
 </head>
 <body class="font-sans bg-white">
     {{ $slot }}
+@livewireScriptConfig
 </body>
 </html>
