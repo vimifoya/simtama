@@ -162,7 +162,8 @@ class BimbinganTest extends TestCase
 
         $this->actingAs($this->akun(Peran::Staf));
         Livewire::test(BatasUnggah::class)->set('mb.log_bimbingan', 0)->call('simpan')->assertHasErrors('mb.log_bimbingan');
-        Livewire::test(BatasUnggah::class)->set('mb.log_bimbingan', 2)->set('mb.naskah_acc', '')->call('simpan')->assertHasNoErrors()->assertSee('Tersimpan');
+        Livewire::test(BatasUnggah::class)->set('mb.log_bimbingan', 2)->set('mb.naskah_acc', '')->call('simpan')->assertHasNoErrors()->assertSee('Tersimpan')
+            ->assertDispatched('toast', pesan: 'Batas ukuran unggahan disimpan.');
         $this->assertSame(2, Batas::mb('log_bimbingan'));
         $this->assertSame(20, Batas::mb('naskah_acc')); // kosong = ikut batas umum
         $this->actingAs($this->akun(Peran::Staf))->get('/pengaturan/syarat')->assertOk()->assertSee('Batas ukuran unggahan');

@@ -37,6 +37,7 @@ class BatasUnggah extends Component
             ->filter(fn ($v) => $v !== '' && $v !== null)->map(fn ($v) => (int) $v)->all();
         $p->set([Batas::KUNCI => $nilai]);
         $this->tersimpan = true;
+        session()->flash('status', 'Batas ukuran unggahan disimpan.');
     }
 
     public function render()

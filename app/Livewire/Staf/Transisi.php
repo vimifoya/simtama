@@ -35,6 +35,7 @@ class Transisi extends Component
         $this->validate(['csv' => ['required', 'file', 'mimes:csv,txt', 'max:2048']]);
         $this->hasilImpor = $impor->impor(BacaCsv::baca($this->csv->getRealPath()), auth()->user());
         $this->reset('csv');
+        session()->flash('status', 'Impor data migrasi selesai. Lihat ringkasannya di bawah.');
     }
 
     /** Ubah penanda transisi: otomatis (null), ya, atau tidak. */
@@ -42,6 +43,7 @@ class Transisi extends Component
     {
         abort_unless(in_array($nilai, ['otomatis', 'ya', 'tidak'], true), 422);
         Skripsi::query()->aktif()->findOrFail($id)->update(['transisi' => ['otomatis' => null, 'ya' => true, 'tidak' => false][$nilai]]);
+        session()->flash('status', 'Penanda transisi diperbarui.');
     }
 
     public function render()

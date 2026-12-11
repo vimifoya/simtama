@@ -13,6 +13,9 @@ use Illuminate\Validation\Rules\Password;
 use Livewire\Livewire;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 
+use function Livewire\on;
+use function Livewire\store;
+
 class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
@@ -35,5 +38,14 @@ class AppServiceProvider extends ServiceProvider
             PermissionMiddleware::class,
             PastikanAkunAktif::class,
         ]);
+
+        // Aksi Livewire tidak memuat ulang layout, jadi session('status') tidak pernah tampil.
+        // Setelah aksi selesai (tanpa redirect), pesan diteruskan sebagai event browser "toast".
+        on('call', fn ($component) => function () use ($component) {
+            if (! session()->has('status') || store($component)->get('redirect')) {
+                return;
+            }
+            $component->dispatch('toast', pesan: session()->pull('status'));
+        });
     }
 }
