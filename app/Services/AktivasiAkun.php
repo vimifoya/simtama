@@ -25,7 +25,7 @@ class AktivasiAkun
     public const SLOT_TOLERANSI = 1;
 
     /** Setelah QR sah dipindai, formulir boleh dikirim selama ini (detik). */
-    public const SESI_DETIK = 1200;
+    public const SESI_DETIK = 300;
 
     public const VERIFIKASI = ['tgl_lahir' => 'Tanggal lahir', 'nik4' => '4 digit terakhir NIK'];
 
