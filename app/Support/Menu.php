@@ -48,6 +48,9 @@ class Menu
                 ['label' => 'Kelulusan', 'ikon' => 'graduation', 'route' => 'kelola.kelulusan', 'aktif' => 'kelola.kelulusan', 'izin' => fn (User $u) => $u->can(Izin::KelolaKelulusan->value) || $u->can(Izin::SetujuiSidang->value)],
                 ['label' => 'Syarat & aturan seminar', 'ikon' => 'sliders', 'route' => 'pengaturan.syarat', 'aktif' => 'pengaturan.syarat', 'izin' => Izin::KelolaUjian],
             ]],
+            ['grup' => 'Laporan', 'item' => [
+                ['label' => 'Rekap & laporan', 'ikon' => 'gauge', 'route' => 'laporan', 'aktif' => 'laporan', 'izin' => Izin::LihatLaporan],
+            ]],
             ['grup' => 'Data master', 'item' => [
                 ['label' => 'Mahasiswa', 'ikon' => 'graduation', 'route' => 'master.mahasiswa', 'aktif' => 'master.mahasiswa*', 'izin' => Izin::LihatMaster],
                 ['label' => 'Dosen', 'ikon' => 'briefcase', 'route' => 'master.dosen', 'aktif' => 'master.dosen*', 'izin' => Izin::LihatMaster],

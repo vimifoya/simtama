@@ -42,6 +42,8 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   Pindah jalur: skripsi sama; `tahapPindah` Penelitian/Semhas ↔ Artikel; ke publikasi wajib lampiran Lamp. 20. Diblokir bila ujian berjalan/revisi belum selesai, permohonan lain menunggu, atau tahap ≥ Sidang (pindah) / ≥ administrasi akhir.
 - Kelulusan: `App\Services\LayananKelulusan` (berkas syarat `untuk = akhir` di tabel `berkas_akhir`, staf periksa, sahkan → nilai akhir dari `config('simtama.nilai_akhir')`
   + huruf `SkalaNilai`, `skripsi.kode_lulus` untuk QR lembar nilai, mahasiswa.status = lulus). Halaman staf `/kelola/kelulusan` (izin `kelola-kelulusan`).
+- Rekap & laporan: `App\Services\LaporanProdi` (ringkasan tahap, perlu perhatian = batas antar-tahap lewat/≤30 hari atau tanpa log disetujui > 60 hari,
+  ujian per bulan periode, lulusan, kinerja dosen). Halaman `/laporan` (`Livewire\Laporan\Index`) + CSV `/laporan/{jenis}.csv` (pemisah `;` + BOM), izin `lihat-laporan`.
 - Akses unduh berkas privat: `Berkas::bolehDilihat()` menurut pemiliknya (Ujian, Skripsi, Mahasiswa, Persyaratan).
 - PDF: barryvdh/laravel-dompdf (view di `resources/views/pdf`), QR lewat `App\Support\KodeQr::dataUri()` (chillerlan/php-qrcode, perlu ekstensi GD). Verifikasi publik `/verifikasi/{kode}` (ACC proposal atau berita acara ujian).
 - Notifikasi: `App\Notifications\Pemberitahuan` (database langsung + email lewat antrean bila ada email). Lonceng di layout, halaman `/notifikasi`.

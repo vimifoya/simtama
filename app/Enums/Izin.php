@@ -17,15 +17,16 @@ enum Izin: string
     case KelolaUjian = 'kelola-ujian';
     case SetujuiSidang = 'setujui-sidang';
     case KelolaKelulusan = 'kelola-kelulusan';
+    case LihatLaporan = 'lihat-laporan';
 
     /** @return array<string, list<self>> */
     public static function perPeran(): array
     {
         return [
             Peran::Admin->value => self::cases(),
-            Peran::Staf->value => [self::KelolaAkun, self::KelolaMaster, self::KelolaPengumuman, self::LihatMaster, self::KelolaKompre, self::KelolaUjian, self::KelolaKelulusan],
-            Peran::KoordinatorProdi->value => [self::LihatMaster, self::KelolaPengumuman, self::SetujuiSidang],
-            Peran::KoordinatorSkripsi->value => [self::LihatMaster, self::PutuskanJudul],
+            Peran::Staf->value => [self::KelolaAkun, self::KelolaMaster, self::KelolaPengumuman, self::LihatMaster, self::KelolaKompre, self::KelolaUjian, self::KelolaKelulusan, self::LihatLaporan],
+            Peran::KoordinatorProdi->value => [self::LihatMaster, self::KelolaPengumuman, self::SetujuiSidang, self::LihatLaporan],
+            Peran::KoordinatorSkripsi->value => [self::LihatMaster, self::PutuskanJudul, self::LihatLaporan],
             Peran::Dosen->value => [],
             Peran::Mahasiswa->value => [],
         ];
