@@ -51,7 +51,7 @@ class PeriodePendaftaran
     {
         $p = Periode::untuk($jenis, $tahun, $bulan);
 
-        return $p ? ['mulai' => $p->buka, 'selesai' => $p->tutup] : null;
+        return $p ? ['mulai' => $p->buka, 'selesai' => $p->tutup, 'darurat' => $p->daruratAktif() ? $p->darurat_sampai : null] : null;
     }
 
     protected function status(?array $p, CarbonImmutable $t): ?array
@@ -61,6 +61,7 @@ class PeriodePendaftaran
         }
 
         [$status, $kelas] = match (true) {
+            ! empty($p['darurat']) && ! $t->betweenIncluded($p['mulai'], $p['selesai']) => ['Dibuka darurat s.d. '.$p['darurat']->translatedFormat('j M'), 'chip-ok'],
             $t->lt($p['mulai']) => ['Dibuka '.(int) $t->diffInDays($p['mulai']).' hari lagi', 'chip-warn'],
             $t->gt($p['selesai']) => ['Ditutup', 'chip-neutral'],
             default => ['Sedang dibuka', 'chip-ok'],

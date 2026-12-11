@@ -2,10 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Peran;
+use App\Enums\StatusUjian;
+use App\Livewire\Staf\BukaDarurat;
 use App\Models\Periode;
+use App\Models\Ujian;
+use App\Models\User;
 use App\Support\Pengaturan;
 use App\Support\PeriodePendaftaran;
+use Database\Seeders\PeranIzinSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /** Lama pendaftaran yang diubah admin berlaku untuk periode yang belum dibuka, bukan yang sudah berjalan. */
@@ -72,5 +79,61 @@ class PeriodeIkutPengaturanTest extends TestCase
 
         $this->assertNull(Periode::ujianDibuka());
         $this->assertSame($awal->tutup->toDateString(), Periode::untuk('ujian', 2026, 12)->tutup->toDateString());
+    }
+
+    public function test_periode_berjalan_dipersingkat_langsung_tutup_tetapi_pendaftar_lama_diproses(): void
+    {
+        // 15 hari kerja → masih dibuka 11 Des; diubah ke 5 hari → tutup 8 Des (sudah lewat).
+        $this->travelTo('2026-12-01 09:00');
+        app(Pengaturan::class)->set(['periode.ujian.hari_awal_bulan' => 15]);
+        $awal = Periode::untuk('ujian', 2026, 12);
+        $this->travelTo('2026-12-11 09:00');
+        $this->assertNotNull(Periode::ujianDibuka());
+
+        app(Pengaturan::class)->set(['periode.ujian.hari_awal_bulan' => 5]);
+
+        $this->assertNull(Periode::ujianDibuka());
+        $p = Periode::untuk('ujian', 2026, 12);
+        $this->assertTrue($p->tutup->lt(today()));
+        $this->assertSame($awal->tutup->toDateString(), $p->batas_proses->toDateString());
+        $this->assertTrue($p->masihDiproses());
+        $this->assertSame('Ditutup', app(PeriodePendaftaran::class)->ringkasan()['ujian']['status']);
+
+        // Pendaftar yang sedang memperbaiki berkas tetap memakai periodenya.
+        $u = new Ujian(['status' => StatusUjian::Perbaikan]);
+        $u->setRelation('periode', $p);
+        $this->assertSame($p->id, Periode::untukPendaftar('ujian', $u)?->id);
+        $this->travelTo($awal->tutup->addDay()->setTime(9, 0));
+        $this->assertNull(Periode::untukPendaftar('ujian', $u));
+    }
+
+    public function test_buka_darurat_oleh_staf(): void
+    {
+        $this->seed(PeranIzinSeeder::class);
+        $this->travelTo('2026-12-11 09:00');
+        $this->assertNull(Periode::ujianDibuka());
+        $staf = User::factory()->create();
+        $staf->assignRole(Peran::Staf->value);
+        $this->actingAs($staf);
+
+        $c = Livewire::test(BukaDarurat::class, ['jenis' => 'ujian'])->call('bukaForm')
+            ->set('alasan', '')->call('simpan')->assertHasErrors('alasan')
+            ->set('sampai', '2027-02-01')->set('alasan', 'Wisuda dimajukan oleh universitas')->call('simpan')->assertHasErrors('sampai')
+            ->set('sampai', '2026-12-15')->call('simpan')->assertHasNoErrors()->assertSee('Dibuka darurat sampai');
+        $p = Periode::ujianDibuka();
+        $this->assertNotNull($p);
+        $this->assertSame($staf->id, $p->darurat_oleh);
+        $this->assertStringStartsWith('Dibuka darurat', app(PeriodePendaftaran::class)->ringkasan()['ujian']['status']);
+
+        $this->travelTo('2026-12-16 09:00');
+        $this->assertNull(Periode::ujianDibuka());
+        $this->travelTo('2026-12-11 09:00');
+        $c->call('tutupDarurat');
+        $this->assertNull(Periode::ujianDibuka());
+
+        $dosen = User::factory()->create();
+        $dosen->assignRole(Peran::Dosen->value);
+        $this->actingAs($dosen);
+        Livewire::test(BukaDarurat::class, ['jenis' => 'ujian'])->assertForbidden();
     }
 }

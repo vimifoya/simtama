@@ -849,8 +849,10 @@ class LayananUjian
     public function gugurkan(?CarbonInterface $hariIni = null): int
     {
         $t = CarbonImmutable::parse($hariIni ?? today())->toDateString();
+        // Batas = tanggal tutup, tanggal tutup lama bila periode dipersingkat, atau akhir buka darurat (mana yang paling akhir).
         $gugur = Ujian::query()->whereIn('status', [StatusUjian::Diajukan, StatusUjian::Perbaikan])
-            ->whereHas('periode', fn ($q) => $q->whereDate('tutup', '<', $t))->with(['skripsi.mahasiswa.user', 'periode'])->get();
+            ->whereHas('periode', fn ($q) => $q->whereDate('tutup', '<', $t))->with(['skripsi.mahasiswa.user', 'periode'])->get()
+            ->filter(fn (Ujian $u) => $u->periode->batasProses()->toDateString() < $t)->values();
 
         foreach ($gugur as $u) {
             $u->update(['status' => StatusUjian::Gugur]);

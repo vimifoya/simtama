@@ -42,10 +42,16 @@ class Kompre extends Component
         $this->mahasiswa();
     }
 
+    /** Periode formulir: pendaftaran yang sedang diperbaiki tetap diproses walau pendaftaran baru ditutup. */
+    protected function periodeFormulir(Mahasiswa $m): ?Periode
+    {
+        return Periode::untukPendaftar('kompre', $m->kompre()->with('periode')->where('status', StatusKompre::Perbaikan)->latest('id')->first());
+    }
+
     public function buka(): void
     {
         $m = $this->mahasiswa();
-        $periode = Periode::kompreDibuka();
+        $periode = $this->periodeFormulir($m);
         abort_if(app(LayananKompre::class)->hambatan($m, $periode), 422);
 
         $ada = $m->kompre()->where('periode_id', $periode->id)->first();
@@ -60,7 +66,7 @@ class Kompre extends Component
     public function kirim(LayananKompre $layanan, PenyimpananBerkas $penyimpanan): void
     {
         $m = $this->mahasiswa();
-        $periode = Periode::kompreDibuka();
+        $periode = $this->periodeFormulir($m);
         if ($h = $layanan->hambatan($m, $periode)) {
             $this->addError('form', implode(' ', $h));
 
@@ -97,7 +103,7 @@ class Kompre extends Component
     public function render(LayananKompre $layanan)
     {
         $m = $this->mahasiswa();
-        $dibuka = Periode::kompreDibuka();
+        $dibuka = $this->periodeFormulir($m);
         $riwayat = $m->kompre()->with(['periode', 'penguji', 'transkrip'])->orderByDesc('periode_id')->get();
         $kini = $riwayat->first(fn (KomprePendaftaran $k) => $k->status->berjalan()) ?? $riwayat->first();
         $hambatan = $layanan->hambatan($m, $dibuka);

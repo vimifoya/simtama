@@ -73,7 +73,7 @@ class Ujian extends Component
     public function buka(LayananUjian $layanan): void
     {
         $m = $this->mahasiswa();
-        abort_if($layanan->hambatan($m, $this->jenis($m), Periode::ujianDibuka()), 422);
+        abort_if($layanan->hambatan($m, $this->jenis($m), Periode::untukPendaftar('ujian', $this->kini($m))), 422);
         $this->reset('berkas');
         $kini = $this->kini($m);
         $this->toefl = (string) ($kini?->skor_toefl ?? '');
@@ -85,7 +85,7 @@ class Ujian extends Component
     public function kirim(LayananUjian $layanan): void
     {
         $m = $this->mahasiswa();
-        $periode = Periode::ujianDibuka();
+        $periode = Periode::untukPendaftar('ujian', $this->kini($m));
         $jenis = $this->jenis($m);
         if ($h = $layanan->hambatan($m, $jenis, $periode)) {
             $this->addError('form', implode(' ', $h));
@@ -159,8 +159,8 @@ class Ujian extends Component
         $m = $this->mahasiswa();
         $s = $m->skripsiAktif;
         $jenis = $this->jenis($m);
-        $dibuka = Periode::ujianDibuka();
         $kini = $this->kini($m)?->load(['periode', 'dosen.dosen', 'berkas.berkas', 'berkas.persyaratan', 'revisi.berkas']);
+        $dibuka = Periode::untukPendaftar('ujian', $kini);
         $hambatan = $layanan->hambatan($m, $jenis, $dibuka);
         $tahapAkhir = $s && in_array($s->tahap, [TahapSkripsi::RevisiAkhir, TahapSkripsi::Lulus], true);
         $bisaPerbaiki = $kini?->status === StatusUjian::Perbaikan && $dibuka && $kini->periode_id === $dibuka->id;

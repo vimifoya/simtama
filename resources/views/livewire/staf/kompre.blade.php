@@ -13,6 +13,8 @@
         </div>
     </x-kepala>
 
+    <livewire:staf.buka-darurat jenis="kompre" />
+
     @if ($periodeAktif)
         <p class="muted -mt-1 flex flex-wrap items-center gap-1.5"><x-ikon n="calendar" size="14" class="text-navy-300" />Pendaftaran {{ $periodeAktif->rentang() }}
             @if ($periodeAktif->dibuka())<span class="chip chip-ok"><span class="dot"></span>Sedang dibuka</span>@elseif (today()->gt($periodeAktif->tutup))<span class="chip chip-neutral">Ditutup · silakan jadwalkan</span>@else<span class="chip chip-warn">Belum dibuka</span>@endif
