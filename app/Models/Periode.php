@@ -36,11 +36,8 @@ class Periode extends Model
 
         $ada = static::query()->where(compact('jenis', 'tahun', 'bulan'))->first();
         if ($ada) {
-            // Periode yang belum dibuka ikut pengaturan terbaru (mis. lama pendaftaran diubah).
-            // Yang sudah dibuka tidak bergeser lagi.
-            if ($p && today()->lt($ada->buka)
-                && ($ada->buka->toDateString() !== $p['mulai']->toDateString() || $ada->tutup->toDateString() !== $p['selesai']->toDateString())) {
-                $ada->update(['buka' => $p['mulai']->toDateString(), 'tutup' => $p['selesai']->toDateString()]);
+            if ($p) {
+                $ada->ikutiPengaturan($p['mulai'], $p['selesai']);
             }
 
             return $ada;
@@ -53,6 +50,35 @@ class Periode extends Model
         return static::query()->firstOrCreate(compact('jenis', 'tahun', 'bulan'), [
             'buka' => $p['mulai']->toDateString(), 'tutup' => $p['selesai']->toDateString(),
         ]);
+    }
+
+    /**
+     * Menyesuaikan periode tersimpan dengan pengaturan terbaru (mis. lama pendaftaran diubah):
+     *  - belum dibuka: tanggal buka & tutup ikut pengaturan;
+     *  - sudah dibuka: tanggal buka tetap, tanggal tutup ikut pengaturan selama tidak
+     *    sebelum hari ini dan staf belum menjadwalkan ujian di periode ini.
+     */
+    protected function ikutiPengaturan(CarbonInterface $mulai, CarbonInterface $selesai): void
+    {
+        $hariIni = today();
+
+        if ($hariIni->lt($this->buka)) {
+            if (! $this->buka->isSameDay($mulai) || ! $this->tutup->isSameDay($selesai)) {
+                $this->update(['buka' => $mulai->toDateString(), 'tutup' => $selesai->toDateString()]);
+            }
+
+            return;
+        }
+
+        if ($this->tutup->isSameDay($selesai) || $hariIni->gt($selesai)) {
+            return;
+        }
+
+        if ($this->jenis !== 'kompre' && $this->ujian()->whereNotNull('jadwal_mulai')->exists()) {
+            return;
+        }
+
+        $this->update(['tutup' => $selesai->toDateString()]);
     }
 
     /** Periode Sempro/Semhas/Sidang (awal bulan) yang sedang dibuka hari ini, atau null. */
