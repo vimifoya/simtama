@@ -1,22 +1,22 @@
 <div class="flex flex-col gap-3" @if ($aktif) wire:poll.{{ min($detik, 20) }}s @endif>
-    <x-kepala sub="Tayangkan QR saat sosialisasi skripsi. Mahasiswa memindai lalu mendata dirinya sendiri (NPM, nama, email, HP, Dosen PA, foto) sekaligus membuat akun. Staf cukup meninjau daftar pendaftar di bawah." />
+    <x-kepala sub="Tayangkan QR saat sosialisasi skripsi. Mahasiswa mendaftar dan mendata dirinya sendiri." />
 
     <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section class="card flex flex-col items-center text-center">
             @if ($aktif)
                 <div class="flex items-center gap-2 self-stretch">
                     <span class="chip chip-ok"><span class="dot"></span>Sesi berjalan</span>
-                    <span class="muted text-[12.5px]">sampai {{ $sampai->translatedFormat('H.i') }} · QR berganti tiap {{ $detik }} detik</span>
+                    <span class="muted text-[12.5px]">sampai {{ $sampai->translatedFormat('H.i') }}</span>
                     <button wire:click="akhiri" wire:confirm="Akhiri sesi pendaftaran sekarang?" class="btn btn-danger btn-sm ml-auto"><x-ikon n="power" size="14" />Akhiri sesi</button>
                 </div>
                 <img src="{{ $gambar }}" alt="QR pendaftaran akun" class="w-full max-w-[420px] aspect-square mt-3 rounded-xl ring-1 ring-slate-200">
                 <p class="mt-3 text-lg font-extrabold text-navy">Pindai untuk daftar akun SIMTAMA</p>
                 <p class="muted text-[13px]">Siapkan NPM, {{ strtolower($pilihan[$verifikasi]) }}, email aktif, dan foto wajah.</p>
-                <p class="mt-2 font-mono text-[11px] text-slate-400 break-all">{{ $url }}</p>
+                
             @else
                 <span class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mt-4"><x-ikon n="user-check" size="26" /></span>
                 <p class="mt-3 font-bold text-navy">Sesi pendaftaran belum dimulai</p>
-                <p class="muted text-[13px] max-w-sm">QR hanya berlaku selama sesi berjalan. Pastikan APP_URL bisa dibuka dari HP mahasiswa.</p>
+                
                 <form wire:submit="mulai" class="mt-4 flex items-end gap-2">
                     <div class="text-left"><label class="label">Lama sesi</label>
                         <select wire:model="jam" class="field !w-auto">@foreach ([1, 2, 3, 4, 8] as $j)<option value="{{ $j }}">{{ $j }} jam</option>@endforeach</select></div>
@@ -32,7 +32,6 @@
                     <select wire:model="verifikasi" class="field">@foreach ($pilihan as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select>
                     <button class="btn btn-ghost">Simpan</button>
                 </form>
-                <p class="muted text-[12px] mt-2">Diisi mahasiswa saat mendaftar. Bila NPM sudah diimpor staf beserta data ini, isian harus cocok.</p>
             </section>
             <section class="card">
                 <div class="grid grid-cols-3 gap-2 text-center">
@@ -48,7 +47,7 @@
 
     <section class="card !p-0 overflow-hidden">
         <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-100">
-            <div><div class="card-title">Perlu ditinjau</div><div class="card-sub">{{ $tinjau->count() }} pendaftar mandiri belum dicek. Cocokkan foto & NPM; bila palsu, nonaktifkan.</div></div>
+            <div><div class="card-title">Perlu ditinjau</div><div class="card-sub">{{ $tinjau->count() }} pendaftar belum dicek</div></div>
             @if ($tinjau->isNotEmpty())<button wire:click="tinjauSemua" wire:confirm="Tandai semua pendaftar sesuai?" class="btn btn-ghost btn-sm ml-auto"><x-ikon n="check" size="14" />Semua sesuai</button>@endif
         </div>
         @if ($tinjau->isEmpty())

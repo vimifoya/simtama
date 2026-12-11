@@ -14,7 +14,7 @@
                 <x-ikon n="camera" size="14" /><span data-teks-pilih>{{ $url ? 'Ganti foto' : 'Pilih foto' }}</span>
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/*" class="sr-only" data-pilih>
             </label>
-            <p class="text-[11.5px] text-slate-400 mt-1">Foto wajah jelas, latar polos. Otomatis dikompres.</p>
+            <p class="text-[11.5px] text-slate-400 mt-1">Foto wajah jelas, latar polos.</p>
         </div>
     </div>
     <div data-editor class="hidden mt-3 rounded-xl bg-navy-950 p-3">

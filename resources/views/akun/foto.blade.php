@@ -22,7 +22,7 @@
                 </div>
             </form>
             <form id="hapus-foto" method="post" action="{{ route('akun.foto.hapus', $target) }}" onsubmit="return confirm('Hapus foto {{ $target->name }}?')">@csrf @method('delete')</form>
-            <p class="muted text-[12px] mt-3">Foto dikompres otomatis. Perubahan tercatat di log admin.@if ($wajib) Bila dihapus, mahasiswa diminta mengunggah ulang saat masuk.@endif</p>
+            @if ($wajib)<p class="muted text-[12px] mt-3">Bila dihapus, mahasiswa diminta mengunggah ulang saat masuk.</p>@endif
         </section>
     </div>
 </x-app-layout>

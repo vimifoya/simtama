@@ -7,7 +7,7 @@
         </div>
         <a href="{{ route('login') }}" class="btn btn-ghost w-full mt-4">Ke halaman masuk</a>
     @else
-        <p class="muted mt-1 mb-5">Isi data diri Anda dengan benar. Penulisan NPM dan nama dirapikan otomatis. Satu NPM hanya bisa mendaftar sekali.</p>
+        <p class="muted mt-1 mb-5">Isi data diri Anda dengan benar. Satu NPM hanya bisa mendaftar sekali.</p>
         <form method="POST" action="{{ route('aktivasi.store') }}" class="space-y-4">
             @csrf
             <div class="grid gap-4 sm:grid-cols-2">

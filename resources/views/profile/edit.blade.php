@@ -42,7 +42,7 @@
         <section class="card lg:row-span-2">
             <div class="card-head">
                 <span class="card-ikon"><x-ikon n="camera" size="16" /></span>
-                <div><div class="card-title">Foto profil</div><div class="card-sub">{{ \App\Services\FotoProfil::wajib($user) ? 'Wajib untuk mahasiswa' : 'Opsional' }} · dikompres otomatis</div></div>
+                <div><div class="card-title">Foto profil</div><div class="card-sub">{{ \App\Services\FotoProfil::wajib($user) ? 'Wajib untuk mahasiswa' : 'Opsional' }}</div></div>
             </div>
             <form method="post" action="{{ route('profile.foto') }}" class="space-y-3">
                 @csrf
