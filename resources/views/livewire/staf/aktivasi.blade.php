@@ -14,6 +14,7 @@
                 <x-hitung-qr :detik="$detik" class="max-w-[420px] mt-2 text-[15px]" />
                 <p class="mt-3 text-lg font-extrabold text-navy">Pindai untuk daftar akun SIMTAMA</p>
                 <p class="muted text-[13px]">Siapkan NPM, {{ strtolower($pilihan[$verifikasi]) }}, email aktif, dan foto wajah.</p>
+                <a href="{{ $url }}" target="_blank" rel="noopener" class="mt-2 font-mono text-[11.5px] text-navy-600 hover:underline break-all">{{ $url }}</a>
                 
             @else
                 <span class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mt-4"><x-ikon n="user-check" size="26" /></span>
