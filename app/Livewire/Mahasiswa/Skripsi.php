@@ -12,6 +12,7 @@ use App\Services\LayananBimbingan;
 use App\Services\LayananJudul;
 use App\Services\LayananPerubahan;
 use App\Services\PenyimpananBerkas;
+use App\Support\BatasUnggah;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -92,7 +93,7 @@ class Skripsi extends Component
             return;
         }
 
-        $maks = (int) pengaturan('penyimpanan.maks_mb', 20) * 1024;
+        $maks = BatasUnggah::kb('proposal_judul');
         $d = $this->validate([
             'judul' => ['required', 'string', 'min:10', 'max:500'],
             'ringkasan' => ['required', 'string', 'min:30', 'max:3000'],
@@ -131,7 +132,7 @@ class Skripsi extends Component
     public function kirimUbah(LayananPerubahan $layanan, PenyimpananBerkas $penyimpanan): void
     {
         $s = $this->mahasiswa()->skripsiAktif()->firstOrFail();
-        $maks = (int) pengaturan('penyimpanan.maks_mb', 20) * 1024;
+        $maks = BatasUnggah::kb('perubahan');
         $judul = $this->ubah === 'ganti_judul';
         $this->validate($judul ? [
             'judulBaru' => ['required', 'string', 'min:10', 'max:500'],
@@ -189,7 +190,8 @@ class Skripsi extends Component
             'logDisetujui' => $skripsi ? app(LayananBimbingan::class)->jumlahDisetujui($skripsi) : 0,
             'minLog' => app(LayananBimbingan::class)->minLog(),
             'accStatus' => $skripsi ? (PermohonanAcc::STATUS[$skripsi->permohonanAcc()->whereNotIn('jenis', PermohonanAcc::PERUBAHAN)->latest()->value('status')][0] ?? null) : null,
-            'maksMb' => (int) pengaturan('penyimpanan.maks_mb', 20),
+            'maksMb' => BatasUnggah::mb('proposal_judul'),
+            'maksUbah' => BatasUnggah::mb('perubahan'),
             'perubahan' => $perubahan,
             'hambatanUbah' => $skripsi ? collect(PermohonanAcc::PERUBAHAN)->mapWithKeys(fn ($j) => [$j => app(LayananPerubahan::class)->hambatan($skripsi, $j)])->all() : [],
         ]);

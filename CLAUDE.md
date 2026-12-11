@@ -50,6 +50,8 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   (`Mahasiswa\Hadir`) → "Saya hadir" → `tambahAudiens(..., 'qr')`. QR memakai APP_URL, jadi APP_URL harus alamat yang bisa dibuka dari HP.
 - Rekap & laporan: `App\Services\LaporanProdi` (ringkasan tahap, perlu perhatian = batas antar-tahap lewat/≤30 hari atau tanpa log disetujui > 60 hari,
   ujian per bulan periode, lulusan, kinerja dosen). Halaman `/laporan` (`Livewire\Laporan\Index`) + CSV `/laporan/{jenis}.csv` (pemisah `;` + BOM), izin `lihat-laporan`.
+- Batas ukuran unggahan: syarat berkas ujian/akhir pakai `persyaratan.maks_mb` (`Persyaratan::maksKb()`); unggahan lain pakai `App\Support\BatasUnggah::kb('jenis')`
+  (jenis di `BatasUnggah::JENIS`, nilai di pengaturan `penyimpanan.maks_per_jenis`, diatur di kartu "Batas ukuran unggahan" halaman Syarat). Kosong = batas umum `penyimpanan.maks_mb`.
 - Akses unduh berkas privat: `Berkas::bolehDilihat()` menurut pemiliknya (Ujian, Skripsi, Mahasiswa, Persyaratan).
 - PDF: barryvdh/laravel-dompdf (view di `resources/views/pdf`), QR lewat `App\Support\KodeQr::dataUri()` (chillerlan/php-qrcode, perlu ekstensi GD). Verifikasi publik `/verifikasi/{kode}` (ACC proposal atau berita acara ujian).
 - Notifikasi: `App\Notifications\Pemberitahuan` (database langsung + email lewat antrean bila ada email). Lonceng di layout, halaman `/notifikasi`.

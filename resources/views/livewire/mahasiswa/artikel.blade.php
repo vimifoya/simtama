@@ -103,7 +103,7 @@
                             </div>
                             <div><label class="label">Tanggal</label><input wire:model="tanggal" type="date" max="{{ today()->toDateString() }}" class="field">@error('tanggal')<p class="err">{{ $message }}</p>@enderror</div>
                             <div>
-                                <label class="label">{{ $status === 'diterima' ? 'Letter of Acceptance (wajib)' : 'Bukti (opsional)' }}</label>
+                                <label class="label">{{ $status === 'diterima' ? 'Letter of Acceptance (wajib)' : 'Bukti (opsional)' }} <span class="font-normal text-slate-400">· maks {{ $maksRiwayat }} MB</span></label>
                                 <label class="btn btn-ghost w-full cursor-pointer justify-start">
                                     <x-ikon n="upload" size="14" /><span class="truncate">{{ $berkas ? $berkas->getClientOriginalName() : 'Pilih berkas' }}</span>
                                     <input type="file" wire:model="berkas" class="sr-only">

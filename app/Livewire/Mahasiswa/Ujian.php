@@ -10,6 +10,7 @@ use App\Models\Periode;
 use App\Models\Ujian as UjianModel;
 use App\Services\LayananKelulusan;
 use App\Services\LayananUjian;
+use App\Support\BatasUnggah;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -126,7 +127,7 @@ class Ujian extends Component
         $u = $this->kini($this->mahasiswa());
         abort_unless($u?->dalamRevisi(), 422);
         $this->validate([
-            'revisiFile' => ['required', 'file', 'mimes:pdf', 'max:'.((int) pengaturan('penyimpanan.maks_mb', 20) * 1024)],
+            'revisiFile' => ['required', 'file', 'mimes:pdf', 'max:'.BatasUnggah::kb('revisi_ujian')],
             'revisiCatatan' => ['nullable', 'string', 'max:2000'],
         ], [], ['revisiFile' => 'naskah revisi']);
         $layanan->unggahRevisi($u, $this->revisiFile, $this->revisiCatatan);

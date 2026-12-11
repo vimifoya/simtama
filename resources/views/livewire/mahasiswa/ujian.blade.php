@@ -199,7 +199,7 @@
                         <div class="grid gap-2">
                             <label class="flex items-center gap-3 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 cursor-pointer hover:border-navy-300">
                                 <x-ikon n="upload" size="17" class="text-navy-300" />
-                                <span class="text-[13px] font-semibold text-navy truncate">{{ $revisiFile ? $revisiFile->getClientOriginalName() : 'Naskah revisi (PDF)' }}</span>
+                                <span class="text-[13px] font-semibold text-navy truncate">{{ $revisiFile ? $revisiFile->getClientOriginalName() : 'Naskah revisi (PDF)' }} <span class="font-normal text-[11.5px] text-slate-400">· maks {{ \App\Support\BatasUnggah::mb('revisi_ujian') }} MB</span></span>
                                 <input type="file" wire:model="revisiFile" accept="application/pdf" class="sr-only">
                             </label>
                             @error('revisiFile')<p class="err">{{ $message }}</p>@enderror
