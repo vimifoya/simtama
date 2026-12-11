@@ -4,7 +4,7 @@
      x-init="tampil(@js(session('status')))"
      @toast.window="tampil($event.detail.pesan ?? $event.detail[0]?.pesan ?? $event.detail)"
      x-show="buka" x-cloak x-transition.opacity.duration.300ms
-     class="fixed z-50 bottom-4 right-4 left-4 sm:left-auto sm:max-w-sm flex items-start gap-2.5 rounded-xl bg-navy text-white px-4 py-3 shadow-2xl ring-1 ring-white/10" role="status" aria-live="polite">
+     class="fixed z-[55] bottom-[4.5rem] right-3 left-3 sm:bottom-[5.5rem] sm:right-5 sm:left-auto sm:max-w-sm flex items-start gap-2.5 rounded-xl bg-navy text-white px-4 py-3 shadow-2xl ring-1 ring-white/10" role="status" aria-live="polite">
     <x-ikon n="check-circle" class="text-gold mt-0.5" />
     <p class="text-[13.5px] leading-snug flex-1" x-text="pesan"></p>
     <button type="button" @click="buka = false" class="text-navy-100 hover:text-white" aria-label="Tutup"><x-ikon n="x" size="16" /></button>
