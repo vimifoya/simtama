@@ -17,6 +17,14 @@
                     <span class="chip {{ \App\Models\PermohonanAcc::STATUS[$p->status][1] }}">{{ \App\Models\PermohonanAcc::STATUS[$p->status][0] }}</span>
                 </div>
                 @if ($p->perubahan())<x-isi-perubahan :p="$p" class="mt-2.5" />@endif
+                @if ($p->jenis === 'ganti_judul' && $p->status === 'menunggu' && $peranAkhir === 'koord')
+                    <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                        <span class="text-[12px] text-slate-500">Log setelah ganti judul:</span>
+                        @foreach (['baru' => 'Log baru', 'lama' => 'Ikuti log lama'] as $k => $v)
+                            <button wire:click="aturLog({{ $p->id }}, '{{ $k }}')" @class(['tab !h-7 !text-[12px]', 'tab-on' => ($p->data['log'] ?? 'baru') === $k])>{{ $v }}</button>
+                        @endforeach
+                    </div>
+                @endif
                 <x-acc-status :p="$p" class="mt-3" />
                 <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-slate-100">
                     @if ($p->berkas)<a href="{{ route('berkas.show', $p->berkas) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="file" size="14" />{{ $p->perubahan() ? 'Lampiran' : 'Naskah' }}</a>@endif
