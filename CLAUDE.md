@@ -67,6 +67,9 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   belum aktif tanpa email (halaman Akun), undangan email lewat antrean `users.undangan_antri_at` dikirim scheduler `AkunOtomatis::kirimAntrean`
   maks `email.undangan_per_jam` (broker sandi `undangan`, 7 hari). Aktivasi mandiri mahasiswa lewat QR (`App\Services\AktivasiAkun`, layar `/kelola/aktivasi`,
   publik `/aktivasi/{kode}`): HMAC per `aktivasi.qr_detik`, NIM aktif di master + verifikasi `aktivasi.verifikasi` (tgl_lahir | nik4), sekali (`users.diaktifkan_at`), 5 salah = kunci 15 menit.
+- Foto profil: `App\Services\FotoProfil` (browser memotong/atur posisi lewat komponen `x-unggah-foto` tanpa Alpine, server selalu mengompres ulang ke JPEG 400×400 q78 ≈ 20–40 KB),
+  `users.foto_id` → `berkas` (folder `foto`, pemilik User), tampil lewat `/foto/{uuid}` dengan salinan lokal `storage/app/foto-cache`. Avatar `x-avatar`.
+  Wajib untuk mahasiswa (`config('simtama.foto_wajib_mahasiswa')`): aktivasi QR mewajibkan foto, middleware `PastikanAkunAktif` mengarahkan mahasiswa tanpa foto ke profil. Tes mematikannya di `Tests\TestCase`.
 - Akses unduh berkas privat: `Berkas::bolehDilihat()` menurut pemiliknya (Ujian, Skripsi, Mahasiswa, Persyaratan).
 - PDF: barryvdh/laravel-dompdf (view di `resources/views/pdf`), QR lewat `App\Support\KodeQr::dataUri()` (chillerlan/php-qrcode, perlu ekstensi GD). Verifikasi publik `/verifikasi/{kode}` (ACC proposal atau berita acara ujian).
 - Notifikasi: `App\Notifications\Pemberitahuan` (database langsung + email lewat antrean bila ada email). Lonceng di layout, halaman `/notifikasi`.
