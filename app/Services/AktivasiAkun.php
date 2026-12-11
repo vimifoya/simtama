@@ -21,7 +21,8 @@ use Illuminate\Validation\ValidationException;
  */
 class AktivasiAkun
 {
-    public const SLOT_TOLERANSI = 2;
+    /** Kode slot sebelumnya masih diterima (yang memindai tepat saat QR berganti). */
+    public const SLOT_TOLERANSI = 1;
 
     /** Setelah QR sah dipindai, formulir boleh dikirim selama ini (detik). */
     public const SESI_DETIK = 1200;

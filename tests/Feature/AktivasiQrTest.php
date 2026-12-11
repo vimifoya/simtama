@@ -91,6 +91,10 @@ class AktivasiQrTest extends TestCase
         $this->get(route('aktivasi', $a->kode()));
         $this->kirim(['nim' => 'G1A024001', 'bukti' => '2006-05-17'])->assertSessionHasErrors('nim');
 
+        // QR lain yang sudah lewat ditolak walau HP ini pernah memindai QR yang sah.
+        $lama = $a->kode($a->slot() - 2);
+        $this->get(route('aktivasi', $lama))->assertSee('kedaluwarsa');
+
         // Kode lama kedaluwarsa setelah beberapa slot; sesi diakhiri membuat QR tidak berlaku.
         $this->travel(5)->minutes();
         $this->flushSession();

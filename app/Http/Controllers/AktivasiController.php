@@ -16,13 +16,17 @@ class AktivasiController extends Controller
 {
     public function show(string $kode, AktivasiAkun $aktivasi): View
     {
+        // QR hanya sah selama tampil (+1 menit toleransi). Setelah dipindai, formulir boleh diisi sampai SESI_DETIK,
+        // tetapi hanya lewat kode yang dipindai itu sendiri; kode lama lain di HP yang sama tetap ditolak.
         $sah = $aktivasi->sah($kode);
         if ($sah) {
-            session(['aktivasi_qr' => now()->getTimestamp()]);
+            session(['aktivasi_qr' => now()->getTimestamp(), 'aktivasi_kode' => $kode]);
+        } else {
+            $sah = $this->sesiBerlaku() && hash_equals((string) session('aktivasi_kode'), $kode) && $aktivasi->aktif();
         }
 
         return view('auth.aktivasi', [
-            'sah' => $sah || $this->sesiBerlaku(),
+            'sah' => $sah,
             'verifikasi' => $aktivasi->verifikasi(),
             'label' => AktivasiAkun::VERIFIKASI[$aktivasi->verifikasi()],
             'dosen' => $this->dosenPa(),
@@ -54,7 +58,7 @@ class AktivasiController extends Controller
         $jpeg = $foto->olah($data['foto']); // diperiksa dulu agar foto rusak tidak menghabiskan pendaftaran
         $user = $aktivasi->daftar($data);
         $foto->simpan($user, $jpeg);
-        session()->forget('aktivasi_qr');
+        session()->forget(['aktivasi_qr', 'aktivasi_kode']);
 
         return redirect()->route('login')->withInput(['login' => $user->username])
             ->with('status', 'Pendaftaran berhasil. Silakan masuk dengan NPM dan kata sandi Anda.');
