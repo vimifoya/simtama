@@ -23,6 +23,10 @@ return [
     ],
 
     // Disk default bila admin belum memilih.
+    // Format NPM Informatika UNIB (G1A0 + 2 digit angkatan + 3 digit urut, mis. G1A022001 = angkatan 2022). Grup pertama = tahun angkatan.
+    // Dipakai pendaftaran mandiri lewat QR untuk menolak salah ketik dan mengisi angkatan otomatis.
+    'npm' => ['pola' => '/^G1A0(\d{2})\d{3}$/', 'contoh' => 'G1A022001'],
+
     // Foto profil wajib untuk akun mahasiswa (aturan prodi). Peran lain opsional.
     'foto_wajib_mahasiswa' => true,
 

@@ -11,7 +11,7 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
 ## Konsep penting
 - Peran akun = enum `App\Enums\Peran` (spatie role). Peran kontekstual (PA, PU/PP, penguji) diturunkan dari data, bukan role.
 - Izin = enum `App\Enums\Izin`; peta peran→izin di `Izin::perPeran()`, disinkron oleh `PeranIzinSeeder`. Admin lolos semua via `Gate::before`.
-- Tidak ada registrasi mandiri. Akun dibuat staf/admin atau otomatis dari data master (`App\Services\AkunOtomatis`), selalu dengan `must_change_password`.
+- Registrasi mandiri hanya untuk mahasiswa lewat QR sesi pendaftaran (lihat Akun massal). Akun lain dibuat staf/admin atau otomatis dari data master (`App\Services\AkunOtomatis`), selalu dengan `must_change_password`.
 - Pengaturan admin: `App\Support\Pengaturan` (tabel `settings`, default di `Pengaturan::DEFAULTS`), helper `pengaturan('kunci')`.
 - Dua kalender kerja (staf & dosen) + hari libur: `App\Support\KalenderKerja`. Periode daftar: `App\Support\PeriodePendaftaran`.
 - Berkas: selalu lewat `App\Services\PenyimpananBerkas`. Tiap baris `berkas` menyimpan `disk`; disk aktif untuk unggahan baru dipilih admin. Daftar disk di `config/simtama.php`.
@@ -65,8 +65,11 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   periode dipersingkat menyimpan `periode.batas_proses` agar pendaftar lama tetap diproses (`Periode::untukPendaftar`, gugur memakai `batasProses()`).
 - Akun massal: impor CSV bisa membuat akun (sandi sementara → `App\Support\KartuAkun` di sesi → `/akun/kartu` cetak + CSV), sandi massal untuk akun
   belum aktif tanpa email (halaman Akun), undangan email lewat antrean `users.undangan_antri_at` dikirim scheduler `AkunOtomatis::kirimAntrean`
-  maks `email.undangan_per_jam` (broker sandi `undangan`, 7 hari). Aktivasi mandiri mahasiswa lewat QR (`App\Services\AktivasiAkun`, layar `/kelola/aktivasi`,
-  publik `/aktivasi/{kode}`): HMAC per `aktivasi.qr_detik`, NIM aktif di master + verifikasi `aktivasi.verifikasi` (tgl_lahir | nik4), sekali (`users.diaktifkan_at`), 5 salah = kunci 15 menit.
+  maks `email.undangan_per_jam` (broker sandi `undangan`, 7 hari). Pendaftaran mandiri mahasiswa lewat QR saat sosialisasi (`AktivasiAkun::daftar`, layar staf `/kelola/aktivasi`,
+  publik `/aktivasi/{kode}`): HMAC per `aktivasi.qr_detik`; mahasiswa mengisi NPM, nama, email, HP, Dosen PA (dropdown dosen aktif homebase), data verifikasi
+  `aktivasi.verifikasi` (tgl_lahir | nik4), foto, sandi. NPM/nama dirapikan `App\Support\FormatData` (pola NPM & angkatan di `config('simtama.npm')`, juga dipakai form/impor staf).
+  NPM yang sudah ada di master dengan data verifikasi harus cocok; sekali per NPM (`users.diaktifkan_at`); 5 salah = kunci 15 menit.
+  Staf meninjau `mahasiswa.daftar_mandiri_at` tanpa `ditinjau_at` (Sesuai / Nonaktifkan) di layar yang sama.
 - Foto profil: `App\Services\FotoProfil` (browser memotong/atur posisi lewat komponen `x-unggah-foto` tanpa Alpine, server selalu mengompres ulang ke JPEG 400×400 q78 ≈ 20–40 KB),
   `users.foto_id` → `berkas` (folder `foto`, pemilik User), tampil lewat `/foto/{uuid}` dengan salinan lokal `storage/app/foto-cache`. Avatar `x-avatar`.
   Wajib untuk mahasiswa (`config('simtama.foto_wajib_mahasiswa')`): aktivasi QR mewajibkan foto, middleware `PastikanAkunAktif` mengarahkan mahasiswa tanpa foto ke profil. Tes mematikannya di `Tests\TestCase`.

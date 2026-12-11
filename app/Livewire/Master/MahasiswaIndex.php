@@ -8,6 +8,7 @@ use App\Models\Dosen;
 use App\Models\Mahasiswa;
 use App\Services\AkunOtomatis;
 use App\Support\BacaCsv;
+use App\Support\FormatData;
 use App\Support\KartuAkun;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -131,7 +132,7 @@ class MahasiswaIndex extends Component
         ], [], ['tgl_lahir' => 'tanggal lahir', 'nik4' => '4 digit terakhir NIK', 'angkatanForm' => 'angkatan', 'statusForm' => 'status', 'sks_lulus' => 'SKS lulus', 'dosen_pa_id' => 'dosen PA']);
 
         $data = [
-            'nim' => strtoupper($d['nim']), 'nama' => $d['nama'], 'angkatan' => $d['angkatanForm'],
+            'nim' => FormatData::npm($d['nim']), 'nama' => FormatData::nama($d['nama']), 'angkatan' => $d['angkatanForm'],
             'dosen_pa_id' => $d['dosen_pa_id'], 'sks_lulus' => $d['sks_lulus'], 'ipk' => $d['ipk'] !== '' ? $d['ipk'] : null,
             'status' => $d['statusForm'], 'email' => $d['email'] ?: null, 'phone' => $d['phone'] ?: null,
             'tgl_lahir' => $d['tgl_lahir'] ?: null, 'nik4' => $d['nik4'] ?: null,
@@ -190,10 +191,10 @@ class MahasiswaIndex extends Component
                 continue;
             }
 
-            $nim = strtoupper($r['nim']);
+            $nim = FormatData::npm($r['nim']);
             $ada = Mahasiswa::query()->where('nim', $nim)->first();
             $m = Mahasiswa::query()->updateOrCreate(['nim' => $nim], array_filter([
-                'nama' => $r['nama'],
+                'nama' => FormatData::nama($r['nama']),
                 'angkatan' => (int) $r['angkatan'],
                 'dosen_pa_id' => isset($r['nip_pa']) && $r['nip_pa'] !== '' ? ($dosenByNip[$r['nip_pa']] ?? null) : null,
                 'sks_lulus' => ($r['sks_lulus'] ?? '') !== '' ? (int) $r['sks_lulus'] : null,

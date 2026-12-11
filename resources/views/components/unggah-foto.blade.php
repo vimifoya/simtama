@@ -10,7 +10,7 @@
         </div>
         <div class="min-w-0">
             <div class="label !mb-1">{{ $label }} @if ($wajib)<span class="text-rose-600">*</span>@endif</div>
-            <label class="btn btn-ghost !h-8 !px-3 text-[12.5px] cursor-pointer">
+            <label class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-gold text-navy font-bold text-[12.5px] hover:brightness-95 cursor-pointer focus-within:ring-2 focus-within:ring-navy/40">
                 <x-ikon n="camera" size="14" /><span data-teks-pilih>{{ $url ? 'Ganti foto' : 'Pilih foto' }}</span>
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/*" class="sr-only" data-pilih>
             </label>

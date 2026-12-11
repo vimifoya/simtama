@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\Peran;
 use App\Models\Mahasiswa;
 use App\Models\User;
+use App\Support\FormatData;
 use App\Support\Pengaturan;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -13,17 +14,17 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Aktivasi akun mahasiswa mandiri lewat QR yang tampil di layar prodi (mis. sesi sosialisasi angkatan).
- * QR berisi kode HMAC yang berganti tiap `aktivasi.qr_detik` detik; hanya NIM yang sudah ada di data master
- * (status aktif) yang bisa diaktifkan, dengan verifikasi tanggal lahir atau 4 digit terakhir NIK.
- * Satu NIM hanya bisa diaktifkan sekali; setelah itu lupa sandi lewat staf / "Lupa kata sandi".
+ * Pendaftaran & aktivasi akun mahasiswa mandiri lewat QR yang tampil di layar (sosialisasi skripsi).
+ * QR berisi kode HMAC yang berganti tiap `aktivasi.qr_detik` detik. Mahasiswa mendata dirinya sendiri
+ * (NPM, nama, email, HP, Dosen PA, data verifikasi, foto, sandi); NPM yang sudah diimpor staf diverifikasi.
+ * Satu NPM hanya sekali; setelah itu lupa sandi lewat staf / "Lupa kata sandi". Staf meninjau hasilnya.
  */
 class AktivasiAkun
 {
     public const SLOT_TOLERANSI = 2;
 
     /** Setelah QR sah dipindai, formulir boleh dikirim selama ini (detik). */
-    public const SESI_DETIK = 600;
+    public const SESI_DETIK = 1200;
 
     public const VERIFIKASI = ['tgl_lahir' => 'Tanggal lahir', 'nik4' => '4 digit terakhir NIK'];
 
@@ -99,10 +100,17 @@ class AktivasiAkun
         return $u && ($u->diaktifkan_at || $u->last_login_at);
     }
 
-    /** Aktifkan akun: cek NIM + data verifikasi, lalu set sandi pilihan mahasiswa. */
-    public function aktifkan(string $nim, string $bukti, string $sandi): User
+    /**
+     * Pendaftaran mandiri lewat QR: mahasiswa mendata dirinya sendiri sekaligus membuat akun.
+     * NPM & nama dirapikan otomatis, angkatan dibaca dari NPM. Bila NPM sudah ada di data master
+     * (mis. hasil impor staf) dan data verifikasinya tersimpan, isian harus cocok; bila belum ada,
+     * isian disimpan sebagai data verifikasi untuk ke depan.
+     *
+     * @param  array{nim: string, nama: string, email: string, phone?: ?string, dosen_pa_id: int, bukti: string, password: string}  $d
+     */
+    public function daftar(array $d): User
     {
-        $nim = strtoupper(trim($nim));
+        $nim = FormatData::npm($d['nim']);
         $kunci = 'aktivasi:'.$nim;
         if (RateLimiter::tooManyAttempts($kunci, 5)) {
             throw ValidationException::withMessages(['nim' => 'Terlalu banyak percobaan. Coba lagi '.ceil(RateLimiter::availableIn($kunci) / 60).' menit lagi.']);
@@ -112,34 +120,58 @@ class AktivasiAkun
             throw ValidationException::withMessages([$kolom => $pesan]);
         };
 
-        $m = Mahasiswa::query()->with('user')->where('nim', $nim)->first();
-        if (! $m || $m->status !== 'aktif') {
-            $gagal('NIM tidak ditemukan di data mahasiswa aktif prodi. Hubungi Staf Prodi.', 'nim');
+        if (! FormatData::npmSah($nim)) {
+            throw ValidationException::withMessages(['nim' => 'Format NPM tidak sesuai. Contoh: '.config('simtama.npm.contoh').'.']);
         }
-        if (self::sudahAktif($m->user)) {
-            throw ValidationException::withMessages(['nim' => 'Akun NIM ini sudah aktif. Lupa sandi? Pakai "Lupa kata sandi" atau hubungi Staf Prodi.']);
+
+        $m = Mahasiswa::query()->with('user')->where('nim', $nim)->first();
+        if ($m && self::sudahAktif($m->user)) {
+            throw ValidationException::withMessages(['nim' => 'NPM ini sudah punya akun aktif. Lupa sandi? Pakai "Lupa kata sandi" atau hubungi Staf Prodi.']);
+        }
+        if ($m && $m->status !== 'aktif') {
+            throw ValidationException::withMessages(['nim' => 'Status NPM ini di data prodi bukan aktif. Hubungi Staf Prodi.']);
         }
 
         $jenis = $this->verifikasi();
-        $disimpan = $jenis === 'tgl_lahir' ? $m->tgl_lahir?->toDateString() : $m->nik4;
-        if (! $disimpan) {
-            $gagal('Data '.strtolower(self::VERIFIKASI[$jenis]).' Anda belum ada di sistem. Hubungi Staf Prodi.');
+        $diisi = $jenis === 'tgl_lahir' ? rescue(fn () => CarbonImmutable::parse($d['bukti'])->toDateString(), '', false) : substr(preg_replace('/\D/', '', $d['bukti']), -4);
+        if ($diisi === '' || ($jenis === 'nik4' && strlen($diisi) !== 4)) {
+            throw ValidationException::withMessages(['bukti' => self::VERIFIKASI[$jenis].' tidak valid.']);
         }
-        $diisi = $jenis === 'tgl_lahir' ? rescue(fn () => CarbonImmutable::parse($bukti)->toDateString(), '', false) : substr(preg_replace('/\D/', '', $bukti), -4);
-        if (! hash_equals((string) $disimpan, (string) $diisi)) {
+        $disimpan = $m ? ($jenis === 'tgl_lahir' ? $m->tgl_lahir?->toDateString() : $m->nik4) : null;
+        if ($disimpan && ! hash_equals((string) $disimpan, (string) $diisi)) {
             $gagal(self::VERIFIKASI[$jenis].' tidak cocok dengan data prodi.');
+        }
+
+        $email = strtolower(trim($d['email']));
+        if (User::query()->where('email', $email)->when($m?->user_id, fn ($q, $id) => $q->whereKeyNot($id))->exists()) {
+            throw ValidationException::withMessages(['email' => 'Email ini sudah dipakai akun lain.']);
         }
 
         RateLimiter::clear($kunci);
 
-        return DB::transaction(function () use ($m, $sandi) {
+        return DB::transaction(function () use ($m, $nim, $d, $jenis, $diisi, $email) {
+            $m ??= new Mahasiswa(['nim' => $nim, 'status' => 'aktif']);
+            $m->fill([
+                'nama' => FormatData::nama($d['nama']),
+                'angkatan' => FormatData::angkatan($nim) ?? $m->angkatan ?? (int) date('Y'),
+                'email' => $email,
+                'phone' => filled($d['phone'] ?? null) ? preg_replace('/[^\d+]/', '', $d['phone']) : $m->phone,
+                'dosen_pa_id' => $d['dosen_pa_id'],
+                $jenis => $diisi,
+                'daftar_mandiri_at' => now(),
+                'ditinjau_at' => null,
+            ])->save();
+
             $user = $m->user;
             if (! $user) {
-                [$user] = $this->akun->pastikan($m->nim, $m->nama, $m->email, Peran::Mahasiswa);
+                [$user] = $this->akun->pastikan($m->nim, $m->nama, $email, Peran::Mahasiswa);
                 $m->update(['user_id' => $user->id]);
             }
             $user->forceFill([
-                'password' => $sandi,
+                'name' => $m->nama,
+                'email' => $email,
+                'phone' => $m->phone,
+                'password' => $d['password'],
                 'must_change_password' => false,
                 'diaktifkan_at' => now(),
                 'undangan_antri_at' => null,

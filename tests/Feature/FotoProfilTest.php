@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Peran;
 use App\Models\Berkas;
+use App\Models\Dosen;
 use App\Models\Mahasiswa;
 use App\Models\User;
 use App\Services\AktivasiAkun;
@@ -109,7 +110,8 @@ class FotoProfilTest extends TestCase
         $a = app(AktivasiAkun::class);
         $a->mulai();
         $this->get(route('aktivasi', $a->kode()))->assertOk()->assertSee('Foto profil');
-        $isi = ['nim' => 'G1A024010', 'bukti' => '2006-02-03', 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123'];
+        $pa = Dosen::query()->create(['nama' => 'Dosen PA', 'homebase' => true]);
+        $isi = ['nim' => 'G1A024010', 'nama' => 'Dewi', 'email' => 'dewi@mhs.test', 'dosen_pa_id' => $pa->id, 'bukti' => '2006-02-03', 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123'];
 
         $this->post(route('aktivasi.store'), $isi)->assertSessionHasErrors('foto');
         $this->post(route('aktivasi.store'), $isi + ['foto' => 'data:image/png;base64,AAAA'])->assertSessionHasErrors('foto');
