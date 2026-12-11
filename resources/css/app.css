@@ -75,6 +75,7 @@
     .aksi { @apply flex items-center justify-end gap-1; }
 
     /* ---- Navigasi ---- */
+    .navlink-terang { @apply flex w-full items-center gap-2.5 h-9 px-3 rounded-lg text-[13px] font-semibold text-navy hover:bg-navy-50 text-left; }
     .navlink { @apply relative flex items-center gap-2.5 h-9 px-3 rounded-lg text-[13.5px] font-medium text-navy-100/80 hover:bg-white/[.06] hover:text-white; }
     .navlink-on { @apply bg-white/[.09] text-white font-semibold before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-r before:bg-gold; }
     .navlink-on svg { @apply text-gold; }
@@ -231,3 +232,36 @@
         :disabled, [aria-disabled="true"], :disabled + label { cursor: not-allowed; }
     }
 }
+
+/* ---- Tur interaktif (driver.js) ---- */
+.driver-popover.tur-simtama {
+    @apply rounded-2xl bg-white text-slate-700 ring-1 ring-slate-200 shadow-2xl shadow-navy/30 px-4 py-3.5 max-w-[min(92vw,340px)] font-sans;
+    border-top: 3px solid theme('colors.gold.DEFAULT');
+}
+.driver-popover.tur-simtama .driver-popover-title { @apply text-[15px] font-extrabold text-navy leading-snug pr-6; }
+.driver-popover.tur-simtama .driver-popover-description { @apply text-[13px] leading-relaxed text-slate-600 mt-1; }
+.driver-popover.tur-simtama .driver-popover-progress-text { @apply text-[11.5px] font-semibold text-slate-400; }
+.driver-popover.tur-simtama .driver-popover-footer { @apply mt-3 gap-2; }
+.driver-popover.tur-simtama .driver-popover-footer button {
+    @apply rounded-lg px-3 py-1.5 text-[12.5px] font-bold text-navy bg-navy-50 ring-1 ring-inset ring-navy-100 shadow-none;
+    text-shadow: none;
+}
+.driver-popover.tur-simtama .driver-popover-footer button.driver-popover-next-btn { @apply bg-navy text-white ring-navy; }
+.driver-popover.tur-simtama .driver-popover-close-btn { @apply text-slate-400 hover:text-navy; }
+.driver-popover.tur-simtama .driver-popover-arrow-side-top.driver-popover-arrow { border-top-color: #fff; }
+.driver-popover.tur-simtama .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: theme('colors.gold.DEFAULT'); }
+
+/* ---- Isi artikel panduan ---- */
+.isi-panduan { @apply text-[14px] leading-relaxed text-slate-700; }
+.isi-panduan p { @apply my-2; }
+.isi-panduan h3 { @apply text-[15px] font-extrabold text-navy mt-4 mb-1; }
+.isi-panduan ol { @apply my-2 space-y-1.5 list-none pl-0; counter-reset: langkah; }
+.isi-panduan ol > li { @apply relative pl-9 min-h-[28px] pt-0.5; counter-increment: langkah; }
+.isi-panduan ol > li::before {
+    content: counter(langkah);
+    @apply absolute left-0 top-0 w-6 h-6 rounded-full bg-navy text-gold text-[12px] font-extrabold flex items-center justify-center;
+}
+.isi-panduan ul { @apply my-2 list-disc pl-5 space-y-1; }
+.isi-panduan strong { @apply font-bold text-slate-900; }
+.isi-panduan .panduan-gambar { @apply my-3; }
+.isi-panduan .panduan-gambar img { @apply rounded-xl ring-1 ring-slate-200 max-w-full h-auto shadow-sm; }

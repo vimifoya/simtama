@@ -15,6 +15,7 @@ use App\Models\Ujian;
 use App\Models\UjianDosen;
 use App\Models\User;
 use App\Services\BebanBimbingan;
+use App\Services\LangkahBerikutnya;
 use App\Services\LaporanProdi;
 use App\Services\LayananKontakDosen;
 use App\Support\PeriodePendaftaran;
@@ -47,6 +48,7 @@ class DashboardController extends Controller
             'periode' => $periode->ringkasan(),
             'pengumuman' => Pengumuman::query()->tampil()->orderByDesc('disematkan')->orderByDesc('terbit_pada')->limit(5)->get(),
             'mahasiswa' => $mhs = $user->mahasiswa()->with(['dosenPa', 'skripsiAktif.pembimbingAktif.dosen'])->first(),
+            'langkah' => $mhs ? app(LangkahBerikutnya::class)->untuk($mhs) : null,
             'kompreSaya' => $mhs?->kompre()->with('periode')->orderByDesc('periode_id')->first(),
             'judulSaya' => $mhs?->pengajuanJudul()->latest()->first(),
             'dariPembimbing' => $mhs ? app(LayananKontakDosen::class)->pengumumanUntuk($mhs, 3) : collect(),

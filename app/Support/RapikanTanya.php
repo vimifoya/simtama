@@ -17,7 +17,7 @@ class RapikanTanya
         'hp' => 'hp', 'telp' => 'telepon', 'tlp' => 'telepon', 'telpon' => 'telepon', 'tlpn' => 'telepon', 'wa' => 'wa', 'whatsapp' => 'wa', 'wapri' => 'wa',
         'gw' => 'saya', 'gue' => 'saya', 'gua' => 'saya', 'aq' => 'saya', 'ak' => 'saya', 'sy' => 'saya', 'saia' => 'saya', 'aku' => 'saya', 'ku' => 'saya',
         'dospem' => 'pembimbing', 'dosbing' => 'pembimbing', 'dospen' => 'pembimbing', 'pembimbin' => 'pembimbing',
-        'gmn' => 'bagaimana', 'gimana' => 'bagaimana', 'bgmn' => 'bagaimana', 'gmna' => 'bagaimana', 'caranya' => 'cara',
+        'gmn' => 'bagaimana', 'gimana' => 'bagaimana', 'bgmn' => 'bagaimana', 'gmna' => 'bagaimana', 'caranya' => 'cara', 'tunjukin' => 'tunjukkan', 'tunjukan' => 'tunjukkan', 'tunjukkin' => 'tunjukkan', 'abu2' => 'abu', 'abuabu' => 'abu', 'disable' => 'nonaktif', 'disabled' => 'nonaktif', 'kekunci' => 'terkunci', 'kekonci' => 'terkunci', 'gabisa' => 'takbisa', 'gbs' => 'takbisa',
         'dmn' => 'dimana', 'dmna' => 'dimana', 'kpn' => 'kapan', 'kapn' => 'kapan', 'brp' => 'berapa', 'brapa' => 'berapa',
         'udh' => 'sudah', 'udah' => 'sudah', 'sdh' => 'sudah', 'dah' => 'sudah', 'blm' => 'belum', 'blum' => 'belum',
         'bs' => 'bisa', 'bsa' => 'bisa', 'gk' => 'tidak', 'ga' => 'tidak', 'gak' => 'tidak', 'nggak' => 'tidak', 'ngga' => 'tidak', 'engga' => 'tidak', 'enggak' => 'tidak', 'tdk' => 'tidak', 'g' => 'tidak',

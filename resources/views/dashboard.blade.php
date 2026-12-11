@@ -29,8 +29,11 @@
         @endif
     <div class="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start">
         <div class="flex flex-col gap-4 min-w-0">
+            @if ($langkah)
+                <x-langkah-berikutnya :langkah="$langkah" />
+            @endif
             @if ($tugas)
-                <section class="card">
+                <section class="card" data-tur="tugas">
                     <div class="card-head !mb-1.5">
                         <span class="card-ikon !bg-gold-50 !text-gold-700 !ring-gold/30"><x-ikon n="inbox" size="16" /></span>
                         <div><div class="card-title">Perlu tindakan</div><div class="card-sub">Yang sedang menunggu Anda</div></div>

@@ -23,6 +23,7 @@ class BatasUnggah
         'bukti_atas_nama' => ['Scan berita acara & persetujuan', 'Berita acara bertanda tangan, lembar persetujuan revisi'],
         'template_syarat' => ['Template syarat', 'Unggahan staf di Pengaturan → Syarat'],
         'pengumuman_dosen' => ['Lampiran pengumuman dosen', 'Pengumuman dosen untuk mahasiswa bimbingan'],
+        'gambar_panduan' => ['Gambar panduan', 'Gambar artikel Pusat Panduan'],
     ];
 
     public static function umum(): int

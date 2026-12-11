@@ -18,13 +18,13 @@
     $peranAktif = $user->peranAktif();
     $belumDibaca = $user->unreadNotifications()->count();
 @endphp
-<div x-data="{ laci: false }" @keydown.escape.window="laci = false" class="min-h-screen lg:flex">
+<div x-data="{ laci: false }" @keydown.escape.window="laci = false" @buka-laci.window="laci = true" @tutup-laci.window="laci = false" class="min-h-screen lg:flex">
 
     {{-- Bar atas di HP --}}
     <div class="lg:hidden sticky top-0 z-30 bg-navy border-t-[3px] border-gold flex items-center gap-2 h-14 px-3 shadow-lg shadow-navy/20">
         <button type="button" @click="laci = true" class="btn btn-line btn-icon !h-9 !w-9" aria-label="Buka menu"><x-ikon n="menu" /></button>
         <a href="{{ route('dashboard') }}"><x-logo /></a>
-        <a href="{{ route('notifikasi.index') }}" wire:navigate class="ml-auto relative btn btn-line btn-icon !h-9 !w-9" aria-label="Notifikasi{{ $belumDibaca ? ', '.$belumDibaca.' belum dibaca' : '' }}">
+        <a href="{{ route('notifikasi.index') }}" wire:navigate data-tur="lonceng" class="ml-auto relative btn btn-line btn-icon !h-9 !w-9" aria-label="Notifikasi{{ $belumDibaca ? ', '.$belumDibaca.' belum dibaca' : '' }}">
             <x-ikon n="bell" size="17" />
             @if ($belumDibaca)<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-navy text-[10.5px] font-extrabold flex items-center justify-center ring-2 ring-navy">{{ $belumDibaca > 9 ? '9+' : $belumDibaca }}</span>@endif
         </a>
@@ -46,12 +46,12 @@
             <button type="button" @click="laci = false" class="lg:hidden ml-auto text-navy-100 hover:text-white" aria-label="Tutup menu"><x-ikon n="x" /></button>
         </div>
 
-        <nav class="flex-1 overflow-y-auto scroll-halus px-3 pb-3 space-y-0.5 relative" aria-label="Menu utama">
+        <nav class="flex-1 overflow-y-auto scroll-halus px-3 pb-3 space-y-0.5 relative" aria-label="Menu utama" data-tur="menu">
             @php($lencana = \App\Support\Tugas::perMenu($user))
             @foreach (\App\Support\Menu::untuk($user) as $g)
                 <div class="px-3 pt-4 pb-1.5 text-[10.5px] uppercase tracking-[.1em] text-navy-300 font-bold">{{ $g['grup'] }}</div>
                 @foreach ($g['item'] as $i)
-                    <a href="{{ route($i['route']) }}" wire:navigate.hover @class(['navlink', 'navlink-on' => request()->routeIs($i['aktif'])])>
+                    <a href="{{ route($i['route']) }}" wire:navigate.hover data-tur="menu:{{ $i['route'] }}" @class(['navlink', 'navlink-on' => request()->routeIs($i['aktif'])])>
                         <x-ikon :n="$i['ikon']" size="17" class="opacity-90" /><span class="flex-1 min-w-0 truncate">{{ $i['label'] }}</span>
                         @if ($n = $lencana[rtrim((string) parse_url(route($i['route']), PHP_URL_PATH), '/')] ?? 0)
                             <span class="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-gold text-navy text-[11px] font-extrabold tabular-nums inline-flex items-center justify-center" title="{{ $n }} perlu ditindaklanjuti">{{ $n > 99 ? '99+' : $n }}</span>
@@ -60,11 +60,13 @@
                 @endforeach
             @endforeach
             <div class="px-3 pt-4 pb-1.5 text-[10.5px] uppercase tracking-[.1em] text-navy-300 font-bold">Lainnya</div>
+            <a href="{{ route('panduan.index') }}" wire:navigate.hover data-tur="menu:panduan.index" @class(['navlink', 'navlink-on' => request()->routeIs('panduan.index', 'panduan.show')])><x-ikon n="help" size="17" class="opacity-90" />Pusat panduan</a>
+            <a href="{{ route('panduan.alur') }}" wire:navigate.hover data-tur="menu:panduan.alur" @class(['navlink', 'navlink-on' => request()->routeIs('panduan.alur')])><x-ikon n="map" size="17" class="opacity-90" />Peta alur skripsi</a>
             <a href="{{ route('beranda') }}" class="navlink"><x-ikon n="globe" size="17" class="opacity-90" />Beranda publik</a>
         </nav>
 
         {{-- Kartu pengguna --}}
-        <div class="relative m-3 mt-0 rounded-xl bg-white/[.06] ring-1 ring-white/10 p-2.5" x-data="{ buka: false }">
+        <div class="relative m-3 mt-0 rounded-xl bg-white/[.06] ring-1 ring-white/10 p-2.5" x-data="{ buka: false }" data-tur="profil">
             <button type="button" @click="buka = !buka" class="w-full flex items-center gap-2.5 text-left">
                 <x-avatar :user="$user" :size="9" class="ring-2 ring-gold/60" />
                 <span class="min-w-0 flex-1">
@@ -103,9 +105,10 @@
         <header class="px-4 md:px-6 pt-4 lg:pt-6 pb-1 flex items-start gap-3">
             <div class="min-w-0 flex-1">
                 <p class="eyebrow">{{ pengaturan('prodi.nama') }} · {{ $peranAktif?->label() }}</p>
-                <h1 class="text-xl md:text-2xl font-extrabold text-navy tracking-tight mt-0.5">{{ $title ?? '' }}</h1>
+                <h1 class="text-xl md:text-2xl font-extrabold text-navy tracking-tight mt-0.5" data-tur="judul">{{ $title ?? '' }}</h1>
             </div>
-            <a href="{{ route('notifikasi.index') }}" wire:navigate class="hidden lg:inline-flex relative btn btn-ghost btn-icon !h-9 !w-9 !rounded-full mt-1" aria-label="Notifikasi{{ $belumDibaca ? ', '.$belumDibaca.' belum dibaca' : '' }}">
+            <x-panel-bantuan :judul="isset($title) ? (string) $title : ''" />
+            <a href="{{ route('notifikasi.index') }}" wire:navigate data-tur="lonceng" class="hidden lg:inline-flex relative btn btn-ghost btn-icon !h-9 !w-9 !rounded-full mt-1" aria-label="Notifikasi{{ $belumDibaca ? ', '.$belumDibaca.' belum dibaca' : '' }}">
                 <x-ikon n="bell" size="17" />
                 @if ($belumDibaca)<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-navy text-[10.5px] font-extrabold flex items-center justify-center ring-2 ring-white">{{ $belumDibaca > 9 ? '9+' : $belumDibaca }}</span>@endif
             </a>
@@ -124,6 +127,7 @@
     <img :src="src" :alt="'Foto ' + nama" class="w-[min(78vh,92vw)] aspect-square object-cover rounded-2xl ring-4 ring-white/90 shadow-2xl">
     <p class="mt-3 text-white font-bold text-lg text-center" x-text="nama"></p>
 </div>
+<div id="tur-auto" hidden data-url="{{ url('/tur') }}" data-kunci="{{ request()->routeIs('dashboard') ? \App\Support\Tur::otomatis($user) : '' }}"></div>
 @livewireScriptConfig
 </body>
 </html>

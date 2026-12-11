@@ -19,7 +19,7 @@ class Faq extends Model
         'bimbingan.min_log', 'akademik.batas_pa_hari', 'kemiripan.ambang', 'kemiripan.merah', 'revisi.minor_hari', 'revisi.major_hari',
         'sempro.sks_min', 'semhas.sks_min', 'semhas.maks_bulan', 'sidang.sks_min', 'sidang.maks_bulan', 'sidang.publikasi_min_bulan',
         'sidang.publikasi_maks_bulan', 'sidang.toefl_min', 'sidang.turnitin_maks', 'ujian.min_audiens', 'ujian.naskah_hari', 'ujian.durasi_menit',
-        'penyimpanan.maks_mb',
+        'penyimpanan.maks_mb', 'akun.sandi_sementara_hari',
     ];
 
     /** Jawaban dengan [[kunci]] diganti nilai pengaturan saat ini. */

@@ -9,6 +9,7 @@ use App\Http\Controllers\KartuAkunController;
 use App\Http\Controllers\KelulusanController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\MasukSebagaiController;
+use App\Http\Controllers\PanduanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Publik\ArsipController;
 use App\Http\Controllers\Publik\BerandaController;
@@ -54,6 +55,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/foto/{uuid}', [FotoController::class, 'show'])->name('foto.show');
 
     Route::get('/berkas/{berkas}', [BerkasController::class, 'show'])->name('berkas.show');
+
+    // Panduan penggunaan: tur interaktif, Pusat Panduan, peta alur.
+    Route::get('/tur/{kunci}', [PanduanController::class, 'tur'])->name('tur');
+    Route::post('/tur/{kunci}/selesai', [PanduanController::class, 'turSelesai'])->name('tur.selesai');
+    Route::livewire('/panduan', Livewire\Panduan\Pusat::class)->name('panduan.index');
+    Route::get('/panduan/alur', [PanduanController::class, 'alur'])->name('panduan.alur');
+    Route::get('/panduan/unduh', [PanduanController::class, 'pdfPeran'])->name('panduan.pdf-peran');
+    Route::get('/panduan/{panduan}', [PanduanController::class, 'show'])->name('panduan.show');
+    Route::get('/panduan/{panduan}/pdf', [PanduanController::class, 'pdf'])->name('panduan.pdf');
 
     Route::get('/acc/{permohonan}/pdf', [AccController::class, 'pdf'])->name('acc.pdf');
     Route::get('/ujian/{ujian}/berita-acara', [UjianController::class, 'beritaAcara'])->name('ujian.berita-acara');
@@ -113,6 +123,7 @@ Route::middleware('auth')->group(function () {
         Route::livewire('/pengumuman', Livewire\Kelola\PengumumanIndex::class)->name('pengumuman');
         Route::livewire('/unduhan', Livewire\Kelola\UnduhanIndex::class)->name('unduhan');
         Route::livewire('/faq', Livewire\Kelola\FaqIndex::class)->name('faq');
+        Route::livewire('/panduan', Livewire\Kelola\PanduanIndex::class)->name('panduan');
     });
 
     Route::livewire('/kelola/kompre', Livewire\Staf\Kompre::class)->middleware('permission:kelola-kompre')->name('kelola.kompre');

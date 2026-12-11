@@ -12,6 +12,7 @@ use App\Models\AsistenLog;
 use App\Models\Dosen;
 use App\Models\Faq;
 use App\Models\Mahasiswa;
+use App\Models\Panduan;
 use App\Models\Periode;
 use App\Models\TanyaTakTerjawab;
 use App\Models\TawaranJudul;
@@ -20,6 +21,7 @@ use App\Models\User;
 use App\Support\KontakProdi;
 use App\Support\RapikanTanya;
 use App\Support\TeksIndonesia;
+use App\Support\Tur;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -93,6 +95,21 @@ class AsistenSimtama
         [['notifikasi'], 'Notifikasi', 'notifikasi.index'],
     ];
 
+    /** Ambang kecocokan artikel Pusat Panduan untuk pertanyaan "cara …". */
+    public const COCOK_PANDUAN = 0.35;
+
+    /** Kata yang menandakan pertanyaan cara pakai. */
+    public const KATA_CARA = ['cara', 'bagaimana', 'langkah', 'tutorial', 'panduan', 'tunjukkan', 'petunjuk', 'step', 'prosedur'];
+
+    /** Aksi yang bisa ditanyakan "kenapa terkunci?" per halaman. */
+    public const AKSI_HALAMAN = [
+        'mahasiswa.kompre' => 'kompre', 'mahasiswa.skripsi' => 'judul', 'mahasiswa.tawaran' => 'judul', 'mahasiswa.bimbingan' => 'acc',
+        'mahasiswa.artikel' => 'artikel', 'mahasiswa.akademik' => 'akademik', 'mahasiswa.ujian' => 'ujian',
+    ];
+
+    /** Halaman tempat percakapan terjadi (route aktif). */
+    protected ?string $halaman = null;
+
     public function __construct(protected LayananUjian $ujian, protected LayananKontakDosen $kontak) {}
 
     /**
@@ -102,6 +119,7 @@ class AsistenSimtama
     public function jawab(string $tanya, ?User $user = null, bool $catat = true, array $konteks = []): array
     {
         $tanya = trim(Str::limit($tanya, 300, ''));
+        $this->halaman = $konteks['halaman'] ?? null;
         $rapi = RapikanTanya::rapikan($tanya, $this->kosakata());
         $j = null;
         if ($gabung = $this->lanjutan($rapi, $konteks)) {
@@ -116,7 +134,8 @@ class AsistenSimtama
         if (! $user?->mahasiswa) {
             $j['tautan'] = array_values(array_filter($j['tautan'], fn ($t) => ! str_starts_with($t[1], url('/mahasiswa/'))));
         }
-        $j['konteks'] = ['tanya' => $rapiAkhir, 'entitas' => $this->entitas($rapiAkhir) ?? ($konteks['entitas'] ?? null)];
+        $j['tunjuk'] ??= null;
+        $j['konteks'] = ['tanya' => $rapiAkhir, 'entitas' => $this->entitas($rapiAkhir) ?? ($konteks['entitas'] ?? null), 'halaman' => $this->halaman];
         $j['log_id'] = $catat ? AsistenLog::query()->create([
             'pertanyaan' => $tanya, 'jenis' => $j['jenis'], 'faq_id' => isset($j['faq']) ? Faq::query()->where('pertanyaan', $j['faq'])->value('id') : null, 'user_id' => $user?->id,
         ])->id : null;
@@ -174,7 +193,7 @@ class AsistenSimtama
         $dasar = TeksIndonesia::token($rapi);
         $semua = array_values(array_unique(array_merge($kata, $dasar)));
 
-        foreach (['kelayakan', 'kontakProdi', 'kontak', 'ideJudul', 'peranLain', 'cariMahasiswa'] as $aturan) {
+        foreach (['terkunci', 'tunjukkanHalaman', 'kelayakan', 'kontakProdi', 'kontak', 'ideJudul', 'peranLain', 'cariMahasiswa'] as $aturan) {
             if ($j = $this->{$aturan}($rapi, $semua, $user)) {
                 return $j + ['jenis' => 'status', 'saran' => []];
             }
@@ -184,7 +203,15 @@ class AsistenSimtama
             return $j + ['jenis' => 'status', 'saran' => []];
         }
 
+        // Pertanyaan cara pakai: artikel Pusat Panduan (langkah + tombol halaman + Tunjukkan).
+        $panduan = $user ? $this->cariPanduan($rapi, $user) : null;
+        $minta = (bool) array_intersect($semua, self::KATA_CARA);
         $faq = $this->cariFaq($rapi, $user === null);
+        $skorFaq = $faq[0]['skor'] ?? 0;
+        if ($panduan && (($minta && $panduan['skor'] >= self::COCOK_PANDUAN && ($skorFaq < self::COCOK || in_array('tunjukkan', $semua, true) || in_array('panduan', $semua, true)))
+            || ($skorFaq < self::MUNGKIN_JAWAB && $panduan['skor'] >= self::COCOK_PANDUAN))) {
+            return $this->jawabPanduan($panduan['panduan']);
+        }
         if ($faq->isNotEmpty() && $faq[0]['skor'] >= self::MUNGKIN_JAWAB) {
             $f = $faq[0]['faq'];
             $yakin = $faq[0]['skor'] >= self::COCOK;
@@ -195,8 +222,11 @@ class AsistenSimtama
                 }
             }
 
+            $tambahan = $panduan && $minta && $panduan['skor'] >= self::COCOK_PANDUAN ? $panduan['panduan'] : null;
+
             return ['teks' => ($yakin ? '' : "Mungkin maksud kamu: \"{$f->pertanyaan}\"\n").$f->jawabanTampil(),
-                'tautan' => array_values(array_filter([$user ? $f->tautan() : null])),
+                'tautan' => array_values(array_filter([$user ? $f->tautan() : null, $tambahan ? ['Panduan langkah demi langkah', route('panduan.show', $tambahan)] : null])),
+                'tunjuk' => $tambahan ? $this->tunjuk($tambahan) : null,
                 'saran' => $yakin ? [] : $faq->slice(1)->filter(fn ($r) => $r['skor'] >= self::MUNGKIN)->take(2)->map(fn ($r) => $r['faq']->pertanyaan)->values()->all(),
                 'jenis' => 'faq', 'faq' => $f->pertanyaan];
         }
@@ -746,14 +776,30 @@ class AsistenSimtama
     }
 
     /** @return list<string> */
-    public function saranAwal(?User $user): array
+    public function saranAwal(?User $user, ?string $halaman = null): array
     {
-        return match (true) {
+        $umum = match (true) {
             (bool) $user?->mahasiswa => self::SARAN_MAHASISWA,
             (bool) $user?->dosen => ['Siapa mahasiswa bimbinganku?', 'Mahasiswa waliku', 'Bagaimana alur jalur publikasi?', 'Apa syarat Sidang?'],
             $user !== null && $user->can(Izin::LihatMaster->value) => ['Cek mahasiswa (ketik nama atau NPM)', 'Kapan periode pendaftaran berikutnya?', 'Apa syarat Sempro?', 'Bagaimana nilai akhir dihitung?'],
             default => self::SARAN_UMUM,
         };
+        if (! $user || ! $halaman) {
+            return $umum;
+        }
+        // Saran khusus halaman yang sedang dibuka dulu.
+        $khusus = [];
+        if ($user->mahasiswa && isset(self::AKSI_HALAMAN[$halaman])) {
+            $khusus[] = 'Kenapa tombolnya terkunci?';
+        }
+        if (Tur::halaman($halaman)) {
+            $khusus[] = 'Tunjukkan bagian halaman ini';
+        }
+        foreach (Panduan::untuk($user)->filter(fn ($p) => in_array($halaman, $p->halaman ?? [], true))->take(2) as $p) {
+            $khusus[] = 'Cara '.Str::lcfirst($p->judul).'?';
+        }
+
+        return array_values(array_unique(array_slice([...$khusus, ...$umum], 0, 5)));
     }
 
     /** Nama peran untuk kalimat. */
@@ -841,5 +887,140 @@ class AsistenSimtama
         $tautan = $user->can(Izin::LihatMaster->value) && Route::has('master.mahasiswa') ? [['Data mahasiswa', route('master.mahasiswa', ['q' => $npm ?? implode(' ', $kata)])]] : [];
 
         return ['teks' => $teks, 'tautan' => $tautan];
+    }
+
+    /**
+     * Artikel Pusat Panduan paling cocok untuk akun ini.
+     *
+     * @return array{panduan: Panduan, skor: float}|null
+     */
+    public function cariPanduan(string $rapi, User $user): ?array
+    {
+        $daftar = Panduan::untuk($user);
+        $q = TeksIndonesia::token($rapi);
+        $q = array_values(array_diff($q, ['cara', 'langkah', 'tutorial', 'panduan', 'tunjuk', 'petunjuk', 'bagaimana', 'saya', 'mau', 'ingin']));
+        if ($daftar->isEmpty() || ! $q) {
+            return null;
+        }
+        $dok = $daftar->mapWithKeys(fn (Panduan $p) => [$p->id => array_map(
+            fn ($baris) => TeksIndonesia::token(RapikanTanya::rapikan($baris, [])),
+            array_filter([$p->judul, ...preg_split('/\R/', (string) $p->variasi)], fn ($b) => trim($b) !== '')
+        )]);
+        $idf = TeksIndonesia::idf($dok->flatten(1)->all());
+        $vq = TeksIndonesia::vektor($q, $idf);
+        $terbaik = null;
+        foreach ($daftar as $p) {
+            $skor = 0.0;
+            foreach ($dok[$p->id] as $t) {
+                $skor = max($skor, TeksIndonesia::cosine($vq, TeksIndonesia::vektor($t, $idf)));
+            }
+            // Panduan untuk halaman yang sedang dibuka sedikit diutamakan.
+            if ($this->halaman && in_array($this->halaman, $p->halaman ?? [], true)) {
+                $skor *= 1.1;
+            }
+            if (! $terbaik || $skor > $terbaik['skor']) {
+                $terbaik = ['panduan' => $p, 'skor' => $skor];
+            }
+        }
+
+        return $terbaik;
+    }
+
+    /** @return array{teks: string, tautan: list<array{0: string, 1: string}>, saran: list<string>, jenis: string, tunjuk: ?array} */
+    protected function jawabPanduan(Panduan $p): array
+    {
+        $langkah = array_slice($p->langkah(), 0, 7);
+        $teks = $p->judul.($p->ringkasan ? "\n".Faq::isiAngka($p->ringkasan) : '')."\n".implode("\n", $langkah);
+
+        return ['teks' => $teks, 'jenis' => 'panduan', 'saran' => [], 'tunjuk' => $this->tunjuk($p),
+            'tautan' => array_values(array_filter([
+                $p->urlHalaman() && $p->rute !== $this->halaman ? ['Buka halaman', $p->urlHalaman()] : null,
+                ['Baca panduan', route('panduan.show', $p)],
+            ]))];
+    }
+
+    /** Tombol "Tunjukkan": kunci tur + halaman tujuan. @return array{kunci: string, url: string, sini: bool}|null */
+    protected function tunjuk(Panduan $p): ?array
+    {
+        if (! $p->tur || ! Tur::ada($p->tur)) {
+            return null;
+        }
+        $rute = str_starts_with($p->tur, 'hal.') ? substr($p->tur, 4) : null;
+
+        return ['kunci' => $p->tur, 'url' => (string) $p->urlTunjukkan(), 'sini' => $rute !== null && $rute === $this->halaman];
+    }
+
+    /** "Tunjukkan halaman ini" / "ulangi tur" tanpa topik lain. */
+    protected function tunjukkanHalaman(string $rapi, array $k, ?User $user): ?array
+    {
+        if (! $user) {
+            return null;
+        }
+        if ($this->ada($k, 'tur') && $this->ada($k, 'ulang', 'ulangi', 'pengenalan', 'awal', 'mulai')) {
+            $kunci = Tur::awal($user);
+
+            return $kunci ? ['teks' => 'Tekan tombol di bawah untuk memulai tur pengenalan.', 'tautan' => [], 'tunjuk' => ['kunci' => $kunci, 'url' => route('dashboard').'?tur='.$kunci, 'sini' => true]] : null;
+        }
+        $kata = preg_split('/\s+/', $rapi, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $sisa = array_diff($kata, ['tunjukkan', 'tunjuk', 'halaman', 'ini', 'bagian', 'cara', 'pakai', 'dong', 'tolong', 'saya', 'di', 'layar', 'sini', 'menu', 'fungsi', 'apa', 'saja', 'jelaskan', 'bagaimana']);
+        if (! $this->ada($kata, 'tunjukkan', 'jelaskan') || count($sisa) > 0 || ! ($kunci = Tur::halaman($this->halaman))) {
+            return null;
+        }
+
+        return ['teks' => 'Aku sorot bagian penting halaman ini satu per satu. Tekan tombol di bawah.', 'tautan' => [], 'tunjuk' => ['kunci' => $kunci, 'url' => url()->current(), 'sini' => true]];
+    }
+
+    /**
+     * "Kenapa tombol daftar terkunci?" → alasan dari pengecekan asli.
+     *
+     * @param  list<string>  $k
+     */
+    protected function terkunci(string $rapi, array $k, ?User $user): ?array
+    {
+        $kunci = $this->ada($k, 'terkunci', 'kunci', 'nonaktif', 'abu', 'takbisa', 'disable', 'mati', 'redup') || ($this->ada($k, 'tidak', 'belum') && $this->ada($k, 'bisa', 'muncul', 'aktif', 'klik'));
+        if (! $user || ! $kunci || ! $this->ada($k, 'kenapa', 'mengapa', 'napa', 'knp', 'alasan', 'sebab', 'tombol', 'terkunci', 'kunci', 'saya', 'takbisa')) {
+            return null;
+        }
+        $m = $user->mahasiswa;
+        if (! $m) {
+            if (! $this->ada($k, 'tombol', 'terkunci', 'kunci', 'nonaktif', 'abu')) {
+                return null;
+            }
+
+            return ['teks' => 'Tombol terkunci bila syaratnya belum terpenuhi, bukan giliran peranmu, atau datanya sudah dikunci. Buka tombol ? di kanan atas untuk panduan halaman ini, atau hubungi admin bila perlu dikoreksi.', 'tautan' => []];
+        }
+
+        $aksi = match (true) {
+            $this->ada($k, 'sempro', 'proposal') && ! $this->ada($k, 'acc') => 'sempro',
+            $this->ada($k, 'semhas', 'hasil') => 'semhas',
+            $this->ada($k, 'sidang') => 'sidang',
+            $this->ada($k, 'kompre', 'komprehensif') => 'kompre',
+            $this->ada($k, 'judul', 'tawaran', 'minat', 'berminat') => 'judul',
+            $this->ada($k, 'acc', 'rekomendasi', 'permohonan') => 'acc',
+            $this->ada($k, 'artikel', 'jurnal') => 'artikel',
+            $this->ada($k, 'akademik', 'transkrip') => 'akademik',
+            default => self::AKSI_HALAMAN[$this->halaman] ?? null,
+        };
+        $langkah = app(LangkahBerikutnya::class);
+        if ($aksi === 'ujian') {
+            $aksi = $m->skripsiAktif ? $this->ujian->jenisUntuk($m->skripsiAktif)->value : 'judul';
+        }
+        if (! $aksi) {
+            $l = $langkah->untuk($m);
+
+            return ['teks' => "Langkah kamu sekarang: {$l['judul']}.\n{$l['teks']}".($l['kendala'] ? "\nYang masih menghalangi:\n• ".implode("\n• ", $l['kendala']) : ''),
+                'tautan' => array_values(array_filter([$l['tombol']]))];
+        }
+        $nama = ['sempro' => 'Daftar Seminar Proposal', 'semhas' => 'Daftar Seminar Hasil', 'sidang' => 'Daftar Sidang', 'kompre' => 'Daftar Kompre', 'judul' => 'Ajukan judul',
+            'acc' => 'Minta ACC pembimbing', 'artikel' => 'Catat artikel', 'akademik' => 'Ubah data akademik'][$aksi];
+        $rute = ['sempro' => 'mahasiswa.ujian', 'semhas' => 'mahasiswa.ujian', 'sidang' => 'mahasiswa.ujian', 'kompre' => 'mahasiswa.kompre', 'judul' => 'mahasiswa.skripsi',
+            'acc' => 'mahasiswa.bimbingan', 'artikel' => 'mahasiswa.artikel', 'akademik' => 'mahasiswa.akademik'][$aksi];
+        $alasan = $langkah->kendala($m, $aksi);
+        $tautan = $rute !== $this->halaman ? [$this->rute('Buka halamannya', $rute)] : [];
+        if (! $alasan) {
+            return ['teks' => "\"{$nama}\" tidak terkunci: semua syaratnya sudah terpenuhi. Kalau tombolnya masih tidak aktif, muat ulang halaman atau hubungi Staf Prodi.", 'tautan' => $tautan];
+        }
+
+        return ['teks' => "\"{$nama}\" belum bisa karena:\n• ".implode("\n• ", $alasan), 'tautan' => $tautan];
     }
 }

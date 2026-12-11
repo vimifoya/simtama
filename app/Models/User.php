@@ -29,6 +29,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'sandi_sementara_sampai' => 'datetime',
+            'tur_selesai' => 'array',
             'diundang_at' => 'datetime',
             'undangan_antri_at' => 'datetime',
             'diaktifkan_at' => 'datetime',

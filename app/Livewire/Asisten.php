@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\AsistenLog;
 use App\Services\AsistenSimtama;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /** Tombol mengambang "Tanya SIMTAMA". Untuk tamu (beranda publik) hanya FAQ publik. */
@@ -22,12 +23,18 @@ class Asisten extends Component
     #[Locked]
     public array $konteks = [];
 
+    /** Halaman tempat asisten dibuka (route aktif), untuk saran & jawaban yang sesuai halaman. */
+    #[Locked]
+    public ?string $halaman = null;
+
     public function mount(): void
     {
+        $this->halaman = request()->route()?->getName();
+        $this->konteks = ['halaman' => $this->halaman];
         $this->pesan = [[
             'dari' => 'bot',
             'teks' => auth()->check() ? (auth()->user()->mahasiswa ? 'Halo! Aku Asisten SIMTAMA. Tanyakan syarat, jadwal, atau status skripsimu.' : 'Halo! Aku Asisten SIMTAMA. Tanyakan alur, syarat, atau cek mahasiswa.') : 'Halo! Aku Asisten SIMTAMA. Tanyakan seputar alur dan syarat skripsi.',
-            'saran' => app(AsistenSimtama::class)->saranAwal(auth()->user()),
+            'saran' => app(AsistenSimtama::class)->saranAwal(auth()->user(), $this->halaman),
         ]];
     }
 
@@ -40,11 +47,17 @@ class Asisten extends Component
         }
         $this->tanya = '';
         $this->pesan[] = ['dari' => 'saya', 'teks' => mb_substr($teks, 0, 300)];
-        $j = $asisten->jawab($teks, auth()->user(), true, $this->konteks);
+        $j = $asisten->jawab($teks, auth()->user(), true, ['halaman' => $this->halaman] + $this->konteks);
         $this->konteks = $j['konteks'];
-        $this->pesan[] = ['dari' => 'bot', 'teks' => $j['teks'], 'tautan' => $j['tautan'], 'saran' => $j['saran'], 'log' => $j['log_id'], 'nilai' => null];
+        $this->pesan[] = ['dari' => 'bot', 'teks' => $j['teks'], 'tautan' => $j['tautan'], 'saran' => $j['saran'], 'log' => $j['log_id'], 'nilai' => null, 'tunjuk' => $j['tunjuk'] ?? null];
         $this->pesan = array_slice($this->pesan, -30);
         $this->dispatch('asisten-gulir');
+    }
+
+    #[On('asisten-buka')]
+    public function bukaPanel(): void
+    {
+        $this->buka = true;
     }
 
     /** Umpan balik 👍 (1) / 👎 (-1) untuk jawaban ke-$i. */

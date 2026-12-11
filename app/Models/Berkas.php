@@ -61,6 +61,7 @@ class Berkas extends Model
 
         return match (true) {
             $p instanceof Persyaratan => true, // template syarat
+            $p instanceof Panduan => true, // gambar Pusat Panduan
             $p instanceof Ujian => $p->skripsi->mahasiswa->user_id === $user->id
                 || ($dosen && $p->dosen()->where('dosen_id', $dosen->id)->exists())
                 // berkas yang dipakai ulang di ujian berikutnya (mis. laporan PPL/KP) juga terbuka bagi dosen ujian itu

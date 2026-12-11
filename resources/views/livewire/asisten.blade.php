@@ -13,6 +13,13 @@
                     @else
                         <div class="flex flex-col items-start gap-1.5" wire:key="p{{ $i }}">
                             <div class="max-w-[90%] rounded-2xl rounded-bl-md bg-white ring-1 ring-slate-200 px-3 py-2 text-[13px] leading-relaxed text-slate-700 whitespace-pre-line">{{ $p['teks'] }}</div>
+                            @if (! empty($p['tunjuk']))
+                                @if ($p['tunjuk']['sini'])
+                                    <button type="button" x-on:click="$wire.set('buka', false); $dispatch('tur-mulai', { kunci: @js($p['tunjuk']['kunci']) })" class="btn btn-sm !h-7"><x-ikon n="pointer" size="13" />Tunjukkan di layar</button>
+                                @else
+                                    <a href="{{ $p['tunjuk']['url'] }}" class="btn btn-sm !h-7"><x-ikon n="pointer" size="13" />Tunjukkan di layar</a>
+                                @endif
+                            @endif
                             @if (! empty($p['tautan']))
                                 <div class="flex flex-wrap gap-1.5">@foreach ($p['tautan'] as [$label, $url])@php($luar = ! str_starts_with($url, url('/')))<a href="{{ $url }}" @if ($luar) target="_blank" rel="noopener" @endif class="btn btn-gold btn-sm !h-7">{{ $label }} <x-ikon n="{{ str_starts_with($url, 'mailto:') ? 'mail' : ($luar ? 'phone' : 'arrow-right') }}" size="13" /></a>@endforeach</div>
                             @endif
@@ -42,7 +49,7 @@
             @if ($kontak)<a href="{{ $kontak }}" class="text-center text-[11.5px] text-slate-500 hover:text-navy py-1.5 border-t border-slate-100 bg-white">Belum terjawab? Hubungi Staf Prodi</a>@endif
         </section>
     @else
-        <button type="button" wire:click="$set('buka', true)" class="group flex items-center gap-2 h-12 pl-3 pr-4 rounded-full bg-navy text-white shadow-xl shadow-navy/30 ring-2 ring-gold/80 hover:bg-navy-700" aria-label="Tanya SIMTAMA">
+        <button type="button" wire:click="$set('buka', true)" data-tur="asisten" class="group flex items-center gap-2 h-12 pl-3 pr-4 rounded-full bg-navy text-white shadow-xl shadow-navy/30 ring-2 ring-gold/80 hover:bg-navy-700" aria-label="Tanya SIMTAMA">
             <span class="w-7 h-7 rounded-full bg-gold text-navy flex items-center justify-center"><x-ikon n="sparkles" size="15" /></span>
             <span class="text-[13.5px] font-bold hidden sm:inline">Tanya SIMTAMA</span>
         </button>
