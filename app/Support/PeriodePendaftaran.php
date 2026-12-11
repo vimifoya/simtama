@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Periode;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
@@ -39,10 +40,18 @@ class PeriodePendaftaran
 
         return [
             'hari_ini' => $t,
-            'ujian' => $this->status($this->ujian($t->year, $t->month), $t),
-            'kompre' => $this->status($this->kompre($t->year, $t->month), $t),
-            'ujian_berikutnya' => $this->ujian($bulanDepan->year, $bulanDepan->month),
+            'ujian' => $this->status($this->tersimpan('ujian', $t->year, $t->month), $t),
+            'kompre' => $this->status($this->tersimpan('kompre', $t->year, $t->month), $t),
+            'ujian_berikutnya' => $this->tersimpan('ujian', $bulanDepan->year, $bulanDepan->month),
         ];
+    }
+
+    /** Tanggal periode seperti yang dipakai pendaftaran (tabel periode), agar beranda dan formulir selalu sama. */
+    protected function tersimpan(string $jenis, int $tahun, int $bulan): ?array
+    {
+        $p = Periode::untuk($jenis, $tahun, $bulan);
+
+        return $p ? ['mulai' => $p->buka, 'selesai' => $p->tutup] : null;
     }
 
     protected function status(?array $p, CarbonImmutable $t): ?array

@@ -31,13 +31,21 @@ class Periode extends Model
 
     public static function untuk(string $jenis, int $tahun, int $bulan): ?self
     {
+        $hitung = app(PeriodePendaftaran::class);
+        $p = $jenis === 'kompre' ? $hitung->kompre($tahun, $bulan) : $hitung->ujian($tahun, $bulan);
+
         $ada = static::query()->where(compact('jenis', 'tahun', 'bulan'))->first();
         if ($ada) {
+            // Periode yang belum dibuka ikut pengaturan terbaru (mis. lama pendaftaran diubah).
+            // Yang sudah dibuka tidak bergeser lagi.
+            if ($p && today()->lt($ada->buka)
+                && ($ada->buka->toDateString() !== $p['mulai']->toDateString() || $ada->tutup->toDateString() !== $p['selesai']->toDateString())) {
+                $ada->update(['buka' => $p['mulai']->toDateString(), 'tutup' => $p['selesai']->toDateString()]);
+            }
+
             return $ada;
         }
 
-        $hitung = app(PeriodePendaftaran::class);
-        $p = $jenis === 'kompre' ? $hitung->kompre($tahun, $bulan) : $hitung->ujian($tahun, $bulan);
         if (! $p) {
             return null;
         }
