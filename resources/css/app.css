@@ -212,3 +212,22 @@
 }
 .tanpa-scrollbar { scrollbar-width: none; }
 .tanpa-scrollbar::-webkit-scrollbar { display: none; }
+
+/* ---- Kursor toga (hanya perangkat ber-mouse; utilitas cursor-* Tailwind tetap menang) ---- */
+@layer base {
+    @media (hover: hover) and (pointer: fine) {
+        html {
+            cursor: url('/img/kursor/toga.png') 2 2, auto;
+            cursor: -webkit-image-set(url('/img/kursor/toga.png') 1x, url('/img/kursor/toga@2x.png') 2x) 2 2, auto;
+            cursor: image-set(url('/img/kursor/toga.png') 1x, url('/img/kursor/toga@2x.png') 2x) 2 2, auto;
+        }
+        a[href], button, [role="button"], [wire\:click], [x-on\:click], [\@click], summary, label[for], label:has(input[type="checkbox"], input[type="radio"]), select,
+        input[type="checkbox"], input[type="radio"], input[type="submit"], input[type="button"], input[type="file"], input[type="range"], input[type="color"] {
+            cursor: url('/img/kursor/toga-klik.png') 2 2, pointer;
+            cursor: -webkit-image-set(url('/img/kursor/toga-klik.png') 1x, url('/img/kursor/toga-klik@2x.png') 2x) 2 2, pointer;
+            cursor: image-set(url('/img/kursor/toga-klik.png') 1x, url('/img/kursor/toga-klik@2x.png') 2x) 2 2, pointer;
+        }
+        input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"], [type="file"], [type="range"], [type="color"]), textarea, [contenteditable="true"] { cursor: text; }
+        :disabled, [aria-disabled="true"], :disabled + label { cursor: not-allowed; }
+    }
+}
