@@ -17,7 +17,7 @@
         <div class="bd-cahaya w-[520px] h-[520px] -top-40 -left-40 bg-navy-600/50"></div>
         <div class="bd-cahaya w-[420px] h-[420px] top-10 -right-32 bg-gold/[.14]"></div>
 
-        {{-- Orbit dekoratif: motif matahari Rafflesia/UNIB dalam gaya garis. --}}
+        {{-- Orbit dekoratif dengan ornamen </> di tengah. --}}
         <svg aria-hidden="true" viewBox="-200 -200 400 400" class="absolute -right-40 -top-28 w-[560px] h-[560px] opacity-[.22] pointer-events-none hidden sm:block">
             <g class="bd-putar">
                 <circle r="190" fill="none" stroke="#7C86C9" stroke-width=".8" stroke-dasharray="2 9"/>
@@ -26,12 +26,9 @@
             </g>
             <g class="bd-putar-balik">
                 <circle r="112" fill="none" stroke="#C5CAE9" stroke-width=".6" stroke-dasharray="1 5"/>
-                @for ($i = 0; $i < 17; $i++)
-                    @php($a = $i / 17 * M_PI * 2)
-                    <line x1="{{ round(cos($a) * 58) }}" y1="{{ round(sin($a) * 58) }}" x2="{{ round(cos($a) * 96) }}" y2="{{ round(sin($a) * 96) }}" stroke="#FFD100" stroke-width="3" stroke-linecap="round" opacity=".7"/>
-                @endfor
             </g>
-            <circle r="40" fill="url(#bdInti)"/>
+            <circle r="70" fill="url(#bdInti)" opacity=".35"/>
+            <x-ornamen-kode :skala="0.9" tebal="7" />
             <defs><radialGradient id="bdInti"><stop offset="0" stop-color="#FFE680"/><stop offset="1" stop-color="#FFD100" stop-opacity=".2"/></radialGradient></defs>
         </svg>
 

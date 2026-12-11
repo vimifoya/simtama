@@ -32,12 +32,7 @@
                         <circle r="150" fill="none" stroke="#FFD100" stroke-width=".8" stroke-dasharray="60 14 4 14"/>
                         <circle cx="150" cy="0" r="4" fill="#FFD100"/>
                     </g>
-                    <g class="bd-putar-balik">
-                        @for ($i = 0; $i < 17; $i++)
-                            @php($a = $i / 17 * M_PI * 2)
-                            <line x1="{{ round(cos($a) * 58) }}" y1="{{ round(sin($a) * 58) }}" x2="{{ round(cos($a) * 96) }}" y2="{{ round(sin($a) * 96) }}" stroke="#FFD100" stroke-width="3" stroke-linecap="round" opacity=".7"/>
-                        @endfor
-                    </g>
+                    <x-ornamen-kode :skala="0.9" tebal="5" opacity=".8" />
                 </svg>
                 <div class="relative max-w-lg">
                     <p class="inline-flex items-center gap-2 text-[11px] font-bold text-gold tracking-[.14em] uppercase bg-gold/[.07] ring-1 ring-inset ring-gold/25 rounded-full pl-2 pr-3 py-1">

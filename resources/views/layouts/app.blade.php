@@ -38,11 +38,7 @@
            class="fixed lg:sticky top-0 left-0 z-50 h-screen w-[264px] lg:w-60 shrink-0 -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out
                   bg-gradient-to-b from-navy via-navy to-navy-900 text-navy-100 flex flex-col border-t-[3px] border-gold overflow-hidden">
         <svg aria-hidden="true" viewBox="-160 -160 320 320" class="absolute -right-24 -bottom-24 w-72 h-72 opacity-[.06] pointer-events-none">
-            @for ($i = 0; $i < 17; $i++)
-                @php($a = $i / 17 * M_PI * 2)
-                <line x1="{{ round(cos($a) * 64) }}" y1="{{ round(sin($a) * 64) }}" x2="{{ round(cos($a) * 150) }}" y2="{{ round(sin($a) * 150) }}" stroke="#FFD100" stroke-width="8" stroke-linecap="round"/>
-            @endfor
-            <circle r="46" fill="#FFD100"/>
+            <x-ornamen-kode :skala="1.6" tebal="12" />
         </svg>
         <div class="flex items-center h-16 px-4 shrink-0">
             <a href="{{ route('dashboard') }}"><x-logo /></a>

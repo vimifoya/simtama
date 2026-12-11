@@ -3,7 +3,7 @@
     <div class="flex flex-col gap-4 min-w-0">
         @if ($skripsi)
             <section class="relative overflow-hidden rounded-xl bg-gradient-to-br from-navy via-navy to-navy-700 text-white p-4 sm:p-5 shadow-lg shadow-navy/20">
-                <svg aria-hidden="true" viewBox="-160 -160 320 320" class="absolute -right-16 -top-16 w-56 h-56 opacity-[.08]"><circle r="60" fill="#FFD100"/>@for ($i = 0; $i < 12; $i++)@php($a = $i / 12 * M_PI * 2)<line x1="{{ round(cos($a) * 80) }}" y1="{{ round(sin($a) * 80) }}" x2="{{ round(cos($a) * 150) }}" y2="{{ round(sin($a) * 150) }}" stroke="#FFD100" stroke-width="10" stroke-linecap="round"/>@endfor</svg>
+                <svg aria-hidden="true" viewBox="-160 -160 320 320" class="absolute -right-16 -top-16 w-56 h-56 opacity-[.08]"><x-ornamen-kode :skala="1.6" tebal="14" /></svg>
                 <div class="relative">
                     <div class="flex flex-wrap gap-1.5 mb-2">
                         <span class="chip bg-gold text-navy ring-gold">{{ $skripsi->tahap->label() }}</span>
