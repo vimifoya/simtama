@@ -220,7 +220,7 @@
                     @endif
                     <div class="mt-1.5">
                         @foreach ($unduhan as $u)
-                            <a href="{{ route('unduh.show', $u) }}" class="group flex items-center gap-3 py-2 px-2 -mx-2 rounded-lg hover:bg-white/[.04]" aria-label="Unduh {{ $u->judul }}">
+                            <a href="{{ route('unduh.show', $u) }}" class="group flex items-center gap-3 py-2 px-2 -mx-2 rounded-lg hover:bg-white/[.04]" aria-label="Buka {{ $u->judul }}">
                                 <span class="w-9 h-9 rounded-lg bg-white/[.05] text-navy-100 flex items-center justify-center shrink-0 ring-1 ring-inset ring-white/[.08] group-hover:text-gold"><x-ikon n="file" size="16" /></span>
                                 <span class="flex-1 min-w-0">
                                     <span class="block font-semibold text-[13.5px] text-slate-100 leading-snug">{{ $u->judul }}</span>

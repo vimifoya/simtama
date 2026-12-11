@@ -90,14 +90,18 @@ class PenyimpananBerkas
         ]);
     }
 
-    /** Unduh lewat aplikasi (berkas tetap privat di cloud). */
+    /**
+     * Kirim berkas lewat aplikasi (berkas tetap privat di cloud).
+     * Inline hanya untuk PDF/gambar (pratinjau); jenis lain selalu diunduh agar HTML/SVG unggahan tidak dijalankan browser.
+     */
     public function unduh(Berkas $berkas, bool $inline = false): StreamedResponse
     {
-        $disposition = $inline ? 'inline' : 'attachment';
+        $inline = $inline && $berkas->jenisPratinjau() !== null;
 
         return $berkas->storage()->download($berkas->path, $berkas->nama_asli, [
-            'Content-Type' => $berkas->mime ?: 'application/octet-stream',
-            'Content-Disposition' => $disposition.'; filename="'.addslashes($berkas->nama_asli).'"',
+            'Content-Type' => $inline ? $berkas->mimePratinjau() : ($berkas->mime ?: 'application/octet-stream'),
+            'Content-Disposition' => ($inline ? 'inline' : 'attachment').'; filename="'.addslashes($berkas->nama_asli).'"',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 

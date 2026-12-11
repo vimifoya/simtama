@@ -74,6 +74,33 @@ class Berkas extends Model
         };
     }
 
+    /** Jenis pratinjau di browser: 'pdf', 'gambar', atau null (harus diunduh). SVG/HTML sengaja tidak ditampilkan langsung. */
+    public function jenisPratinjau(): ?string
+    {
+        $ext = strtolower(pathinfo($this->nama_asli, PATHINFO_EXTENSION));
+        $mime = strtolower((string) $this->mime);
+
+        return match (true) {
+            $mime === 'application/pdf' || $ext === 'pdf' => 'pdf',
+            in_array($mime, ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true)
+                || in_array($ext, ['png', 'jpg', 'jpeg', 'gif', 'webp'], true) => 'gambar',
+            default => null,
+        };
+    }
+
+    /** MIME yang aman dikirim inline untuk pratinjau. */
+    public function mimePratinjau(): string
+    {
+        if ($this->jenisPratinjau() === 'pdf') {
+            return 'application/pdf';
+        }
+        $ext = strtolower(pathinfo($this->nama_asli, PATHINFO_EXTENSION));
+
+        return in_array($this->mime, ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true)
+            ? $this->mime
+            : ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp'][$ext] ?? 'application/octet-stream';
+    }
+
     public function ukuranTerbaca(): string
     {
         $b = $this->ukuran;
