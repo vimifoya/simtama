@@ -112,7 +112,7 @@ class KompreJudulTest extends TestCase
         $this->assertSame(StatusKompre::Peserta, $k->fresh()->status);
 
         Livewire::test(StafKompre::class)->call('pilih', 'atur', $k->id)
-            ->set('pengujiId', $penguji->id)->set('jadwal', now()->addWeek()->format('Y-m-d\TH:i'))->set('ruang', 'Lab RPL')
+            ->set('pengujiId', $penguji->id)->set('jadwal', now()->addWeek()->format('Y-m-d\TH:i'))->set('ruang', 'Ruang Seminar Informatika')
             ->call('simpanAtur')->assertHasNoErrors();
         $this->assertSame($penguji->id, $k->fresh()->penguji_id);
 

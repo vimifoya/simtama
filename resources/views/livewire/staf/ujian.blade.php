@@ -86,8 +86,11 @@
                 <div class="grid gap-3 sm:grid-cols-3">
                     <div><label class="label">Waktu mulai</label><input type="datetime-local" wire:model.live.debounce.400ms="jadwal" class="field" step="900"><p class="text-[11.5px] text-slate-400 mt-1">Durasi {{ $durasi }} menit</p>@error('jadwal')<p class="err">{{ $message }}</p>@enderror</div>
                     <div><label class="label">Ruang</label>
-                        <input wire:model.live.debounce.400ms="ruang" list="ruang-list" class="field">
-                        <datalist id="ruang-list">@foreach ($ruangList as $r)<option value="{{ $r }}">@endforeach</datalist>
+                        <select wire:model.live="ruang" class="field">
+                            <option value="">Pilih ruang</option>
+                            @foreach ($ruangList as $r)<option value="{{ $r }}">{{ $r }}</option>@endforeach
+                        </select>
+                        @if (! $ruangList)<p class="text-[11.5px] text-amber-700 mt-1">Daftar ruang masih kosong. Isi di <a href="{{ route('pengaturan.syarat') }}" class="underline">Syarat & ruang</a>.</p>@endif
                         @error('ruang')<p class="err">{{ $message }}</p>@enderror</div>
                     <div><label class="label">Tautan daring (opsional)</label><input wire:model="tautan" class="field" placeholder="Untuk dosen yang hadir daring">@error('tautan')<p class="err">{{ $message }}</p>@enderror</div>
                 </div>

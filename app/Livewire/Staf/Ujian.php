@@ -8,6 +8,7 @@ use App\Models\Ujian as UjianModel;
 use App\Models\UjianBerkas;
 use App\Services\LayananUjian;
 use Carbon\CarbonImmutable;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -96,11 +97,20 @@ class Ujian extends Component
         session()->flash('status', $status === StatusUjian::Perbaikan ? 'Dikembalikan ke mahasiswa untuk diperbaiki.' : 'Berkas valid. '.($status === StatusUjian::Terverifikasi ? 'Menunggu penetapan penguji.' : 'Siap dijadwalkan.'));
     }
 
+    /** Daftar ruang dari pengaturan, ditambah ruang yang sudah tersimpan pada ujian ini (bila sudah tidak ada di daftar). */
+    private function ruangPilihan(): array
+    {
+        $daftar = array_values(array_filter((array) pengaturan('ujian.ruang', [])));
+        $lama = $this->pilihId ? UjianModel::query()->whereKey($this->pilihId)->value('ruang') : null;
+
+        return $lama && ! in_array($lama, $daftar, true) ? [...$daftar, $lama] : $daftar;
+    }
+
     public function simpanJadwal(LayananUjian $layanan): void
     {
         $this->validate([
             'jadwal' => ['required', 'date'],
-            'ruang' => ['required', 'string', 'max:100'],
+            'ruang' => ['required', 'string', Rule::in($this->ruangPilihan())],
             'tautan' => ['nullable', 'url', 'max:255'],
         ], [], ['jadwal' => 'waktu', 'tautan' => 'tautan daring']);
         $layanan->jadwalkan($this->terpilih(), CarbonImmutable::parse($this->jadwal), $this->ruang, $this->tautan, $this->abaikan);
@@ -135,7 +145,7 @@ class Ujian extends Component
             'rows' => $rows,
             'terpilih' => $terpilih,
             'cek' => $cek,
-            'ruangList' => (array) pengaturan('ujian.ruang', []),
+            'ruangList' => $this->ruangPilihan(),
             'durasi' => $layanan->durasi(),
             'batasNaskah' => $terpilih?->jadwal_mulai ? $layanan->batasNaskah($terpilih) : null,
         ]);

@@ -144,10 +144,11 @@ class SemproTest extends TestCase
         $this->travelTo($this->periode->tutup->addDays(5)->setTime(8, 0));
         $hari = now()->addDays(7)->next('Wednesday')->setTime(9, 0);
         $this->actingAs($this->staf);
-        Livewire::test(StafUjian::class)->call('pilih', 'jadwal', $u->id)->set('jadwal', $hari->format('Y-m-d\TH:i'))->set('ruang', 'Ruang A')->call('simpanJadwal')->assertHasNoErrors();
+        Livewire::test(StafUjian::class)->call('pilih', 'jadwal', $u->id)->set('jadwal', $hari->format('Y-m-d\TH:i'))->set('ruang', 'Gudang')->call('simpanJadwal')->assertHasErrors('ruang');
+        Livewire::test(StafUjian::class)->call('pilih', 'jadwal', $u->id)->set('jadwal', $hari->format('Y-m-d\TH:i'))->set('ruang', 'Ruang Seminar Informatika')->call('simpanJadwal')->assertHasNoErrors();
         $u->refresh();
         $this->assertSame(StatusUjian::Dijadwalkan, $u->status);
-        $this->assertSame('Ruang A', $u->ruang);
+        $this->assertSame('Ruang Seminar Informatika', $u->ruang);
 
         // Dosen mengonfirmasi naskah fisik.
         $this->actingAs($ketua->user);

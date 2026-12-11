@@ -73,7 +73,7 @@
                             <optgroup label="Dosen lain">@foreach ($dosen->where('kbk', '!=', $terpilih->kbk) as $d)<option value="{{ $d->id }}">{{ $d->nama_lengkap }}{{ $d->kbk ? ' · '.$d->kbk : '' }}</option>@endforeach</optgroup>
                         </select>@error('pengujiId')<p class="err">{{ $message }}</p>@enderror</div>
                     <div><label class="label">Jadwal</label><input wire:model="jadwal" type="datetime-local" class="field">@error('jadwal')<p class="err">{{ $message }}</p>@enderror</div>
-                    <div><label class="label">Ruang</label><input wire:model="ruang" class="field" placeholder="mis. Lab RPL">@error('ruang')<p class="err">{{ $message }}</p>@enderror</div>
+                    <div><label class="label">Ruang</label><select wire:model="ruang" class="field"><option value="">Belum ditentukan</option>@foreach ($ruangList as $r)<option value="{{ $r }}">{{ $r }}</option>@endforeach</select>@error('ruang')<p class="err">{{ $message }}</p>@enderror</div>
                     <div class="sm:col-span-4 flex gap-2"><button class="btn"><x-ikon n="check" size="15" />Simpan & kabari</button></div>
                 </form>
             @else

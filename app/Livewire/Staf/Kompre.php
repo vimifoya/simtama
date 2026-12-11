@@ -99,12 +99,21 @@ class Kompre extends Component
         session()->flash('status', 'Pendaftaran dikembalikan untuk diperbaiki.');
     }
 
+    /** Daftar ruang dari pengaturan, ditambah ruang yang sudah tersimpan (bila sudah tidak ada di daftar). */
+    private function ruangPilihan(): array
+    {
+        $daftar = array_values(array_filter((array) pengaturan('ujian.ruang', [])));
+        $lama = $this->pilihId ? KomprePendaftaran::query()->whereKey($this->pilihId)->value('ruang') : null;
+
+        return $lama && ! in_array($lama, $daftar, true) ? [...$daftar, $lama] : $daftar;
+    }
+
     public function simpanAtur(LayananKompre $layanan): void
     {
         $this->validate([
             'pengujiId' => ['nullable', Rule::exists('dosen', 'id')->where('aktif', true)],
             'jadwal' => ['nullable', 'date'],
-            'ruang' => ['nullable', 'string', 'max:100'],
+            'ruang' => ['nullable', 'string', Rule::in($this->ruangPilihan())],
         ], [], ['pengujiId' => 'penguji']);
         $layanan->atur($this->terpilih(), $this->pengujiId ? Dosen::find($this->pengujiId) : null, $this->jadwal ? CarbonImmutable::parse($this->jadwal) : null, $this->ruang ?: null);
         $this->tutup();
@@ -154,6 +163,7 @@ class Kompre extends Component
         $periodeAktif = $this->periode ? Periode::find($this->periode) : null;
 
         return view('livewire.staf.kompre', [
+            'ruangList' => $this->ruangPilihan(),
             'daftarPeriode' => Periode::query()->where('jenis', 'kompre')->orderByDesc('tahun')->orderByDesc('bulan')->limit(24)->get(),
             'periodeAktif' => $periodeAktif,
             'hitung' => $hitung,
