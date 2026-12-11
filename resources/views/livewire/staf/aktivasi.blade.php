@@ -7,7 +7,8 @@
                 <div class="flex items-center gap-2 self-stretch">
                     <span class="chip chip-ok"><span class="dot"></span>Sesi berjalan</span>
                     <span class="muted text-[12.5px]">sampai {{ $sampai->translatedFormat('H.i') }}</span>
-                    <button wire:click="akhiri" wire:confirm="Akhiri sesi pendaftaran sekarang?" class="btn btn-danger btn-sm ml-auto"><x-ikon n="power" size="14" />Akhiri sesi</button>
+                    <a href="{{ route('kelola.aktivasi.layar') }}" target="_blank" class="btn btn-ghost btn-sm ml-auto"><x-ikon n="arrow-right" size="14" />Tampilkan di tab baru</a>
+                    <button wire:click="akhiri" wire:confirm="Akhiri sesi pendaftaran sekarang?" class="btn btn-danger btn-sm"><x-ikon n="power" size="14" />Akhiri sesi</button>
                 </div>
                 <img src="{{ $gambar }}" alt="QR pendaftaran akun" class="w-full max-w-[420px] aspect-square mt-3 rounded-xl ring-1 ring-slate-200">
                 <p class="mt-3 text-lg font-extrabold text-navy">Pindai untuk daftar akun SIMTAMA</p>

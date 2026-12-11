@@ -103,6 +103,7 @@ Route::middleware('auth')->group(function () {
 
     Route::livewire('/kelola/kompre', Livewire\Staf\Kompre::class)->middleware('permission:kelola-kompre')->name('kelola.kompre');
     Route::livewire('/kelola/aktivasi', Livewire\Staf\Aktivasi::class)->middleware('permission:kelola-master')->name('kelola.aktivasi');
+    Route::livewire('/kelola/aktivasi/layar', Livewire\Staf\AktivasiLayar::class)->middleware('permission:kelola-master')->name('kelola.aktivasi.layar');
     Route::livewire('/kelola/transisi', Livewire\Staf\Transisi::class)->middleware('permission:kelola-master')->name('kelola.transisi');
     Route::livewire('/koordinator-prodi/rekomendasi-sidang', Livewire\KoordinatorProdi\RekomendasiSidang::class)->middleware('permission:setujui-sidang')->name('kaprodi.sidang');
     Route::livewire('/kelola/kelulusan', Livewire\Staf\Kelulusan::class)->middleware('permission:kelola-kelulusan|setujui-sidang')->name('kelola.kelulusan');
