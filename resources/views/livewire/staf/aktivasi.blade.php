@@ -61,7 +61,7 @@
                 <tbody>
                     @foreach ($tinjau as $m)
                         <tr wire:key="t{{ $m->id }}">
-                            <td data-label="Mahasiswa"><div class="flex items-center gap-2.5"><x-avatar :user="$m->user" :size="10" /><div class="min-w-0"><div class="font-semibold text-slate-800 truncate">{{ $m->nama }}</div><div class="font-mono text-[12px] text-slate-500">{{ $m->nim }}</div></div></div></td>
+                            <td data-label="Mahasiswa"><div class="flex items-center gap-2.5"><x-avatar :user="$m->user" :size="10" perbesar /><div class="min-w-0"><div class="font-semibold text-slate-800 truncate">{{ $m->nama }}</div><div class="font-mono text-[12px] text-slate-500">{{ $m->nim }}</div></div></div></td>
                             <td data-label="Angkatan" class="tabular-nums">{{ $m->angkatan }}</td>
                             <td data-label="Dosen PA" class="text-[13px]">{{ $m->dosenPa?->nama_lengkap ?? '–' }}</td>
                             <td data-label="Kontak" class="text-[12.5px] text-slate-500"><div class="truncate max-w-[200px]">{{ $m->email }}</div><div>{{ $m->phone }}</div></td>

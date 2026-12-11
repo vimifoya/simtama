@@ -47,7 +47,7 @@
                                     <span class="block text-[17px] font-extrabold tabular-nums">{{ $j['waktu']->format('d') }}</span>
                                     <span class="block text-[10px] font-semibold">{{ $j['waktu']->translatedFormat('M') }}</span>
                                 </span>
-                                <x-avatar :user="$j['mhs']?->user" :nama="$j['mhs']?->nama" :size="10" warna="bg-navy-50 text-navy" />
+                                <x-avatar :user="$j['mhs']?->user" :nama="$j['mhs']?->nama" :size="10" warna="bg-navy-50 text-navy" perbesar />
                                 <span class="flex-1 min-w-0">
                                     <span class="block text-[13px] font-semibold text-slate-800 truncate">{{ $j['mhs']?->nama }}</span>
                                     <span class="block text-[12px] text-slate-500 truncate">{{ $j['jenis'] }} · {{ $j['peran'] }}</span>
@@ -69,14 +69,19 @@
                         <span class="card-ikon"><x-ikon n="users" size="16" /></span>
                         <div><div class="card-title">Mahasiswa saya</div><div class="card-sub">{{ $nBim }} bimbingan skripsi · {{ $mhsSaya->filter(fn ($r) => in_array('PA', $r['peran']))->count() }} mahasiswa PA</div></div>
                     </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-2">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
                         @foreach ($mhsSaya as $r)
                             @php $m = $r['mhs']; @endphp
-                            <div class="rounded-xl ring-1 ring-inset ring-slate-100 bg-slate-50/50 p-2.5 flex flex-col items-center text-center">
+                            <div class="rounded-xl ring-1 ring-inset ring-slate-100 bg-slate-50/50 p-2 flex flex-col text-center">
                                 @if ($u = $m->user?->fotoUrl())
-                                    <a href="{{ $u }}" target="_blank" title="Lihat foto {{ $m->nama }}"><x-avatar :user="$m->user" :size="20" class="ring-2 ring-white shadow" /></a>
+                                    <button type="button" title="Perbesar foto" class="block cursor-zoom-in rounded-lg overflow-hidden focus-visible:ring-2 focus-visible:ring-gold" x-data @click="$dispatch('lihat-foto', { src: @js($u), nama: @js($m->nama) })">
+                                        <img src="{{ $u }}" alt="Foto {{ $m->nama }}" loading="lazy" class="w-full aspect-square object-cover bg-slate-100 hover:scale-[1.03] transition">
+                                    </button>
                                 @else
-                                    <x-avatar :user="$m->user" :nama="$m->nama" :size="20" warna="bg-navy-50 text-navy" class="ring-2 ring-white" />
+                                    <div class="w-full aspect-square rounded-lg bg-navy-50 text-navy/70 flex flex-col items-center justify-center">
+                                        <span class="text-3xl font-extrabold">{{ $m->user?->inisial() ?? collect(explode(' ', $m->nama))->filter()->take(2)->map(fn ($k) => strtoupper($k[0]))->join('') }}</span>
+                                        <span class="text-[10.5px] text-slate-400 mt-1">Belum ada foto</span>
+                                    </div>
                                 @endif
                                 <div class="mt-2 text-[12.5px] font-semibold text-slate-800 leading-tight line-clamp-2">{{ $m->nama }}</div>
                                 <div class="font-mono text-[11px] text-slate-400">{{ $m->nim }}</div>
@@ -150,7 +155,7 @@
                         @php $w = ['sempro' => 'bg-sky-500', 'semhas' => 'bg-violet-500', 'sidang' => 'bg-gold'][$u->jenis->value] ?? 'bg-slate-300'; @endphp
                         <div class="flex items-center gap-2.5 py-2.5">
                             <span class="w-1 self-stretch rounded-full {{ $w }} shrink-0"></span>
-                            <x-avatar :user="$u->skripsi->mahasiswa->user" :nama="$u->skripsi->mahasiswa->nama" :size="9" warna="bg-navy-50 text-navy" />
+                            <x-avatar :user="$u->skripsi->mahasiswa->user" :nama="$u->skripsi->mahasiswa->nama" :size="9" warna="bg-navy-50 text-navy" perbesar />
                             <span class="flex-1 min-w-0">
                                 <span class="block text-[13px] font-semibold text-slate-800 truncate">{{ $u->skripsi->mahasiswa->nama }}</span>
                                 <span class="block text-[11.5px] text-slate-500 truncate">{{ $u->jenis->singkat() }} · {{ $u->ruang ?? '-' }}</span>

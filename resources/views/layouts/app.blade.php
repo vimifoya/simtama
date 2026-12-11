@@ -115,6 +115,13 @@
     </div>
 </div>
 <x-toast />
+{{-- Perbesar foto: elemen apa pun memanggil $dispatch('lihat-foto', { src, nama }). --}}
+<div x-data="{ src: null, nama: '' }" @lihat-foto.window="src = $event.detail.src; nama = $event.detail.nama" @keydown.escape.window="src = null"
+     x-show="src" x-transition.opacity x-cloak @click="src = null"
+     class="fixed inset-0 z-[60] bg-navy-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 cursor-zoom-out">
+    <img :src="src" :alt="'Foto ' + nama" class="w-[min(400px,86vw)] aspect-square object-cover rounded-2xl ring-4 ring-white/90 shadow-2xl">
+    <p class="mt-3 text-white font-bold text-lg text-center" x-text="nama"></p>
+</div>
 @livewireScriptConfig
 </body>
 </html>
