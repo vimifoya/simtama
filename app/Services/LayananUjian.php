@@ -111,8 +111,10 @@ class LayananUjian
         $sks = (int) $this->pengaturan->get($jenis->value.'.sks_min');
         $bimbingan = app(LayananBimbingan::class);
         $cek = [];
-        if ($jenis !== JenisUjian::Semhas) {
-            $cek[] = ['Lulus Ujian Komprehensif', $m->lulusKompre(), null];
+        // Kompre: sebelum Sempro; mahasiswa transisi (skripsi sudah berjalan sebelum aturan ini) cukup sebelum Sidang.
+        $transisi = $s->isTransisi();
+        if ($jenis === JenisUjian::Sidang || ($jenis === JenisUjian::Sempro && ! $transisi)) {
+            $cek[] = [$transisi ? 'Lulus Ujian Komprehensif (mahasiswa transisi)' : 'Lulus Ujian Komprehensif', $m->lulusKompre(), null];
         }
         $cek[] = ["SKS lulus minimal {$sks}", (int) $m->sks_lulus >= $sks, $m->sks_lulus.' SKS'];
         if ($jenis === JenisUjian::Sempro) {

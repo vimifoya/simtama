@@ -45,7 +45,7 @@ class Index extends Component
             'ujian' => ['bulanan' => $laporan->ujianPerBulan($this->tahun)],
             'kelulusan' => ['lulusan' => $laporan->lulusan($this->tahun)],
             'dosen' => ['dosen' => $laporan->dosen($this->tahun)],
-            default => ['ringkasan' => $laporan->ringkasan($this->tahun), 'perhatian' => $laporan->perhatian()],
+            default => ['ringkasan' => $laporan->ringkasan($this->tahun), 'perhatian' => $laporan->perhatian(), 'transisi' => $laporan->transisiBelumKompre()],
         };
 
         return view('livewire.laporan.index', $data + [

@@ -124,7 +124,7 @@ class LayananKompre
             'dinilai_oleh' => $oleh->id, 'dinilai_at' => now(),
         ]);
         $this->kabariMahasiswa($k, 'Hasil Ujian Komprehensif', $lulus
-            ? 'Selamat, Anda lulus Kompre dengan nilai akhir '.number_format($akhir, 2, ',', '.').'. Anda dapat mengajukan judul skripsi.'
+            ? 'Selamat, Anda lulus Kompre dengan nilai akhir '.number_format($akhir, 2, ',', '.').'.'.($k->mahasiswa->skripsiAktif ? ' Syarat Kompre untuk Sidang sudah terpenuhi.' : ' Anda dapat mengajukan judul skripsi.')
             : 'Nilai akhir Anda '.number_format($akhir, 2, ',', '.').'. Silakan mendaftar kembali pada periode berikutnya.');
     }
 

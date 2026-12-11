@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\FaseBimbingan;
 use App\Enums\Jalur;
 use App\Enums\TahapSkripsi;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,7 +21,7 @@ class Skripsi extends Model
     protected function casts(): array
     {
         return [
-            'jalur' => Jalur::class, 'tahap' => TahapSkripsi::class, 'aktif' => 'boolean', 'tgl_mulai' => 'date',
+            'jalur' => Jalur::class, 'tahap' => TahapSkripsi::class, 'aktif' => 'boolean', 'transisi' => 'boolean', 'data_migrasi' => 'boolean', 'tgl_mulai' => 'date',
             'akhir_diajukan_at' => 'datetime', 'nilai_akhir' => 'float', 'rincian_nilai' => 'array', 'tgl_lulus' => 'date', 'disahkan_at' => 'datetime',
         ];
     }
@@ -96,6 +97,23 @@ class Skripsi extends Model
             TahapSkripsi::Sidang => $this->jalur === Jalur::Publikasi ? FaseBimbingan::Artikel : FaseBimbingan::PraSidang,
             default => FaseBimbingan::PraSidang,
         };
+    }
+
+    /**
+     * Mahasiswa transisi: Kompre wajib lulus sebelum daftar Sidang (bukan sebelum Sempro).
+     * Diatur staf (kolom transisi), atau otomatis: data migrasi, atau dimulai sebelum pengaturan kompre.transisi_sebelum.
+     */
+    public function isTransisi(): bool
+    {
+        if ($this->transisi !== null) {
+            return $this->transisi;
+        }
+        if ($this->data_migrasi) {
+            return true;
+        }
+        $batas = pengaturan('kompre.transisi_sebelum');
+
+        return $batas && $this->tgl_mulai && $this->tgl_mulai->lt(CarbonImmutable::parse($batas));
     }
 
     /** Dosen ini pembimbing aktif skripsi ini? Mengembalikan peran (pu/pp) atau null. */

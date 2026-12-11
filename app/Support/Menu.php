@@ -44,6 +44,7 @@ class Menu
             ]],
             ['grup' => 'Layanan prodi', 'item' => [
                 ['label' => 'Kelola Kompre', 'ikon' => 'clipboard', 'route' => 'kelola.kompre', 'aktif' => 'kelola.kompre', 'izin' => Izin::KelolaKompre],
+                ['label' => 'Mahasiswa transisi', 'ikon' => 'switch', 'route' => 'kelola.transisi', 'aktif' => 'kelola.transisi', 'izin' => Izin::KelolaMaster],
                 ['label' => 'Kelola seminar', 'ikon' => 'award', 'route' => 'kelola.ujian', 'aktif' => 'kelola.ujian*', 'izin' => Izin::KelolaUjian],
                 ['label' => 'Kelulusan', 'ikon' => 'graduation', 'route' => 'kelola.kelulusan', 'aktif' => 'kelola.kelulusan', 'izin' => fn (User $u) => $u->can(Izin::KelolaKelulusan->value) || $u->can(Izin::SetujuiSidang->value)],
                 ['label' => 'Syarat & aturan seminar', 'ikon' => 'sliders', 'route' => 'pengaturan.syarat', 'aktif' => 'pengaturan.syarat', 'izin' => Izin::KelolaUjian],

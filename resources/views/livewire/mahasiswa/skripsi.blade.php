@@ -14,6 +14,13 @@
                     <p class="text-[12px] text-navy-100/80 mt-1">Disetujui {{ $skripsi->tgl_mulai?->translatedFormat('j F Y') }}</p>
                 </div>
             </section>
+            @if ($skripsi->isTransisi() && ! $m->lulusKompre())
+                <a href="{{ route('mahasiswa.kompre') }}" wire:navigate class="card flex items-start gap-3 !bg-gold-50/60 ring-gold/40 hover:ring-gold">
+                    <span class="card-ikon !bg-gold !text-navy !ring-gold"><x-ikon n="clipboard" size="16" /></span>
+                    <div class="min-w-0 flex-1"><div class="card-title">Wajib lulus Ujian Komprehensif sebelum Sidang</div><div class="card-sub">Anda mahasiswa transisi: Sempro/Semhas tetap sah dan bimbingan berjalan seperti biasa, tetapi pendaftaran Sidang terkunci sampai Kompre lulus.</div></div>
+                    <x-ikon n="chevron-right" size="18" class="text-gold-700 mt-1" />
+                </a>
+            @endif
             <div class="grid gap-3 sm:grid-cols-2">
                 @foreach ($skripsi->pembimbingAktif as $p)
                     <div class="card flex items-center gap-3">

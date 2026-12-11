@@ -19,6 +19,7 @@ use App\Models\PermohonanAcc;
 use App\Models\Skripsi;
 use App\Models\Ujian;
 use App\Models\User;
+use App\Services\ImporMigrasi;
 use App\Services\LayananArtikel;
 use App\Services\LayananBimbingan;
 use App\Services\LayananJudul;
@@ -91,6 +92,7 @@ class DemoSeeder extends Seeder
         $this->contohSempro();
         $this->contohReguler($koord, $kaprodi);
         $this->contohPerubahan();
+        $this->contohTransisi();
 
         Pengumuman::query()->firstOrCreate(['slug' => 'selamat-datang-di-simtama'], [
             'judul' => 'Selamat datang di SIMTAMA',
@@ -360,6 +362,33 @@ class DemoSeeder extends Seeder
             $layanan->ajukanJalur($pindah, $tujuan, $tujuan === Jalur::Reguler
                 ? 'Jurnal tujuan meminta revisi besar; publikasi diperkirakan melewati batas 6 bulan setelah Sempro.'
                 : 'Topik cocok untuk jurnal Sinta 2 dan PU sedang menyiapkan riset bersama.', $b);
+        }
+    }
+
+    /** Data migrasi: dua skripsi yang sudah berjalan sebelum SIMTAMA (mahasiswa transisi, belum lulus Kompre). */
+    protected function contohTransisi(): void
+    {
+        if (Skripsi::query()->where('data_migrasi', true)->exists()) {
+            return;
+        }
+        $nip = Dosen::query()->where('homebase', true)->whereNotNull('nip')->orderBy('id')->get()
+            ->filter(fn (Dosen $d) => ! $d->alasanTidakMemenuhi('pu'))->pluck('nip')->values();
+        $kbk = config('simtama.kbk');
+        foreach (['G1A021018', 'G1A021019'] as $nim) {
+            Mahasiswa::query()->where('nim', $nim)->update(['sks_lulus' => 142]);
+            KomprePendaftaran::query()->whereHas('mahasiswa', fn ($q) => $q->where('nim', $nim))->delete();
+            PengajuanJudul::query()->whereHas('mahasiswa', fn ($q) => $q->where('nim', $nim))->delete();
+        }
+        $hasil = app(ImporMigrasi::class)->impor([
+            ['nim' => 'G1A021018', 'judul' => 'Sistem Informasi Monitoring Kualitas Air Danau Dendam Tak Sudah Berbasis IoT', 'kbk' => $kbk[0], 'jalur' => 'reguler',
+                'nip_pu' => $nip[0], 'nip_pp' => $nip[1], 'tahap' => 'sidang', 'tgl_mulai' => today()->subMonths(16)->toDateString(),
+                'tgl_sempro' => today()->subMonths(12)->toDateString(), 'nilai_sempro' => '80', 'tgl_semhas' => today()->subMonths(2)->toDateString(), 'nilai_semhas' => '83', 'log_disetujui' => '10'],
+            ['nim' => 'G1A021019', 'judul' => 'Analisis Sentimen Ulasan Wisata Bengkulu Menggunakan IndoBERT', 'kbk' => $kbk[1], 'jalur' => 'reguler',
+                'nip_pu' => $nip[1], 'nip_pp' => $nip[2], 'tahap' => 'penelitian', 'tgl_mulai' => today()->subMonths(9)->toDateString(),
+                'tgl_sempro' => today()->subMonths(5)->toDateString(), 'nilai_sempro' => '78', 'log_disetujui' => '4'],
+        ], User::role(Peran::Staf->value)->first());
+        foreach ($hasil['galat'] as $g) {
+            $this->command?->warn('Contoh transisi: '.$g);
         }
     }
 }

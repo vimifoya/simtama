@@ -39,7 +39,7 @@ class Ujian extends Model
             'jenis' => JenisUjian::class, 'jalur' => Jalur::class, 'status' => StatusUjian::class, 'hasil' => HasilUjian::class,
             'jadwal_mulai' => 'datetime', 'jadwal_selesai' => 'datetime', 'naskah_diserahkan_at' => 'datetime',
             'batas_revisi' => 'date', 'diverifikasi_at' => 'datetime', 'dikunci_at' => 'datetime', 'revisi_selesai_at' => 'datetime',
-            'nilai' => 'decimal:2', 'nilai_artikel' => 'decimal:2', 'qr_aktif' => 'boolean',
+            'nilai' => 'decimal:2', 'nilai_artikel' => 'decimal:2', 'qr_aktif' => 'boolean', 'data_migrasi' => 'boolean',
         ];
     }
 
