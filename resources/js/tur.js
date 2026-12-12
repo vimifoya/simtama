@@ -112,6 +112,19 @@ function otomatis() {
     if (auto) setTimeout(() => mulai(auto, true), 700);
 }
 
+// Pindah halaman (mis. mengklik menu yang sedang disorot) menutup tur, lalu sisa kunci klik driver.js dibersihkan.
+function bersihkan() {
+    try { berjalan?.destroy(); } catch { berjalan = null; }
+    const kelas = ['driver-active', 'driver-fade', 'driver-simple', 'driver-no-scroll', 'driver-page-interactive'];
+    document.documentElement.classList.remove(...kelas);
+    document.body?.classList.remove(...kelas);
+    document.querySelectorAll('.driver-layer, .driver-overlay, .driver-popover').forEach((el) => el.remove());
+    document.querySelectorAll('.driver-active-element, .driver-no-interaction, .driver-active-element-raised').forEach((el) =>
+        el.classList.remove('driver-active-element', 'driver-no-interaction', 'driver-active-element-raised'));
+}
+document.addEventListener('livewire:navigating', bersihkan);
+window.addEventListener('pagehide', bersihkan);
+
 let sudah = false;
-document.addEventListener('livewire:navigated', () => { sudah = true; otomatis(); });
+document.addEventListener('livewire:navigated', () => { sudah = true; if (!berjalan) bersihkan(); otomatis(); });
 document.addEventListener('DOMContentLoaded', () => setTimeout(() => { if (!sudah) otomatis(); }, 50));
