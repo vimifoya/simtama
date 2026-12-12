@@ -9,7 +9,7 @@
     <meta name="description" content="Sistem Informasi Tugas Akhir Mahasiswa Program Studi {{ pengaturan('prodi.nama') }}, {{ pengaturan('prodi.fakultas') }}, {{ pengaturan('prodi.universitas') }}.">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet" />
-    @vite(['resources/css/app.css'])
+    @vite(['resources/css/app.css', 'resources/js/pasang.js'])
     @livewireStyles
 </head>
 <body @class(['font-sans', 'bd-body' => $gelap])>
@@ -26,11 +26,14 @@
                     <a class="px-3 py-2 rounded-lg text-navy-100/85 hover:bg-white/[.07] hover:text-white" href="{{ route('beranda') }}#{{ $id }}">{{ $label }}</a>
                 @endforeach
             </nav>
+            <div class="ml-auto flex items-center gap-2">
+            <x-tombol-pasang jenis="ikon-gelap" />
             @auth
-                <a class="btn btn-gold ml-auto" href="{{ route('dashboard') }}">Buka SIMTAMA <x-ikon n="arrow-right" size="15" /></a>
+                <a class="btn btn-gold" href="{{ route('dashboard') }}">Buka SIMTAMA <x-ikon n="arrow-right" size="15" /></a>
             @else
-                <a class="btn btn-gold ml-auto" href="{{ route('login') }}"><x-ikon n="user" size="15" />Masuk</a>
+                <a class="btn btn-gold" href="{{ route('login') }}"><x-ikon n="user" size="15" />Masuk</a>
             @endauth
+            </div>
         </div>
         @if ($gelap)
             <nav class="md:hidden flex gap-1.5 overflow-x-auto px-4 pb-2.5 -mt-1 text-[12.5px] font-semibold bd-tanpa-scrollbar" aria-label="Bagian halaman">
@@ -81,6 +84,7 @@
 @guest
     <livewire:asisten />
 @endguest
+<x-petunjuk-pasang />
 @livewireScripts
 </body>
 </html>

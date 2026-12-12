@@ -24,7 +24,9 @@
     <div class="lg:hidden sticky top-0 z-30 bg-navy border-t-[3px] border-gold flex items-center gap-2 h-14 px-3 shadow-lg shadow-navy/20">
         <button type="button" @click="laci = true" class="btn btn-line btn-icon !h-9 !w-9" aria-label="Buka menu"><x-ikon n="menu" /></button>
         <a href="{{ route('dashboard') }}"><x-logo /></a>
-        <a href="{{ route('notifikasi.index') }}" wire:navigate data-tur="lonceng" class="ml-auto relative btn btn-line btn-icon !h-9 !w-9" aria-label="Notifikasi{{ $belumDibaca ? ', '.$belumDibaca.' belum dibaca' : '' }}">
+        <span class="ml-auto"></span>
+        <x-tombol-pasang jenis="ikon-gelap" />
+        <a href="{{ route('notifikasi.index') }}" wire:navigate data-tur="lonceng" class="relative btn btn-line btn-icon !h-9 !w-9" aria-label="Notifikasi{{ $belumDibaca ? ', '.$belumDibaca.' belum dibaca' : '' }}">
             <x-ikon n="bell" size="17" />
             @if ($belumDibaca)<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-navy text-[10.5px] font-extrabold flex items-center justify-center ring-2 ring-navy">{{ $belumDibaca > 9 ? '9+' : $belumDibaca }}</span>@endif
         </a>
@@ -87,6 +89,7 @@
                     </form>
                 @endif
                 <a href="{{ route('profile.edit') }}" @class(['navlink !h-8', 'navlink-on' => request()->routeIs('profile.*')])><x-ikon n="user" size="16" />Profil & kata sandi</a>
+                <x-tombol-pasang jenis="menu" />
                 <form method="POST" action="{{ route('logout') }}">@csrf
                     <button class="navlink !h-8 w-full hover:!text-rose-200"><x-ikon n="logout" size="16" />Keluar</button>
                 </form>
@@ -107,6 +110,7 @@
                 <p class="eyebrow">{{ pengaturan('prodi.nama') }} · {{ $peranAktif?->label() }}</p>
                 <h1 class="text-xl md:text-2xl font-extrabold text-navy tracking-tight mt-0.5" data-tur="judul">{{ $title ?? '' }}</h1>
             </div>
+            <div class="hidden lg:block mt-1"><x-tombol-pasang jenis="ikon" /></div>
             <x-panel-bantuan :judul="isset($title) ? (string) $title : ''" />
             <a href="{{ route('notifikasi.index') }}" wire:navigate data-tur="lonceng" class="hidden lg:inline-flex relative btn btn-ghost btn-icon !h-9 !w-9 !rounded-full mt-1" aria-label="Notifikasi{{ $belumDibaca ? ', '.$belumDibaca.' belum dibaca' : '' }}">
                 <x-ikon n="bell" size="17" />
@@ -120,6 +124,7 @@
 </div>
 <x-toast />
 <livewire:asisten />
+<x-petunjuk-pasang />
 {{-- Perbesar foto: elemen apa pun memanggil $dispatch('lihat-foto', { src, nama }). --}}
 <div x-data="{ src: null, nama: '' }" @lihat-foto.window="src = $event.detail.src; nama = $event.detail.nama" @keydown.escape.window="src = null"
      x-show="src" x-transition.opacity x-cloak @click="src = null"

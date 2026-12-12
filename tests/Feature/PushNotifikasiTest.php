@@ -55,4 +55,21 @@ class PushNotifikasiTest extends TestCase
             $this->assertFileExists(public_path($f));
         }
     }
+
+    public function test_pwa_desktop_pintasan_dan_tombol_pasang(): void
+    {
+        $m = json_decode(file_get_contents(public_path('manifest.webmanifest')), true);
+        $this->assertSame('standalone', $m['display']);
+        $this->assertArrayNotHasKey('orientation', $m);
+        $this->assertGreaterThanOrEqual(3, count($m['shortcuts']));
+        $this->assertEqualsCanonicalizing(['wide', 'narrow'], array_column($m['screenshots'], 'form_factor'));
+        foreach ([...array_column($m['icons'], 'src'), ...array_column($m['screenshots'], 'src'), ...collect($m['shortcuts'])->pluck('icons.*.src')->flatten()->all()] as $src) {
+            $this->assertFileExists(public_path(ltrim($src, '/')));
+        }
+
+        $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()
+            ->assertSee('data-pasang-wrap="banner"', false)->assertSee('data-pasang-wrap="menu"', false)->assertSee('pasang-petunjuk', false);
+        auth()->logout();
+        $this->get(route('beranda'))->assertOk()->assertSee('data-pasang-wrap="ikon"', false);
+    }
 }

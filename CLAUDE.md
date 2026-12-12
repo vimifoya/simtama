@@ -129,6 +129,9 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   Push lewat laravel-notification-channels/webpush (tabel `push_subscriptions`, `User` pakai `HasPushSubscriptions`). Kunci VAPID `App\Support\KunciPush`: .env bila diisi, selain itu dibuat sekali
   & disimpan di pengaturan `push.vapid` (privat terenkripsi), dipasang ke config sebelum `WebPushChannel` dibuat. Opt-in per perangkat lewat `x-tombol-push` + `resources/js/push.js`
   (POST/DELETE `/push/langganan`, sinkron ulang ke akun yang sedang masuk); langganan kedaluwarsa dihapus otomatis oleh paket. Wajib HTTPS (kecuali localhost).
+  Pasang aplikasi (HP & desktop): manifest tanpa orientation + `shortcuts` (ikon `public/img/pintasan-*.png`, `/dashboard?tanya=1` membuka Asisten) + `screenshots` wide/narrow (`public/img/layar-*.webp`).
+  `resources/js/pasang.js` (diimpor app.js, entri Vite sendiri untuk layout publik): `beforeinstallprompt` → 1 klik (Chromium), iPhone/iPad & Safari Mac → modal `x-petunjuk-pasang`, lainnya/terpasang → disembunyikan.
+  Tombol `x-tombol-pasang` jenis ikon/ikon-gelap (bar atas, kepala halaman, beranda publik), menu (menu profil), banner (beranda, bisa ditutup, localStorage).
 - Halaman mahasiswa/dosen tidak memakai role middleware: komponen mengecek `user->mahasiswa`/`user->dosen` (403 bila tidak ada).
 
 ## Perintah
