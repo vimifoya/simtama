@@ -15,7 +15,7 @@ function status() {
 
 function perbarui() {
     const s = status();
-    document.documentElement.dataset.pasang = s;
+    document.documentElement.dataset.pasangStatus = s;
     const tampil = s === 'siap' || s === 'ios' || s === 'mac';
     document.querySelectorAll('[data-pasang-wrap]').forEach((el) => {
         const banner = el.dataset.pasangWrap === 'banner';
@@ -37,13 +37,13 @@ window.addEventListener('appinstalled', () => {
 });
 
 document.addEventListener('click', async (e) => {
-    const tutup = e.target.closest('[data-pasang-tutup]');
+    const tutup = e.target.closest('button[data-pasang-tutup]');
     if (tutup) {
         localStorage.setItem('pasang-banner-tutup', '1');
         perbarui();
         return;
     }
-    const b = e.target.closest('[data-pasang]');
+    const b = e.target.closest('button[data-pasang]');
     if (!b) return;
     e.preventDefault();
     const s = status();
