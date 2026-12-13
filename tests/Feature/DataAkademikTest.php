@@ -102,4 +102,34 @@ class DataAkademikTest extends TestCase
         $this->assertFalse(app(LayananAkademik::class)->berlaku($m->fresh()));
         $this->assertSame([], app(LayananAkademik::class)->hambatan($m->fresh()));
     }
+
+    public function test_transisi_boleh_memperbarui_tanpa_diblokir(): void
+    {
+        $m = $this->mhs();
+        $m->update(['sks_lulus' => 110, 'ipk' => 3.0]);
+        $r = RiwayatTransisi::query()->create(['mahasiswa_id' => $m->id, 'status' => 'draf']);
+        $ak = app(LayananAkademik::class);
+
+        // Riwayat belum sah: halaman belum dibuka.
+        $this->assertFalse($ak->bisaPerbarui($m->fresh()));
+        $this->actingAs($m->user)->get(route('mahasiswa.akademik'))->assertNotFound();
+
+        $r->update(['status' => 'sah']);
+        $m = $m->fresh();
+        $this->assertTrue($ak->bisaPerbarui($m));
+        $this->get(route('mahasiswa.akademik'))->assertOk()->assertSee('110')->assertSee('Perbarui data');
+        $this->get(route('mahasiswa.kompre'))->assertOk()->assertSee('Perbarui data akademik');
+
+        // Menunggu pengesahan tidak memblokir Kompre/ujian.
+        $this->kirim($m, 130, '3,25');
+        $this->assertSame('menunggu', DataAkademik::query()->latest('id')->value('status'));
+        $this->assertSame([], $ak->hambatan($m->fresh()));
+        $this->assertContains('SKS lulus 110, minimal '.pengaturan('kompre.sks_min').' SKS.', app(LayananKompre::class)->hambatan($m->fresh(), null));
+
+        // Disahkan PA: angka baru menggantikan angka riwayat.
+        $ak->sahkan(DataAkademik::query()->latest('id')->first(), $this->pu->user);
+        $m = $m->fresh();
+        $this->assertSame(130, (int) $m->sks_lulus);
+        $this->assertNotContains('SKS lulus 110, minimal '.pengaturan('kompre.sks_min').' SKS.', app(LayananKompre::class)->hambatan($m, null));
+    }
 }

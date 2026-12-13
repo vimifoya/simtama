@@ -22,7 +22,8 @@ use Illuminate\Validation\ValidationException;
  * diisi mahasiswa, disahkan Dosen PA. Bila PA tidak merespons dalam batas
  * `akademik.batas_pa_hari` hari kerja dosen, Koordinator Skripsi, Koordinator Prodi,
  * staf atau admin juga boleh mengesahkan. Syarat ujian membaca angka yang sudah sah
- * (kolom `mahasiswa.sks_lulus/ipk/ada_de`). Mahasiswa transisi memakai alur riwayat transisi.
+ * (kolom `mahasiswa.sks_lulus/ipk/ada_de`). Mahasiswa transisi: angka awal dari riwayat transisi; setelah riwayatnya sah
+ * boleh mengajukan pembaruan lewat alur yang sama (`bisaPerbarui`), tetapi tidak pernah diblokir ujian (`berlaku` = false).
  */
 class LayananAkademik
 {
@@ -39,6 +40,21 @@ class LayananAkademik
         }
 
         return ! $m->riwayatTransisi()->exists() && ! ($m->skripsiAktif?->isTransisi() ?? false);
+    }
+
+    public function transisi(Mahasiswa $m): bool
+    {
+        return $m->riwayatTransisi()->exists() || ($m->skripsiAktif?->isTransisi() ?? false);
+    }
+
+    /** Boleh membuka halaman Data akademik & mengajukan: reguler, atau transisi yang riwayatnya sudah sah (khusus pembaruan). */
+    public function bisaPerbarui(Mahasiswa $m): bool
+    {
+        if (! config('simtama.akademik_wajib_sah', true)) {
+            return false;
+        }
+
+        return $this->berlaku($m) || ($this->transisi($m) && ! $m->menungguRiwayat());
     }
 
     public function menunggu(Mahasiswa $m): ?DataAkademik
@@ -170,7 +186,7 @@ class LayananAkademik
     /** Mahasiswa mengirim (atau mengganti yang masih menunggu) data akademik. */
     public function ajukan(Mahasiswa $m, array $data, ?Berkas $transkrip): DataAkademik
     {
-        abort_unless($this->berlaku($m), 403);
+        abort_unless($this->bisaPerbarui($m), 403);
 
         return DB::transaction(function () use ($m, $data, $transkrip) {
             $lama = $this->menunggu($m);

@@ -59,7 +59,8 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   disahkan di `/data-akademik/pengesahan` (`Akademik\Pengesahan`): Dosen PA kapan saja (sah / betulkan lalu sah, isian asli di `isian_awal` / kembalikan), Koord. Skripsi/Koord. Prodi/staf/admin
   hanya setelah `akademik.batas_pa_hari` hari kerja dosen (atau tanpa PA); scheduler harian `ingatkanLewatBatas`. Saat sah angka disalin ke `mahasiswa.sks_lulus/ipk/ada_de` (yang dibaca syarat ujian).
   `hambatan()` dipakai `LayananKompre::hambatan` & `LayananUjian::cek/hambatan`: menunggu, belum ada data sah, ada D/E, atau data sah lebih lama dari Kompre/ujian terakhir (wajib diperbarui).
-  Tidak berlaku untuk mahasiswa transisi (`berlaku()`); `config('simtama.akademik_wajib_sah')`, dimatikan di `Tests\TestCase` kecuali `DataAkademikTest`.
+  Mahasiswa transisi: `berlaku()` = false (tidak pernah memblokir ujian), tetapi `bisaPerbarui()` setelah riwayat transisi sah → halaman & menu Data akademik khusus pembaruan (angka riwayat tampil sebagai data sah terakhir), alur pengesahan sama; angka sah baru menggantikan angka riwayat. Hambatan SKS/IPK di halaman Kompre/ujian memberi tombol "Perbarui data akademik".
+  `config('simtama.akademik_wajib_sah')`, dimatikan di `Tests\TestCase` kecuali `DataAkademikTest`.
 - Jadwal, kontak & pengumuman dosen: `App\Services\LayananKontakDosen`. Kolom `dosen.kontak_email/kontak_wa/wa/kontak_jam/kontak_catatan` + masa tidak tersedia `cuti_dari/cuti_sampai/cuti_ket`
   (beda dari `dosen_tidak_tersedia` per tanggal untuk jadwal ujian), tabel `jadwal_bimbingan` (hari ISO, jam, tempat), `pengumuman_dosen` + `pengumuman_dosen_penerima` (penerima ditetapkan saat dibuat; sasaran semua|skripsi|wali|pilih).
   Dosen mengatur di `/dosen/jadwal` (`Dosen\JadwalKontak`), staf untuk dosen lain di `/master/dosen/{dosen}/jadwal`. Dilihat (`bolehLihat`) mahasiswa bimbingan PU/PP skripsi aktif + mahasiswa wali PA,

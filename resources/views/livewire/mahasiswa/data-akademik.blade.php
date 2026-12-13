@@ -5,7 +5,7 @@
                 <span class="w-10 h-10 rounded-xl bg-navy text-gold flex items-center justify-center shrink-0"><x-ikon n="graduation" size="19" /></span>
                 <div class="min-w-0 flex-1">
                     <div class="card-title">Data akademik</div>
-                    <div class="card-sub">Dipakai sebagai syarat Kompre, seminar, dan sidang setelah disahkan {{ $m->dosenPa ? 'Dosen PA ('.$m->dosenPa->nama_lengkap.')' : 'Dosen PA' }}.</div>
+                    <div class="card-sub">@if ($transisi)Perbarui SKS, IPK, dan transkrip setelah ada nilai baru; angka dipakai syarat ujian setelah disahkan {{ $m->dosenPa ? 'Dosen PA ('.$m->dosenPa->nama_lengkap.')' : 'Dosen PA' }}.@else Dipakai sebagai syarat Kompre, seminar, dan sidang setelah disahkan {{ $m->dosenPa ? 'Dosen PA ('.$m->dosenPa->nama_lengkap.')' : 'Dosen PA' }}.@endif</div>
                 </div>
                 @if ($menunggu)<span class="chip chip-warn">Menunggu pengesahan</span>@elseif ($sah)<span class="chip chip-ok">Sah</span>@endif
             </div>

@@ -19,7 +19,7 @@ class Menu
         $riwayat = fn (User $u) => $u->mahasiswa?->menungguRiwayat() ?? false;
         $verifUmum = fn (User $u) => LayananTransisi::verifikatorUmum($u);
         $verifDosen = fn (User $u) => ! $verifUmum($u) && $u->dosen && app(LayananTransisi::class)->untuk($u)->exists();
-        $akademik = fn (User $u) => $u->mahasiswa && app(LayananAkademik::class)->berlaku($u->mahasiswa);
+        $akademik = fn (User $u) => $u->mahasiswa && app(LayananAkademik::class)->bisaPerbarui($u->mahasiswa);
         $sahCadangan = fn (User $u) => (bool) LayananAkademik::peranCadangan($u);
         $publikasi = fn (User $u) => $u->mahasiswa?->skripsiAktif()->where('jalur', 'publikasi')->exists() ?? false;
 

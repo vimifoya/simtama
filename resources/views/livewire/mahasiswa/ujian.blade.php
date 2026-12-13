@@ -119,6 +119,9 @@
                 <ul class="mt-4 pt-3 border-t border-slate-100 space-y-1">
                     @foreach ($hambatan as $h)<li class="text-[12.5px] text-slate-600 flex gap-1.5"><x-ikon n="info" size="14" class="text-navy-300 mt-0.5" />{{ $h }}</li>@endforeach
                 </ul>
+                @if (collect($hambatan)->contains(fn ($h) => str_starts_with($h, 'SKS lulus') || str_starts_with($h, 'IPK')) && app(\App\Services\LayananAkademik::class)->bisaPerbarui($m))
+                    <a href="{{ route('mahasiswa.akademik') }}" wire:navigate class="btn btn-ghost btn-sm mt-2"><x-ikon n="refresh" size="14" />Perbarui data akademik</a>
+                @endif
             @endif
         </section>
 

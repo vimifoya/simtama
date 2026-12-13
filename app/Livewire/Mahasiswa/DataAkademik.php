@@ -10,7 +10,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
-/** Mahasiswa reguler mengisi SKS, IPK, nilai D/E + transkrip; disahkan Dosen PA. */
+/** Mahasiswa mengisi SKS, IPK, nilai D/E + transkrip; disahkan Dosen PA. Transisi: khusus pembaruan dari angka riwayat. */
 #[Title('Data akademik')]
 class DataAkademik extends Component
 {
@@ -33,7 +33,7 @@ class DataAkademik extends Component
 
     public function mount(LayananAkademik $layanan): void
     {
-        abort_unless($layanan->berlaku($this->mahasiswa()), 404);
+        abort_unless($layanan->bisaPerbarui($this->mahasiswa()), 404);
     }
 
     public function buka(LayananAkademik $layanan): void
@@ -73,11 +73,18 @@ class DataAkademik extends Component
         $m = $this->mahasiswa();
         $menunggu = $layanan->menunggu($m)?->load('transkrip');
         $terakhir = $m->dataAkademik()->where('status', '!=', 'diganti')->latest('id')->first();
+        $sah = $layanan->terakhirSah($m);
+        $transisi = ! $layanan->berlaku($m);
+        // Transisi tanpa pembaruan sah: angka dari riwayat transisi menjadi data sah terakhir.
+        if ($transisi && ! $sah && $m->sks_lulus !== null) {
+            $sah = new \App\Models\DataAkademik(['sks_lulus' => $m->sks_lulus, 'ipk' => $m->ipk ?? 0, 'ada_de' => (bool) $m->ada_de, 'status' => 'sah']);
+        }
 
         return view('livewire.mahasiswa.data-akademik', [
             'm' => $m,
             'menunggu' => $menunggu,
-            'sah' => $layanan->terakhirSah($m),
+            'sah' => $sah,
+            'transisi' => $transisi,
             'ditolak' => $terakhir?->status === 'ditolak' ? $terakhir : null,
             'hambatan' => $layanan->hambatan($m),
             'riwayat' => $m->dataAkademik()->with(['transkrip', 'pemutus'])->where('status', '!=', 'diganti')->latest('id')->get(),
