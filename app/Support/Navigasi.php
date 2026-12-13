@@ -60,12 +60,12 @@ class Navigasi
     ];
 
     /**
-     * @return array{kembali: ?array{url: string, label: string}, jejak: list<array{label: string, url: ?string}>}
+     * @return array{kembali: ?array{url: string, label: string}, jejak: list<array{label: string, url: ?string}>, induk: ?string}
      */
     public static function untuk(User $user, ?Route $route, string $judul = '', ?array $menu = null): array
     {
         $nama = $route?->getName();
-        $hasil = ['kembali' => null, 'jejak' => []];
+        $hasil = ['kembali' => null, 'jejak' => [], 'induk' => null];
         if (! $nama || $nama === 'dashboard') {
             return $hasil;
         }
@@ -83,6 +83,7 @@ class Navigasi
             return $hasil;
         }
 
+        $eksplisit = isset(self::induk()[$nama]);
         $induk = self::induk()[$nama] ?? 'dashboard';
         if ($induk instanceof \Closure) {
             $induk = $induk($user, $route);
@@ -95,6 +96,8 @@ class Navigasi
         $labelInduk = $menu[$induk]['label'] ?? self::LABEL[$induk] ?? 'Kembali';
         $urlInduk = route($induk, $param);
         $hasil['kembali'] = ['url' => $urlInduk, 'label' => $labelInduk];
+        // Menu induk ikut disorot di sidebar (hanya induk yang ditetapkan, bukan Beranda cadangan).
+        $hasil['induk'] = $eksplisit ? $induk : null;
 
         $jejak = [];
         if (isset($menu[$induk])) {

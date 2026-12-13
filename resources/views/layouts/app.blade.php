@@ -55,7 +55,7 @@
             @foreach ($menuUser as $g)
                 <div class="px-3 pt-4 pb-1.5 text-[10.5px] uppercase tracking-[.1em] text-navy-300 font-bold">{{ $g['grup'] }}</div>
                 @foreach ($g['item'] as $i)
-                    <a href="{{ route($i['route']) }}" wire:navigate.hover data-tur="menu:{{ $i['route'] }}" @class(['navlink', 'navlink-on' => request()->routeIs($i['aktif'])])>
+                    <a href="{{ route($i['route']) }}" wire:navigate.hover data-tur="menu:{{ $i['route'] }}" @class(['navlink', 'navlink-on' => request()->routeIs($i['aktif']) || $i['route'] === $nav['induk']])>
                         <x-ikon :n="$i['ikon']" size="17" class="opacity-90" /><span class="flex-1 min-w-0 truncate">{{ $i['label'] }}</span>
                         @if ($n = $lencana[rtrim((string) parse_url(route($i['route']), PHP_URL_PATH), '/')] ?? 0)
                             <span class="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-gold text-navy text-[11px] font-extrabold tabular-nums inline-flex items-center justify-center" title="{{ $n }} perlu ditindaklanjuti">{{ $n > 99 ? '99+' : $n }}</span>
@@ -64,7 +64,7 @@
                 @endforeach
             @endforeach
             <div class="px-3 pt-4 pb-1.5 text-[10.5px] uppercase tracking-[.1em] text-navy-300 font-bold">Lainnya</div>
-            <a href="{{ route('panduan.index') }}" wire:navigate.hover data-tur="menu:panduan.index" @class(['navlink', 'navlink-on' => request()->routeIs('panduan.index', 'panduan.show')])><x-ikon n="help" size="17" class="opacity-90" />Pusat panduan</a>
+            <a href="{{ route('panduan.index') }}" wire:navigate.hover data-tur="menu:panduan.index" @class(['navlink', 'navlink-on' => request()->routeIs('panduan.index') || $nav['induk'] === 'panduan.index'])><x-ikon n="help" size="17" class="opacity-90" />Pusat panduan</a>
             <a href="{{ route('panduan.alur') }}" wire:navigate.hover data-tur="menu:panduan.alur" @class(['navlink', 'navlink-on' => request()->routeIs('panduan.alur')])><x-ikon n="map" size="17" class="opacity-90" />Peta alur skripsi</a>
             <a href="{{ route('beranda') }}" class="navlink"><x-ikon n="globe" size="17" class="opacity-90" />Beranda publik</a>
         </nav>

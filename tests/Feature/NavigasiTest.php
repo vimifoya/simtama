@@ -38,7 +38,8 @@ class NavigasiTest extends TestCase
         $this->get(route('profile.edit'))->assertOk()->assertSee($this->kembaliKe(route('dashboard')), false);
         $this->get(route('dosen.profil', $this->pu))->assertOk()->assertSee($this->kembaliKe(route('mahasiswa.dosen')), false);
 
-        $this->actingAs($this->staf)->get(route('dosen.profil', $this->pu))->assertOk()->assertSee($this->kembaliKe(route('dosen.direktori')), false);
+        $this->actingAs($this->staf)->get(route('dosen.profil', $this->pu))->assertOk()->assertSee($this->kembaliKe(route('dosen.direktori')), false)
+            ->assertSee('data-tur="menu:dosen.direktori" class="navlink navlink-on"', false);
         $this->get(route('master.dosen.jadwal', $this->pu))->assertOk()->assertSee($this->kembaliKe(route('master.dosen')), false)->assertSee('Data master');
 
         $u = Ujian::query()->create(['skripsi_id' => $this->s->id, 'jenis' => 'sempro', 'jalur' => $this->s->jalur, 'periode_id' => $this->keBulan(1)->id,
