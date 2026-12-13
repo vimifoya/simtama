@@ -132,6 +132,7 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   Pasang aplikasi (HP & desktop): manifest tanpa orientation + `shortcuts` (ikon `public/img/pintasan-*.png`, `/dashboard?tanya=1` membuka Asisten) + `screenshots` wide/narrow (`public/img/layar-*.webp`).
   `resources/js/pasang.js` (diimpor app.js, entri Vite sendiri untuk layout publik): `beforeinstallprompt` → 1 klik (Chromium), iPhone/iPad & Safari Mac → modal `x-petunjuk-pasang`, lainnya/terpasang → disembunyikan.
   Tombol `x-tombol-pasang` jenis ikon/ikon-gelap (bar atas, kepala halaman, beranda publik), menu (menu profil), banner (beranda, bisa ditutup, localStorage).
+- Tombol Kembali + jejak halaman di kepala `layouts.app`: `App\Support\Navigasi::untuk` (halaman menu sidebar akun itu = tanpa Kembali, jejak grup › halaman; turunan → induk dari `Navigasi::induk()` (string atau closure → route / [route, param]); halaman lain → Beranda). Halaman turunan baru: tambahkan induknya di peta itu, jangan membuat tautan kembali sendiri di view.
 - Halaman mahasiswa/dosen tidak memakai role middleware: komponen mengecek `user->mahasiswa`/`user->dosen` (403 bila tidak ada).
 
 ## Perintah

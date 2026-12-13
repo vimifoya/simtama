@@ -1,7 +1,6 @@
 <x-app-layout>
     <x-slot name="title">Foto akun · {{ $target->name }}</x-slot>
     <div class="max-w-xl flex flex-col gap-3">
-        <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('akun.index') }}" class="text-[13px] text-slate-500 hover:text-navy inline-flex items-center gap-1"><x-ikon n="arrow-left" size="14" />Kembali</a>
         <section class="card">
             <div class="flex items-center gap-3 pb-3 mb-3 border-b border-slate-100">
                 <x-avatar :user="$target" :size="12" />

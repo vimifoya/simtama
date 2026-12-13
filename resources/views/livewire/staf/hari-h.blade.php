@@ -1,7 +1,6 @@
 @php use App\Enums\StatusUjian as S; $m = $u->skripsi->mahasiswa; $bisaUbah = in_array($u->status, [S::Dijadwalkan, S::Berlangsung], true); @endphp
 <div class="flex flex-col gap-4" @if ($u->qr_aktif) wire:poll.{{ $qr['detik'] }}s @endif>
     <div class="flex flex-wrap items-center gap-2">
-        <a href="{{ route('kelola.ujian', ['periode' => $u->periode_id]) }}" wire:navigate class="btn btn-ghost btn-sm"><x-ikon n="arrow-left" size="14" />Kelola seminar</a>
         <x-status-chip :status="$u->status" />
         <div class="ml-auto flex flex-wrap gap-2">
             <a href="{{ route('ujian.ba-kosong', $u) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="printer" size="14" />Cetak BA & lembar nilai</a>

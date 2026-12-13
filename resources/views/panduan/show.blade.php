@@ -3,7 +3,6 @@
     <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px] items-start">
         <article class="card">
             <div class="flex flex-wrap items-center gap-2 mb-2">
-                <a href="{{ route('panduan.index') }}" wire:navigate class="text-[12.5px] font-semibold text-navy-500 hover:underline inline-flex items-center gap-1"><x-ikon n="arrow-left" size="14" />Pusat panduan</a>
                 <span class="chip chip-neutral ml-auto">{{ $p->labelPeran() }}</span>
             </div>
             @if ($p->ringkasan)<p class="text-[14.5px] text-slate-600 font-medium mb-2">{{ \App\Models\Faq::isiAngka($p->ringkasan) }}</p>@endif

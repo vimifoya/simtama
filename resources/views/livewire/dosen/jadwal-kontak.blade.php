@@ -1,7 +1,7 @@
 <div class="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start">
     <div class="flex flex-col gap-4 min-w-0">
         @unless ($milikSendiri)
-            <div class="card !py-2.5 flex items-center gap-2 text-[13px]"><x-ikon n="user" size="15" class="text-navy-400" />Mengisikan untuk <strong>{{ $d->nama_lengkap }}</strong><a href="{{ route('master.dosen') }}" wire:navigate class="btn btn-ghost btn-sm ml-auto"><x-ikon n="arrow-left" size="14" />Data dosen</a></div>
+            <div class="card !py-2.5 flex items-center gap-2 text-[13px]"><x-ikon n="user" size="15" class="text-navy-400" />Mengisikan untuk <strong>{{ $d->nama_lengkap }}</strong></div>
         @endunless
 
         {{-- Jadwal rutin --}}

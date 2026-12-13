@@ -17,6 +17,8 @@
     $user = auth()->user();
     $peranAktif = $user->peranAktif();
     $belumDibaca = $user->unreadNotifications()->count();
+    $menuUser = \App\Support\Menu::untuk($user);
+    $nav = \App\Support\Navigasi::untuk($user, request()->route(), isset($title) ? strip_tags((string) $title) : '', $menuUser);
 @endphp
 <div x-data="{ laci: false }" @keydown.escape.window="laci = false" @buka-laci.window="laci = true" @tutup-laci.window="laci = false" class="min-h-screen lg:flex">
 
@@ -50,7 +52,7 @@
 
         <nav class="flex-1 overflow-y-auto scroll-halus px-3 pb-3 space-y-0.5 relative" aria-label="Menu utama" data-tur="menu">
             @php($lencana = \App\Support\Tugas::perMenu($user))
-            @foreach (\App\Support\Menu::untuk($user) as $g)
+            @foreach ($menuUser as $g)
                 <div class="px-3 pt-4 pb-1.5 text-[10.5px] uppercase tracking-[.1em] text-navy-300 font-bold">{{ $g['grup'] }}</div>
                 @foreach ($g['item'] as $i)
                     <a href="{{ route($i['route']) }}" wire:navigate.hover data-tur="menu:{{ $i['route'] }}" @class(['navlink', 'navlink-on' => request()->routeIs($i['aktif'])])>
@@ -106,8 +108,25 @@
             </div>
         @endif
         <header class="px-4 md:px-6 pt-4 lg:pt-6 pb-1 flex items-start gap-3">
+            @if ($nav['kembali'])
+                <a href="{{ $nav['kembali']['url'] }}" wire:navigate data-kembali data-tur="kembali"
+                   class="shrink-0 mt-0.5 w-10 h-10 rounded-full bg-white ring-1 ring-slate-200 shadow-sm text-navy flex items-center justify-center hover:bg-navy hover:text-white hover:ring-navy transition"
+                   aria-label="Kembali ke {{ $nav['kembali']['label'] }}" title="Kembali ke {{ $nav['kembali']['label'] }}"><x-ikon n="arrow-left" size="18" /></a>
+            @endif
             <div class="min-w-0 flex-1">
-                <p class="eyebrow">{{ pengaturan('prodi.nama') }} · {{ $peranAktif?->label() }}</p>
+                <p @class(['eyebrow', 'lg:hidden' => $nav['jejak']])>{{ pengaturan('prodi.nama') }} · {{ $peranAktif?->label() }}</p>
+                @if ($nav['jejak'])
+                    <nav aria-label="Jejak halaman" class="hidden lg:flex items-center flex-wrap gap-x-1 eyebrow">
+                        @foreach ($nav['jejak'] as $j)
+                            @if (! $loop->first)<x-ikon n="chevron-right" size="12" class="text-slate-300" />@endif
+                            @if ($j['url'])
+                                <a href="{{ $j['url'] }}" wire:navigate class="hover:text-navy hover:underline underline-offset-2">{{ $j['label'] }}</a>
+                            @else
+                                <span @class(['text-navy-600' => $loop->last, 'truncate max-w-[22rem]' => $loop->last])>{{ $j['label'] }}</span>
+                            @endif
+                        @endforeach
+                    </nav>
+                @endif
                 <h1 class="text-xl md:text-2xl font-extrabold text-navy tracking-tight mt-0.5" data-tur="judul">{{ $title ?? '' }}</h1>
             </div>
             <div class="hidden lg:block mt-1"><x-tombol-pasang jenis="ikon" /></div>
