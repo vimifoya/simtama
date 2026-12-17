@@ -10,6 +10,7 @@ use App\Enums\TahapSkripsi;
 use App\Models\BimbinganLog;
 use App\Models\Dosen;
 use App\Models\PengajuanJudul;
+use App\Models\RiwayatJadwal;
 use App\Models\Skripsi;
 use App\Models\Ujian;
 use App\Models\UjianDosen;
@@ -308,6 +309,23 @@ class LaporanProdi
     }
 
     /**
+     * Perubahan jadwal seminar/sidang setelah diterbitkan (pindah, daring/hibrid, tetap jalan, tunda) dalam satu tahun.
+     *
+     * @return array{daftar: Collection<int, RiwayatJadwal>, per_tindakan: array<string, int>, per_dosen: Collection<string, int>}
+     */
+    public function perubahanJadwal(int $tahun): array
+    {
+        $daftar = RiwayatJadwal::query()->where('tindakan', '!=', 'terbit')->whereYear('created_at', $tahun)
+            ->with(['ujian.skripsi.mahasiswa', 'pengubah'])->latest()->get();
+
+        return [
+            'daftar' => $daftar,
+            'per_tindakan' => collect(RiwayatJadwal::TINDAKAN)->except('terbit')->map(fn ($l, $k) => $daftar->where('tindakan', $k)->count())->all(),
+            'per_dosen' => $daftar->flatMap(fn (RiwayatJadwal $r) => $r->data['berhalangan'] ?? [])->countBy()->sortDesc(),
+        ];
+    }
+
+    /**
      * Baris CSV untuk satu jenis laporan (kolom pertama = judul kolom).
      *
      * @return list<list<string|int|float|null>>
@@ -338,6 +356,10 @@ class LaporanProdi
                     $r['skripsi']->pembimbingAktif->firstWhere('peran', 'pu')?->dosen->nama_lengkap, $r['skripsi']->pembimbingAktif->firstWhere('peran', 'pp')?->dosen->nama_lengkap])->all()),
             'akreditasi' => array_merge([['Tahun', 'Judul disetujui', 'Lulusan', 'Rata-rata lama (bulan)', 'Lulus ≤ 12 bulan (%)', 'Lulusan jalur publikasi', 'Rata-rata nilai akhir']],
                 array_map(fn ($r) => [$r['tahun'], $r['judul_baru'], $r['lulus'], $r['rata_bulan'], $r['tepat'], $r['publikasi'], $r['rata_nilai']], $this->akreditasi($tahun))),
+            'perubahan' => array_merge([['Tanggal ubah', 'NPM', 'Nama', 'Ujian', 'Tindakan', 'Jadwal lama', 'Ruang lama', 'Jadwal baru', 'Ruang baru', 'Dosen berhalangan', 'Alasan', 'Oleh']],
+                $this->perubahanJadwal($tahun)['daftar']->map(fn (RiwayatJadwal $r) => [$r->created_at->format('Y-m-d H:i'), $r->ujian?->skripsi?->mahasiswa?->nim, $r->ujian?->skripsi?->mahasiswa?->nama,
+                    $r->ujian?->jenis->singkat(), $r->label(), $r->mulai_lama?->format('Y-m-d H:i'), $r->ruang_lama, $r->mulai_baru?->format('Y-m-d H:i'), $r->ruang_baru,
+                    implode(', ', $r->data['berhalangan'] ?? []), $r->alasan, $r->pengubah?->name])->all()),
             default => abort(404),
         };
     }

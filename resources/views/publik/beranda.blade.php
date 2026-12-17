@@ -197,6 +197,7 @@
                                     <div class="flex items-center gap-1.5 flex-wrap">
                                         <span class="bd-chip {{ $sidang ? 'bd-chip-emas' : 'bd-chip-info' }}">{{ $u->judulLengkap() }}</span>
                                         @if ($u->status === \App\Enums\StatusUjian::Berlangsung)<span class="bd-chip bd-chip-ok"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 text-emerald-400 bd-denyut"></span>Berlangsung</span>@endif
+                                        @if ($u->diubah_at)<span class="bd-chip bd-chip-emas">Jadwal diubah</span>@endif
                                     </div>
                                     <h3 class="text-[14px] font-bold text-white mt-1.5 leading-snug line-clamp-2">{{ $u->skripsi?->judul }}</h3>
                                     <p class="text-[12.5px] text-slate-400 mt-1 truncate">{{ $u->skripsi?->mahasiswa?->nama }}</p>
@@ -204,7 +205,7 @@
                             </div>
                             <div class="px-4 py-2.5 border-t border-white/[.06] bg-black/10 flex items-center gap-x-4 gap-y-1 flex-wrap text-[12px] text-navy-100/80">
                                 <span class="inline-flex items-center gap-1.5 font-semibold tabular-nums"><x-ikon n="clock" size="13" class="text-gold/80" />{{ $u->jadwal_mulai->format('H.i') }} WIB</span>
-                                @if ($u->ruang)<span class="inline-flex items-center gap-1.5 min-w-0"><x-ikon n="map-pin" size="13" class="text-gold/80 shrink-0" /><span class="truncate">{{ $u->ruang }}</span></span>@endif
+                                @if ($u->ruang || $u->mode)<span class="inline-flex items-center gap-1.5 min-w-0"><x-ikon n="map-pin" size="13" class="text-gold/80 shrink-0" /><span class="truncate">{{ $u->mode === 'daring' ? 'Daring' : $u->ruang.($u->mode === 'hibrid' ? ' + daring' : '') }}</span></span>@endif
                             </div>
                         </article>
                     @endforeach

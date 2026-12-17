@@ -35,6 +35,7 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'sandi_sementara_sampai' => 'datetime',
             'tur_selesai' => 'array',
+            'preferensi' => 'array',
             'diundang_at' => 'datetime',
             'undangan_antri_at' => 'datetime',
             'diaktifkan_at' => 'datetime',
@@ -42,6 +43,17 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'must_change_password' => 'boolean',
         ];
+    }
+
+    /** Preferensi tampilan per akun (mis. mode penjadwalan). */
+    public function preferensi(string $kunci, mixed $bawaan = null): mixed
+    {
+        return ($this->preferensi ?? [])[$kunci] ?? $bawaan;
+    }
+
+    public function aturPreferensi(string $kunci, mixed $nilai): void
+    {
+        $this->forceFill(['preferensi' => array_merge($this->preferensi ?? [], [$kunci => $nilai])])->saveQuietly();
     }
 
     public function foto(): BelongsTo

@@ -9,7 +9,6 @@ use App\Enums\Peran;
 use App\Enums\StatusUjian;
 use App\Enums\TahapSkripsi;
 use App\Models\Dosen;
-use App\Models\DosenTidakTersedia;
 use App\Models\KehadiranAudiens;
 use App\Models\Mahasiswa;
 use App\Models\Periode;
@@ -535,11 +534,25 @@ class LayananUjian
             }
         }
 
-        $sesi = $mulai->hour < 12 ? 'pagi' : 'siang';
-        $tidak = DosenTidakTersedia::query()->whereIn('dosen_id', $u->dosen->pluck('dosen_id'))->whereDate('tanggal', $mulai->toDateString())
-            ->where(fn ($q) => $q->whereNull('sesi')->orWhere('sesi', $sesi))->with('dosen')->get();
-        foreach ($tidak as $t) {
-            $peringatan[] = "{$t->dosen->nama} menandai tidak tersedia".($t->sesi ? " ({$t->sesi})" : '').($t->keterangan ? ": {$t->keterangan}" : '').'.';
+        // Draf papan penjadwalan ujian lain menahan ruang & dosen.
+        $draf = Ujian::query()->whereKeyNot($u->id)->where('status', StatusUjian::PengujiDitetapkan)->whereNotNull('draf_mulai')
+            ->where('draf_mulai', '<', $selesai)->where('draf_mulai', '>', $mulai->subMinutes($this->durasi()))->with(['dosen', 'skripsi.mahasiswa'])->get();
+        foreach ($draf as $l) {
+            if ($ruang && $l->draf_ruang === $ruang) {
+                $bentrok[] = "{$ruang} sudah ditempati draf {$l->jenis->singkat()} {$l->skripsi->mahasiswa->nama}.";
+            }
+            foreach ($u->dosen as $d) {
+                if ($l->dosen->contains('dosen_id', $d->dosen_id)) {
+                    $peringatan[] = "{$d->dosen->nama} ada di draf jadwal {$l->skripsi->mahasiswa->nama} pada jam itu.";
+                }
+            }
+        }
+
+        $kesediaan = app(LayananJadwal::class);
+        foreach ($u->dosen as $d) {
+            foreach ($kesediaan->tidakBisa($d->dosen_id, $mulai, $selesai) as $t) {
+                $peringatan[] = "{$d->dosen->nama} menandai tidak bisa (".($t->jam ? 'pukul '.$t->jam : 'sehari penuh').')'.($t->catatan ? ": {$t->catatan}" : '').'.';
+            }
         }
 
         return ['bentrok' => array_values(array_unique($bentrok)), 'peringatan' => $peringatan];

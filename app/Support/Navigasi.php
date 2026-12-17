@@ -25,6 +25,7 @@ class Navigasi
                 return ['kelola.ujian', $periode ? ['periode' => $periode] : []];
             },
             'master.dosen.jadwal' => 'master.dosen',
+            'kelola.kesediaan.dosen' => 'kelola.kesediaan',
             'kelola.transisi.qr' => 'kelola.transisi',
             'panduan.show' => 'panduan.index',
             'akun.kartu' => fn (User $u) => $u->can(Izin::KelolaAkun->value) ? 'akun.index' : 'master.mahasiswa',

@@ -140,6 +140,18 @@ class SkemaPengaturan
                 ],
             ],
         ],
+        'seminar' => [
+            [
+                'kunci' => 'jadwal', 'judul' => 'Slot & masa penjadwalan', 'ikon' => 'calendar',
+                'sub' => 'Dipakai papan penjadwalan dan isian kesediaan dosen. Durasi seminar diatur di kartu aturan seminar.',
+                'isian' => [
+                    ['jadwal.slot', 'Jam mulai slot (satu per baris, JJ:MM)', 'daftar'],
+                    ['jadwal.jeda_hari', 'Pelaksanaan mulai setelah pendaftaran ditutup (hari kerja dosen)', 'angka', 'min' => 0, 'max' => 30],
+                    ['jadwal.lama_hari', 'Lama masa pelaksanaan (hari kerja dosen)', 'angka', 'min' => 1, 'max' => 40],
+                    ['jadwal.ingat_hari', 'Pengingat kesediaan sebelum penjadwalan (hari kerja)', 'angka', 'min' => 0, 'max' => 10],
+                ],
+            ],
+        ],
         'umum' => [
             [
                 'kunci' => 'pemeliharaan', 'judul' => 'Mode pemeliharaan', 'ikon' => 'lock',

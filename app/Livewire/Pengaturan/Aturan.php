@@ -155,6 +155,11 @@ class Aturan extends Component
                 $galat['nilai.rubrik'] = 'Ada kriteria rubrik '.$jenis.' yang namanya sama.';
             }
         }
+        foreach ($s['jadwal.slot'] ?? [] as $jam) {
+            if (! preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $jam)) {
+                $galat['nilai.jadwal__slot'] = "Jam \"$jam\" tidak valid, tulis seperti 08:00.";
+            }
+        }
         if ($galat) {
             throw ValidationException::withMessages($galat);
         }

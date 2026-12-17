@@ -76,6 +76,10 @@ class Pengaturan
         'ujian.qr_audiens' => false, // izinkan absen audiens lewat QR (tetap diaktifkan staf per seminar)
         'ujian.qr_detik' => 30, // kode QR berganti tiap n detik
         'ujian.durasi_menit' => 120,
+        'jadwal.slot' => ['08:00', '10:00', '13:00', '15:00'], // jam mulai slot seminar tiap hari kerja dosen
+        'jadwal.jeda_hari' => 5, // pelaksanaan dimulai n hari kerja dosen setelah pendaftaran ditutup
+        'jadwal.lama_hari' => 10, // lama masa pelaksanaan (hari kerja dosen)
+        'jadwal.ingat_hari' => 1, // pengingat kesediaan n hari kerja staf sebelum penjadwalan
         'ujian.naskah_hari' => 3, // naskah fisik paling lambat H-n (hari kerja dosen)
         // Hosting murah biasanya membatasi email per jam; undangan akun dikirim bertahap.
         'email.undangan_per_jam' => 40,

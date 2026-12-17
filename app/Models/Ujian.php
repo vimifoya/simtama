@@ -45,6 +45,7 @@ class Ujian extends Model
             'jadwal_mulai' => 'datetime', 'jadwal_selesai' => 'datetime', 'naskah_diserahkan_at' => 'datetime',
             'batas_revisi' => 'date', 'diverifikasi_at' => 'datetime', 'dikunci_at' => 'datetime', 'revisi_selesai_at' => 'datetime',
             'nilai' => 'decimal:2', 'nilai_artikel' => 'decimal:2', 'qr_aktif' => 'boolean', 'data_migrasi' => 'boolean', 'rubrik' => 'array',
+            'draf_mulai' => 'datetime', 'diubah_at' => 'datetime', 'ditunda_at' => 'datetime',
         ];
     }
 
@@ -66,6 +67,11 @@ class Ujian extends Model
     public function dosen(): HasMany
     {
         return $this->hasMany(UjianDosen::class)->orderByRaw("case peran when 'ketua' then 1 when 'anggota' then 2 when 'pu' then 3 else 4 end");
+    }
+
+    public function riwayatJadwal(): HasMany
+    {
+        return $this->hasMany(RiwayatJadwal::class)->latest('id');
     }
 
     public function berkas(): HasMany

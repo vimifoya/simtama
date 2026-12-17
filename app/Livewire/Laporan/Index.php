@@ -42,7 +42,7 @@ class Index extends Component
     public function render(LaporanProdi $laporan)
     {
         $data = match ($this->tab) {
-            'ujian' => ['bulanan' => $laporan->ujianPerBulan($this->tahun)],
+            'ujian' => ['bulanan' => $laporan->ujianPerBulan($this->tahun), 'perubahan' => $laporan->perubahanJadwal($this->tahun)],
             'kelulusan' => ['lulusan' => $laporan->lulusan($this->tahun)],
             'dosen' => ['dosen' => $laporan->dosen($this->tahun)],
             'statistik' => ['stat' => $laporan->statistik($this->tahun)],

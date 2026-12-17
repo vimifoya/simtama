@@ -13,7 +13,7 @@ use App\Livewire\Mahasiswa\Ujian as MhsUjian;
 use App\Livewire\Staf\HariH;
 use App\Livewire\Staf\Ujian as StafUjian;
 use App\Models\Dosen;
-use App\Models\DosenTidakTersedia;
+use App\Models\KesediaanDosen;
 use App\Models\KomprePendaftaran;
 use App\Models\Mahasiswa;
 use App\Models\Periode;
@@ -288,7 +288,7 @@ class SemproTest extends TestCase
 
         // Dosen menandai tidak tersedia → peringatan, bisa dipaksa.
         $siang = $waktu->setTime(13, 0);
-        DosenTidakTersedia::query()->create(['dosen_id' => $anggota->id, 'tanggal' => $siang->toDateString(), 'sesi' => 'siang']);
+        KesediaanDosen::query()->create(['dosen_id' => $anggota->id, 'tanggal' => $siang->toDateString(), 'jam' => '13:00']);
         $this->expectsValidation(fn () => $l->jadwalkan($u2->fresh(), $siang, 'Ruang B', null));
         $l->jadwalkan($u2->fresh(), $siang, 'Ruang B', null, abaikanPeringatan: true);
         $this->assertSame(StatusUjian::Dijadwalkan, $u2->fresh()->status);

@@ -9,7 +9,11 @@
                 <option value="0">Semua periode</option>
             </select>
             <div class="field-cari flex-1 min-w-[160px] sm:max-w-xs"><x-ikon n="search" size="15" /><input type="search" wire:model.live.debounce.300ms="cari" placeholder="Cari nama / NPM" class="field"></div>
-            <a href="{{ route('pengaturan.syarat') }}" wire:navigate class="btn btn-ghost sm:ml-auto"><x-ikon n="sliders" size="15" />Syarat & ruang</a>
+            <div class="flex rounded-lg ring-1 ring-slate-200 bg-white p-0.5 text-[13px] sm:ml-auto">
+                <span class="px-3 py-1 rounded-md bg-navy text-white font-semibold">Daftar</span>
+                <a href="{{ route('kelola.jadwal', ['mode' => 'papan', 'periode' => $periode ?: null]) }}" wire:navigate class="px-3 py-1 rounded-md text-slate-500 hover:text-navy">Papan</a>
+            </div>
+            <a href="{{ route('pengaturan.syarat') }}" wire:navigate class="btn btn-ghost"><x-ikon n="sliders" size="15" />Syarat & ruang</a>
         </div>
     </x-kepala>
 
@@ -136,8 +140,10 @@
                     <td class="td-aksi text-right whitespace-nowrap">
                         @if ($u->status === S::Diajukan)
                             <button wire:click="pilih('periksa', {{ $u->id }})" class="btn btn-sm"><x-ikon n="clipboard" size="14" />Periksa</button>
-                        @elseif (in_array($u->status, [S::PengujiDitetapkan, S::Dijadwalkan], true))
-                            <button wire:click="pilih('jadwal', {{ $u->id }})" @class(['btn btn-sm', 'btn-ghost' => $u->status === S::Dijadwalkan])><x-ikon n="calendar" size="14" />{{ $u->status === S::Dijadwalkan ? 'Ubah' : 'Jadwalkan' }}</button>
+                        @elseif ($u->status === S::Dijadwalkan)
+                            <a href="{{ route('kelola.jadwal', ['ubah' => $u->id, 'periode' => $u->periode_id, 'mode' => 'papan']) }}" wire:navigate class="btn btn-ghost btn-sm"><x-ikon n="calendar" size="14" />Ubah</a>
+                        @elseif ($u->status === S::PengujiDitetapkan)
+                            <button wire:click="pilih('jadwal', {{ $u->id }})" class="btn btn-sm"><x-ikon n="calendar" size="14" />Jadwalkan</button>
                         @elseif ($u->status === S::Terverifikasi)
                             <span class="text-[12px] text-slate-400">Menunggu Koord. Skripsi</span>
                         @else

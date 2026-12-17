@@ -3,35 +3,9 @@
     <div class="flex gap-1.5 overflow-x-auto">
         <button wire:click="$set('tab', 'aktif')" @class(['tab shrink-0', 'tab-on' => $tab === 'aktif'])>Berjalan</button>
         <button wire:click="$set('tab', 'riwayat')" @class(['tab shrink-0', 'tab-on' => $tab === 'riwayat'])>Riwayat</button>
-        <button wire:click="$set('tab', 'ketersediaan')" @class(['tab shrink-0', 'tab-on' => $tab === 'ketersediaan'])>Tanggal tidak bisa <span class="ml-1 opacity-70 tabular-nums">{{ $tidak->count() }}</span></button>
+        <a href="{{ route('dosen.kesediaan') }}" wire:navigate class="tab shrink-0"><x-ikon n="user-check" size="13" class="inline -mt-0.5" /> Kesediaan menguji</a>
     </div>
 
-    @if ($tab === 'ketersediaan')
-        <section class="card max-w-2xl">
-            <div class="card-head">
-                <span class="card-ikon"><x-ikon n="calendar" size="16" /></span>
-                <div><div class="card-title">Tanggal saya tidak bisa hadir</div><div class="card-sub">Staf melihat ini saat menyusun jadwal seminar dan sidang.</div></div>
-            </div>
-            <form wire:submit="tambahTidak" class="grid gap-2 sm:grid-cols-[150px_170px_1fr_auto] items-start">
-                <div><input type="date" wire:model="tglTidak" class="field" min="{{ today()->toDateString() }}">@error('tglTidak')<p class="err">{{ $message }}</p>@enderror</div>
-                <select wire:model="sesiTidak" class="field"><option value="">Sehari penuh</option>@foreach (\App\Models\DosenTidakTersedia::SESI as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select>
-                <input wire:model="ketTidak" class="field" placeholder="Keterangan (opsional)">
-                <button class="btn"><x-ikon n="plus" size="15" />Tambah</button>
-            </form>
-            <ul class="mt-3 divide-y divide-slate-100">
-                @forelse ($tidak as $t)
-                    <li class="py-1.5 flex items-center gap-2 text-[13px]" wire:key="t{{ $t->id }}">
-                        <span class="font-semibold text-navy w-[150px]">{{ $t->tanggal->translatedFormat('D, j M Y') }}</span>
-                        <span class="text-slate-500">{{ $t->sesi ? \App\Models\DosenTidakTersedia::SESI[$t->sesi] : 'Sehari penuh' }}</span>
-                        <span class="text-slate-400 truncate flex-1">{{ $t->keterangan }}</span>
-                        <button wire:click="hapusTidak({{ $t->id }})" class="btn btn-ghost btn-icon !h-7 !w-7" aria-label="Hapus"><x-ikon n="x" size="13" /></button>
-                    </li>
-                @empty
-                    <li class="muted py-3">Belum ada tanggal ditandai.</li>
-                @endforelse
-            </ul>
-        </section>
-    @else
         <div class="grid gap-3 lg:grid-cols-2 items-start">
             @forelse ($rows as $ud)
                 @php $u = $ud->ujian; $m = $u->skripsi->mahasiswa; $buka = $pilihId === $ud->id; $rev = $u->revisi->first(); @endphp
@@ -48,9 +22,12 @@
                     @if ($u->jadwal_mulai)
                         <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12.5px]">
                             <span class="font-semibold text-navy"><x-ikon n="clock" size="13" class="inline -mt-0.5" /> {{ $u->jadwal_mulai->translatedFormat('D, j M Y · H:i') }}</span>
-                            <span class="text-slate-500"><x-ikon n="map-pin" size="13" class="inline -mt-0.5" /> {{ $u->ruang }}</span>
+                            <span class="text-slate-500"><x-ikon n="map-pin" size="13" class="inline -mt-0.5" /> {{ $u->mode === 'daring' ? 'Daring' : $u->ruang }}</span>
+                            @if ($u->mode === 'hibrid')<span class="chip chip-info">Hibrid</span>@endif
+                            @if ($u->diubah_at)<span class="chip chip-warn">Jadwal diubah</span>@endif
                             @if ($u->tautan_daring)<a href="{{ $u->tautan_daring }}" target="_blank" rel="noopener" class="link">tautan daring</a>@endif
                         </div>
+                        @if ($u->status === S::Dijadwalkan)<p class="mt-1 text-[11.5px] text-slate-400">Berhalangan di jadwal ini? Hubungi Staf Prodi.</p>@endif
                     @endif
                     @if ($u->hasil)
                         <div class="mt-2 flex items-center gap-2 text-[12.5px]"><span class="chip {{ $u->hasil->chip() }}">{{ $u->hasil->label() }}</span><span class="tabular-nums font-semibold">{{ number_format((float) $u->nilai, 2, ',', '.') }}</span>
@@ -144,5 +121,4 @@
                 <div class="card lg:col-span-2"><x-kosong ikon="award" judul="{{ $tab === 'aktif' ? 'Tidak ada seminar berjalan' : 'Belum ada riwayat' }}" pesan="Seminar mahasiswa bimbingan dan yang Anda uji akan muncul di sini." /></div>
             @endforelse
         </div>
-    @endif
 </div>

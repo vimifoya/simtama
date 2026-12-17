@@ -102,5 +102,6 @@
     </form>
 
     <livewire:pengaturan.batas-unggah />
+    <livewire:pengaturan.aturan halaman="seminar" />
     </div>
 </div>

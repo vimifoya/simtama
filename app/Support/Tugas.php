@@ -18,6 +18,7 @@ use App\Models\Ujian;
 use App\Models\UjianDosen;
 use App\Models\User;
 use App\Services\LayananAkademik;
+use App\Services\LayananJadwal;
 use App\Services\LayananTawaran;
 use App\Services\LayananTransisi;
 
@@ -83,7 +84,7 @@ class Tugas
         }
         if ($user->can(Izin::KelolaUjian->value)) {
             $t[] = ['clipboard', 'Berkas seminar perlu diverifikasi', Ujian::where('status', StatusUjian::Diajukan)->count(), route('kelola.ujian', ['status' => StatusUjian::Diajukan->value, 'periode' => 0])];
-            $t[] = ['calendar', 'Seminar siap dijadwalkan', Ujian::where('status', StatusUjian::PengujiDitetapkan)->count(), route('kelola.ujian', ['status' => StatusUjian::PengujiDitetapkan->value, 'periode' => 0])];
+            $t[] = ['calendar', 'Seminar siap dijadwalkan', Ujian::where('status', StatusUjian::PengujiDitetapkan)->whereNull('draf_mulai')->count(), route('kelola.jadwal')];
             $t[] = ['users', 'Seminar hari ini', Ujian::where('status', StatusUjian::Dijadwalkan)->whereDate('jadwal_mulai', today())->count(), route('kelola.ujian', ['status' => StatusUjian::Dijadwalkan->value, 'periode' => 0])];
         }
         if ($user->can(Izin::PutuskanJudul->value)) {
@@ -102,6 +103,7 @@ class Tugas
             $t[] = ['award', 'Administrasi akhir perlu diperiksa', Skripsi::where('aktif', true)->where('akhir_status', 'diajukan')->count(), route('kelola.kelulusan')];
         }
         if ($dosen = $user->dosen) {
+            $t[] = ['user-check', 'Konfirmasi kesediaan menguji', app(LayananJadwal::class)->perluKonfirmasi($dosen) ? 1 : 0, route('dosen.kesediaan')];
             $t[] = ['send', 'Peminat tawaran judul menunggu pilihan', MinatTawaran::query()->where('status', 'menunggu')->whereHas('tawaran', fn ($q) => $q->where('dosen_id', $dosen->id))->count(), route('dosen.tawaran')];
             $t[] = ['book', 'Log bimbingan menunggu persetujuan', BimbinganLog::where('dosen_id', $dosen->id)->where('status', 'menunggu')->count(), route('dosen.persetujuan')];
             $t[] = ['check-circle', 'Permohonan ACC / rekomendasi', Persetujuan::where('dosen_id', $dosen->id)->where('status', 'menunggu')->whereHas('permohonan', fn ($q) => $q->where('status', 'menunggu'))->count(), route('dosen.persetujuan')];

@@ -288,6 +288,41 @@
                 </tbody>
             </table>
         </div>
+
+        <section class="card">
+            <div class="card-head !mb-3">
+                <span class="card-ikon"><x-ikon n="refresh" size="16" /></span>
+                <div class="flex-1"><div class="card-title">Perubahan jadwal {{ $tahun }}</div><div class="card-sub">Jadwal yang diubah setelah diterbitkan</div></div>
+                @if ($perubahan['daftar']->isNotEmpty())<a href="{{ route('laporan.csv', ['jenis' => 'perubahan', 'tahun' => $tahun]) }}" class="btn btn-ghost btn-sm"><x-ikon n="download" size="14" />CSV</a>@endif
+            </div>
+            @if ($perubahan['daftar']->isEmpty())
+                <x-kosong ikon="calendar" judul="Tidak ada perubahan jadwal" class="!py-6" />
+            @else
+                <div class="flex flex-wrap gap-1.5">
+                    @foreach (\App\Models\RiwayatJadwal::TINDAKAN as $k => $l)
+                        @continue($k === 'terbit' || ! $perubahan['per_tindakan'][$k])
+                        <span class="chip chip-neutral">{{ $l }} <b class="tabular-nums">{{ $perubahan['per_tindakan'][$k] }}</b></span>
+                    @endforeach
+                </div>
+                @if ($perubahan['per_dosen']->isNotEmpty())
+                    <div class="mt-3 text-[12.5px] text-slate-600"><span class="eyebrow mr-1">Dosen berhalangan</span>
+                        {{ $perubahan['per_dosen']->map(fn ($n, $nama) => $nama.' ('.$n.')')->join(', ') }}</div>
+                @endif
+                <ul class="mt-3 divide-y divide-slate-100">
+                    @foreach ($perubahan['daftar']->take(30) as $r)
+                        <li class="py-2 text-[12.5px]" wire:key="pj{{ $r->id }}">
+                            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                <span class="font-semibold text-slate-800">{{ $r->ujian?->skripsi?->mahasiswa?->nama }}</span>
+                                <span class="chip chip-navy">{{ $r->ujian?->jenis->singkat() }}</span>
+                                <span class="chip chip-warn">{{ $r->label() }}</span>
+                                <span class="text-slate-400 ml-auto tabular-nums">{{ $r->created_at->translatedFormat('j M Y') }}</span>
+                            </div>
+                            <div class="text-slate-500 mt-0.5">{{ $r->alasan }}</div>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
     @elseif ($tab === 'kelulusan')
         @php $huruf = $lulusan->countBy('huruf')->sortKeys(); @endphp
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">

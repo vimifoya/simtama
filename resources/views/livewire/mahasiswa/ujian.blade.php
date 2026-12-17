@@ -70,9 +70,15 @@
 
             {{-- Jadwal & naskah fisik --}}
             @if ($kini && in_array($st, [S::Dijadwalkan, S::Berlangsung, S::Selesai, S::RevisiDisetujui, S::BatalKuorum], true) && $kini->jadwal_mulai)
-                <dl class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                @if ($kini->diubah_at || $kini->mode)
+                    <div class="mt-4 flex flex-wrap gap-1.5">
+                        @if ($kini->diubah_at)<span class="chip chip-warn">Jadwal diubah {{ $kini->diubah_at->translatedFormat('j M') }}</span>@endif
+                        @if ($kini->mode)<span class="chip chip-info">{{ $kini->mode === 'daring' ? 'Daring' : 'Hibrid (luring + daring)' }}</span>@endif
+                    </div>
+                @endif
+                <dl class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
                     <div class="{{ $kotak }}"><dt class="eyebrow">Waktu</dt><dd class="font-semibold text-navy text-[13.5px]">{{ $kini->jadwal_mulai->translatedFormat('D, j M Y · H:i') }}</dd></div>
-                    <div class="{{ $kotak }}"><dt class="eyebrow">Ruang</dt><dd class="font-semibold text-navy text-[13.5px]">{{ $kini->ruang }}</dd></div>
+                    <div class="{{ $kotak }}"><dt class="eyebrow">Ruang</dt><dd class="font-semibold text-navy text-[13.5px]">{{ $kini->mode === 'daring' ? 'Daring' : $kini->ruang }}</dd></div>
                     @if ($st === S::Dijadwalkan)
                         <div class="col-span-2 sm:col-span-1 {{ $kotak }} {{ $kini->naskah_diserahkan_at ? '' : '!bg-gold-50 !ring-gold/30' }}"><dt class="eyebrow">Naskah fisik (4 rangkap)</dt><dd class="font-semibold text-navy text-[13.5px]">{{ $kini->naskah_diserahkan_at ? 'Diserahkan '.$kini->naskah_diserahkan_at->translatedFormat('j M') : 'Paling lambat '.$batasNaskah->translatedFormat('D, j M') }}</dd></div>
                     @endif
@@ -91,6 +97,10 @@
                 </ul>
                 @if ($st === S::Dijadwalkan && ! $kini->naskah_diserahkan_at)
                     <div class="mt-3 flex justify-end"><button wire:click="tandaiNaskah" class="btn btn-gold btn-sm"><x-ikon n="check" size="14" />Naskah sudah saya serahkan</button></div>
+                @endif
+                @if ($st === S::Dijadwalkan)
+                    @php $waProdi = \App\Support\KontakProdi::wa(); @endphp
+                    <p class="mt-3 text-[12.5px] text-slate-500">Perlu mengubah jadwal? Hubungi Staf Prodi{!! $waProdi ? ' lewat <a href="https://wa.me/'.e($waProdi).'" target="_blank" rel="noopener" class="link">WhatsApp</a>' : '' !!}.</p>
                 @endif
             @endif
 

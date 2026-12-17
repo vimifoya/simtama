@@ -5,11 +5,9 @@ namespace App\Livewire\Dosen;
 use App\Enums\HasilUjian;
 use App\Enums\StatusUjian;
 use App\Models\Dosen;
-use App\Models\DosenTidakTersedia;
 use App\Models\UjianDosen;
 use App\Services\LayananArtikel;
 use App\Services\LayananUjian;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -32,12 +30,6 @@ class Ujian extends Component
     public string $catatan = '';
 
     public string $hasil = '';
-
-    public string $tglTidak = '';
-
-    public string $sesiTidak = '';
-
-    public string $ketTidak = '';
 
     protected function dosen(): Dosen
     {
@@ -107,25 +99,6 @@ class Ujian extends Component
         session()->flash('status', $setuju ? 'Revisi disetujui.' : 'Catatan revisi dikirim ke mahasiswa.');
     }
 
-    public function tambahTidak(): void
-    {
-        $this->validate([
-            'tglTidak' => ['required', 'date', 'after_or_equal:today'],
-            'sesiTidak' => ['nullable', Rule::in(array_keys(DosenTidakTersedia::SESI))],
-            'ketTidak' => ['nullable', 'string', 'max:150'],
-        ], [], ['tglTidak' => 'tanggal']);
-        DosenTidakTersedia::query()->updateOrCreate(
-            ['dosen_id' => $this->dosen()->id, 'tanggal' => $this->tglTidak, 'sesi' => $this->sesiTidak ?: null],
-            ['keterangan' => $this->ketTidak ?: null],
-        );
-        $this->reset('tglTidak', 'sesiTidak', 'ketTidak');
-    }
-
-    public function hapusTidak(int $id): void
-    {
-        DosenTidakTersedia::query()->where('dosen_id', $this->dosen()->id)->whereKey($id)->delete();
-    }
-
     public function render(LayananUjian $layanan)
     {
         $d = $this->dosen();
@@ -146,7 +119,6 @@ class Ujian extends Component
             'rubrikArtikel' => $terpilih ? $layanan->rubrikArtikel($terpilih->ujian) : [],
             'artikel' => $terpilih && $layanan->rubrikArtikel($terpilih->ujian) ? app(LayananArtikel::class)->diterima($terpilih->ujian->skripsi)?->load('loa') : null,
             'hambatanKunci' => $terpilih && $this->aksi === 'kunci' ? $layanan->hambatanKunci($terpilih->ujian) : [],
-            'tidak' => DosenTidakTersedia::query()->where('dosen_id', $d->id)->whereDate('tanggal', '>=', today())->orderBy('tanggal')->get(),
             'layanan' => $layanan,
         ]);
     }

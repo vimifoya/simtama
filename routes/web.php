@@ -5,6 +5,7 @@ use App\Http\Controllers\AktivasiController;
 use App\Http\Controllers\BerkasController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FotoController;
+use App\Http\Controllers\JadwalController;
 use App\Http\Controllers\KartuAkunController;
 use App\Http\Controllers\KelulusanController;
 use App\Http\Controllers\LaporanController;
@@ -101,6 +102,7 @@ Route::middleware('auth')->group(function () {
         Route::livewire('/ujian', Livewire\Dosen\Ujian::class)->name('ujian');
         Route::livewire('/tawaran', Livewire\Dosen\Tawaran::class)->name('tawaran');
         Route::livewire('/jadwal', Livewire\Dosen\JadwalKontak::class)->name('jadwal');
+        Route::livewire('/kesediaan', Livewire\Dosen\Kesediaan::class)->name('kesediaan');
     });
 
     Route::middleware('permission:putuskan-judul')->prefix('koordinator')->name('koord.')->group(function () {
@@ -148,11 +150,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/kelulusan/{skripsi}/lembar-nilai', [KelulusanController::class, 'lembarNilai'])->name('kelulusan.pdf');
     Route::middleware('permission:lihat-laporan')->group(function () {
         Route::livewire('/laporan', Livewire\Laporan\Index::class)->name('laporan');
-        Route::get('/laporan/{jenis}.csv', LaporanController::class)->whereIn('jenis', ['tahap', 'perhatian', 'transisi', 'ujian', 'kelulusan', 'dosen', 'macet', 'akreditasi'])->name('laporan.csv');
+        Route::get('/laporan/{jenis}.csv', LaporanController::class)->whereIn('jenis', ['tahap', 'perhatian', 'transisi', 'ujian', 'kelulusan', 'dosen', 'macet', 'akreditasi', 'perubahan'])->name('laporan.csv');
     });
     Route::middleware('permission:kelola-ujian')->group(function () {
         Route::livewire('/kelola/seminar', Livewire\Staf\Ujian::class)->name('kelola.ujian');
         Route::livewire('/kelola/seminar/{ujian}', Livewire\Staf\HariH::class)->name('kelola.ujian.hari');
+        Route::livewire('/kelola/jadwal', Livewire\Staf\Penjadwalan::class)->name('kelola.jadwal');
+        Route::get('/kelola/jadwal/cetak', [JadwalController::class, 'cetak'])->name('kelola.jadwal.cetak');
+        Route::get('/kelola/jadwal/ekspor', [JadwalController::class, 'ekspor'])->name('kelola.jadwal.ekspor');
+        Route::livewire('/kelola/kesediaan', Livewire\Staf\Kesediaan::class)->name('kelola.kesediaan');
+        Route::livewire('/kelola/kesediaan/{dosen}', Livewire\Dosen\Kesediaan::class)->name('kelola.kesediaan.dosen');
         Route::livewire('/pengaturan/syarat', Livewire\Pengaturan\Syarat::class)->name('pengaturan.syarat');
     });
 
