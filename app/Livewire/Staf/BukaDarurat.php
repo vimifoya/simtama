@@ -13,7 +13,7 @@ use Livewire\Component;
  */
 class BukaDarurat extends Component
 {
-    public string $jenis = 'ujian'; // ujian | kompre
+    public string $jenis = 'ujian'; // ujian | kompre | judul
 
     public bool $form = false;
 
@@ -23,15 +23,19 @@ class BukaDarurat extends Component
 
     public function mount(string $jenis = 'ujian'): void
     {
-        abort_unless(in_array($jenis, ['ujian', 'kompre'], true), 404);
+        abort_unless(in_array($jenis, ['ujian', 'kompre', 'judul'], true), 404);
         $this->jenis = $jenis;
         $this->izinkan();
     }
 
     protected function izinkan(): void
     {
-        $izin = $this->jenis === 'kompre' ? Izin::KelolaKompre : Izin::KelolaUjian;
-        abort_unless(auth()->user()->can($izin->value), 403);
+        $izin = match ($this->jenis) {
+            'kompre' => [Izin::KelolaKompre],
+            'judul' => [Izin::KelolaUjian, Izin::PutuskanJudul],
+            default => [Izin::KelolaUjian],
+        };
+        abort_unless(collect($izin)->contains(fn ($i) => auth()->user()->can($i->value)), 403);
     }
 
     protected function periode(): Periode

@@ -9,10 +9,12 @@ use App\Models\Dosen;
 use App\Models\Mahasiswa;
 use App\Models\Pembimbing;
 use App\Models\PengajuanJudul;
+use App\Models\Periode;
 use App\Models\Skripsi;
 use App\Models\User;
 use App\Notifications\Pemberitahuan;
 use App\Support\Pengaturan;
+use App\Support\PeriodePendaftaran;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
@@ -25,8 +27,12 @@ class LayananJudul
 {
     public function __construct(protected Pengaturan $pengaturan, protected BebanBimbingan $beban, protected AkunOtomatis $akun) {}
 
-    /** @return list<string> */
-    public function hambatan(Mahasiswa $m): array
+    /**
+     * Syarat tombol "Ajukan judul" (perbaikan judul yang diminta Koordinator tidak memakai ini).
+     *
+     * @return list<string>
+     */
+    public function hambatan(Mahasiswa $m, bool $periode = true, bool $kbk = true): array
     {
         $alasan = [];
         if ($m->status !== 'aktif') {
@@ -44,13 +50,96 @@ class LayananJudul
         if ($m->pengajuanJudul()->where('status', StatusJudul::Diajukan->value)->exists()) {
             $alasan[] = 'Pengajuan judul Anda sedang diperiksa Koordinator Skripsi.';
         }
+        $akademik = app(LayananAkademik::class);
+        if ($this->pengaturan->get('judul.wajib_akademik_sah') && $akademik->berlaku($m) && ! $akademik->terakhirSah($m)) {
+            $alasan[] = $akademik->menunggu($m) ? 'Data akademik sedang menunggu pengesahan Dosen PA.' : 'Isi data akademik (SKS, IPK, transkrip) dan tunggu pengesahan Dosen PA.';
+        }
+        $sksMin = (int) $this->pengaturan->get('judul.sks_min');
+        if ($sksMin > 0 && (int) $m->sks_lulus < $sksMin && ! $akademik->transisi($m)) {
+            $alasan[] = "SKS lulus minimal {$sksMin} (data sah: ".(int) $m->sks_lulus.').';
+        }
+        if ($kbk) {
+            array_push($alasan, ...app(SyaratKbk::class)->hambatan($m));
+        }
+        if ($periode && ($h = $this->hambatanPeriode())) {
+            $alasan[] = $h;
+        }
 
         return $alasan;
+    }
+
+    /** Periode pengajuan judul yang sedang dibuka (null = tidak memakai periode atau sedang tutup). */
+    public function periode(): ?Periode
+    {
+        return app(PeriodePendaftaran::class)->judulBerperiode() ? Periode::dibukaUntuk('judul') : null;
+    }
+
+    public function hambatanPeriode(): ?string
+    {
+        if (! app(PeriodePendaftaran::class)->judulBerperiode() || Periode::dibukaUntuk('judul')) {
+            return null;
+        }
+        $b = Periode::berikutnyaUntuk('judul');
+
+        return 'Pengajuan judul sedang ditutup.'.($b ? ' Dibuka lagi '.$b->rentang().'.' : '');
+    }
+
+    /**
+     * Kabar periode judul (scheduler harian): hari pertama dibuka → mahasiswa yang bisa mengajukan (lulus Kompre, aktif,
+     * belum punya skripsi, bukan transisi); hari terakhir → Koordinator Skripsi. Sekali per periode (tabel pengingat_tenggat).
+     */
+    public function kabariPeriode(): int
+    {
+        if (! app(PeriodePendaftaran::class)->judulBerperiode()) {
+            return 0;
+        }
+        $hariIni = today();
+        $p = Periode::untuk('judul', $hariIni->year, $hariIni->month);
+        if (! $p) {
+            return 0;
+        }
+        $n = 0;
+        $sekali = function (string $jenis, $tanggal) use ($p) {
+            return DB::table('pengingat_tenggat')->insertOrIgnore([
+                'kunci' => "periode_judul:{$jenis}:{$p->id}", 'skripsi_id' => null, 'batas' => $tanggal->toDateString(), 'hari' => 0, 'dikirim_at' => now(),
+            ]) > 0;
+        };
+        if ($hariIni->isSameDay($p->buka) && $sekali('buka', $p->buka)) {
+            $akademik = app(LayananAkademik::class);
+            Mahasiswa::query()->where('status', 'aktif')->whereHas('kompre', fn ($q) => $q->where('status', 'lulus'))
+                ->whereDoesntHave('skripsi', fn ($q) => $q->where('aktif', true))->whereDoesntHave('riwayatTransisi')
+                ->whereDoesntHave('pengajuanJudul', fn ($q) => $q->whereIn('status', [StatusJudul::Diajukan->value, StatusJudul::Revisi->value]))
+                ->with('user')->get()
+                ->reject(fn (Mahasiswa $m) => $akademik->transisi($m))
+                ->each(function (Mahasiswa $m) use ($p, &$n) {
+                    $m->user?->notify(new Pemberitahuan('Pengajuan judul dibuka', "Pengajuan judul skripsi dibuka {$p->rentang()}.", route('mahasiswa.skripsi'), 'send'));
+                    $n++;
+                });
+        }
+        if ($hariIni->isSameDay($p->tutup) && $sekali('tutup', $p->tutup)) {
+            $jumlah = $p->pengajuanJudul()->count();
+            User::role(Peran::KoordinatorSkripsi->value)->where('is_active', true)->get()
+                ->each(function (User $u) use ($p, $jumlah, &$n) {
+                    $u->notify(new Pemberitahuan('Periode judul ditutup hari ini', "Periode pengajuan judul {$p->label()} ditutup hari ini dengan {$jumlah} pengajuan.", route('koord.judul'), 'calendar'));
+                    $n++;
+                });
+        }
+
+        return $n;
     }
 
     /** Ajukan judul baru, atau kirim ulang pengajuan berstatus revisi. */
     public function ajukan(Mahasiswa $m, array $data, ?PengajuanJudul $revisi = null): PengajuanJudul
     {
+        if (! $revisi && ($a = app(SyaratKbk::class)->alasan($m, (string) ($data['kbk'] ?? '')))) {
+            throw ValidationException::withMessages(['kbk' => "KBK ini belum bisa dipilih: {$a}."]);
+        }
+        if (! $revisi && ($h = $this->hambatanPeriode())) {
+            throw ValidationException::withMessages(['judul' => $h]);
+        }
+        if (! $revisi) {
+            $data['periode_id'] = $this->periode()?->id;
+        }
         foreach (['usul_pu_id' => 'pu', 'usul_pp_id' => 'pp'] as $kolom => $peran) {
             if (! empty($data[$kolom]) && ($alasan = $this->beban->alasanTidakBisa(Dosen::query()->findOrFail($data[$kolom]), $peran))) {
                 throw ValidationException::withMessages([$kolom => $alasan]);

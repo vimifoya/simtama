@@ -105,6 +105,16 @@ class Pengaturan
             'Pengolahan Citra Digital',
         ],
 
+        // Syarat memilih KBK: lulus minimal n MK pilihan ber-KBK itu dengan nilai minimal huruf ini (0 = tanpa syarat).
+        'kbk.min_mk' => 3,
+        'kbk.nilai_min' => 'C',
+        // Syarat tombol "Ajukan judul" (selain lulus Kompre): data akademik sah, SKS minimal (0 = tanpa syarat).
+        'judul.wajib_akademik_sah' => true,
+        'judul.sks_min' => 0,
+        // Periode pengajuan judul: n hari kerja staf pertama tiap bulan (mati = selalu dibuka).
+        'periode.judul.aktif' => true,
+        'periode.judul.hari_awal_bulan' => 5,
+
         // Syarat pembimbing (Panduan 2026): PU homebase & min. Lektor (atau AA bergelar S3), PP min. AA. Kosong = tanpa syarat jabatan.
         'pembimbing.pu_homebase' => true,
         'pembimbing.pu_jabatan_min' => 'lektor',

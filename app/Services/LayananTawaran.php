@@ -2,23 +2,36 @@
 
 namespace App\Services;
 
+use App\Enums\Peran;
 use App\Enums\StatusJudul;
 use App\Models\Dosen;
+use App\Models\LogSistem;
 use App\Models\Mahasiswa;
 use App\Models\MinatTawaran;
 use App\Models\TawaranJudul;
+use App\Models\User;
 use App\Notifications\Pemberitahuan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Judul tawaran dosen. Tawaran langsung tampil (tanpa persetujuan Koordinator Skripsi); yang boleh menawarkan
- * hanya dosen yang memenuhi syarat PU dan kuota bimbingannya masih ada. Semua mahasiswa bisa melihat; yang
- * bisa menyatakan minat hanya yang sudah lulus Kompre, maksimal pengaturan tawaran.maks_minat minat aktif. Tawaran penuh tetap
- * tampil, tombol "Berminat" nonaktif. Mahasiswa terpilih mengajukan judul biasa (usulan PU = dosen penawar).
+ * Judul tawaran dosen. Yang boleh menawarkan hanya dosen yang memenuhi syarat PU dan kuota bimbingannya masih ada.
+ * Status: draf → menunggu (ACC Koordinator Skripsi) → tayang / dikembalikan (catatan) → diperbaiki → menunggu lagi.
+ * Setelah tayang, ubah kuota/deskripsi/syarat langsung berlaku; ubah judul/KBK kembali menunggu ACC (disembunyikan,
+ * minat yang ada tetap). Tawaran milik Koordinator Skripsi sendiri juga lewat ACC (di-ACC dirinya, tercatat di log).
+ * Semua mahasiswa bisa melihat yang tayang; yang bisa menyatakan minat hanya yang sudah lulus Kompre dan memenuhi
+ * syarat KBK tawaran itu, maksimal pengaturan tawaran.maks_minat minat aktif. Tawaran penuh tetap tampil, tombol
+ * "Berminat" nonaktif. Mahasiswa terpilih mengajukan judul biasa (usulan PU = dosen penawar).
  */
 class LayananTawaran
 {
+    public const STATUS = [
+        'draf' => ['Draf', 'chip-neutral'],
+        'menunggu' => ['Menunggu ACC', 'chip-warn'],
+        'tayang' => ['Tayang', 'chip-ok'],
+        'dikembalikan' => ['Dikembalikan', 'chip-bad'],
+    ];
+
     public function __construct(protected BebanBimbingan $beban, protected LayananJudul $judul) {}
 
     /** Alasan dosen belum boleh membuat tawaran baru, null bila boleh. */
@@ -27,23 +40,82 @@ class LayananTawaran
         return $this->beban->alasanTidakBisa($d, 'pu');
     }
 
-    /** @param array{judul: string, deskripsi: string, kbk: string, jalur: string, syarat: ?string, kuota: int} $data */
-    public function simpan(Dosen $d, array $data, ?TawaranJudul $t = null): TawaranJudul
+    /**
+     * Simpan tawaran. $ajukan = kirim ke Koordinator Skripsi (false = simpan sebagai draf, hanya untuk draf/dikembalikan).
+     *
+     * @param  array{judul: string, deskripsi: string, kbk: string, jalur: string, syarat: ?string, kuota: int}  $data
+     */
+    public function simpan(Dosen $d, array $data, ?TawaranJudul $t = null, bool $ajukan = true): TawaranJudul
     {
         if ($t) {
             abort_unless($t->dosen_id === $d->id, 403);
             if ((int) $data['kuota'] < $t->terisi()) {
                 throw ValidationException::withMessages(['tawaran.kuota' => 'Kuota tidak boleh kurang dari mahasiswa yang sudah dipilih ('.$t->terisi().').']);
             }
-            $t->update($data);
+            $ubahInti = trim($data['judul']) !== trim($t->judul) || $data['kbk'] !== $t->kbk;
+            $status = match ($t->status) {
+                'tayang' => $ubahInti ? 'menunggu' : 'tayang',
+                'menunggu' => 'menunggu',
+                default => $ajukan ? 'menunggu' : $t->status,
+            };
+            $kirim = $status === 'menunggu' && $t->status !== 'menunggu';
+            $t->update($data + ['status' => $status] + ($kirim ? ['diajukan_at' => now()] : []));
+            if ($kirim) {
+                $this->kabariKoordinator($t, $t->wasChanged('judul') || $t->wasChanged('kbk') ? 'diubah' : 'baru');
+            }
 
             return $t;
         }
         if ($a = $this->alasanTidakBolehMenawarkan($d)) {
             throw ValidationException::withMessages(['tawaran.judul' => "Belum bisa membuat tawaran: {$a}."]);
         }
+        $t = $d->tawaranJudul()->create($data + ['terbuka' => true, 'status' => $ajukan ? 'menunggu' : 'draf', 'diajukan_at' => $ajukan ? now() : null]);
+        if ($ajukan) {
+            $this->kabariKoordinator($t, 'baru');
+        }
 
-        return $d->tawaranJudul()->create($data + ['terbuka' => true]);
+        return $t;
+    }
+
+    /** Dosen mengirim draf/tawaran yang dikembalikan ke Koordinator Skripsi. */
+    public function ajukan(TawaranJudul $t, Dosen $d): void
+    {
+        abort_unless($t->dosen_id === $d->id && in_array($t->status, ['draf', 'dikembalikan'], true), 422);
+        $t->update(['status' => 'menunggu', 'diajukan_at' => now()]);
+        $this->kabariKoordinator($t, 'baru');
+    }
+
+    public function acc(TawaranJudul $t, User $u): void
+    {
+        abort_unless($t->status === 'menunggu', 422);
+        $t->update(['status' => 'tayang', 'catatan_acc' => null, 'diacc_oleh' => $u->id, 'diacc_at' => now()]);
+        LogSistem::catat('judul', 'setujui', "ACC tawaran judul \"{$t->judul}\" ({$t->dosen?->nama_lengkap})", $t);
+        if ($t->dosen?->user_id !== $u->id) {
+            $t->dosen?->user?->notify(new Pemberitahuan('Tawaran judul tayang', "\"{$t->judul}\" disetujui Koordinator Skripsi dan kini tampil bagi mahasiswa.", route('dosen.tawaran'), 'check-circle'));
+        }
+    }
+
+    public function kembalikan(TawaranJudul $t, User $u, string $catatan): void
+    {
+        abort_unless($t->status === 'menunggu', 422);
+        if (mb_strlen(trim($catatan)) < 5) {
+            throw ValidationException::withMessages(['catatan' => 'Tulis catatan perbaikan.']);
+        }
+        $t->update(['status' => 'dikembalikan', 'catatan_acc' => trim($catatan), 'diacc_oleh' => $u->id, 'diacc_at' => now()]);
+        LogSistem::catat('judul', 'kembalikan', "Tawaran judul \"{$t->judul}\" dikembalikan: {$catatan}", $t);
+        $t->dosen?->user?->notify(new Pemberitahuan('Tawaran judul dikembalikan', "\"{$t->judul}\": {$catatan}", route('dosen.tawaran'), 'alert'));
+    }
+
+    public static function jumlahMenunggu(): int
+    {
+        return TawaranJudul::query()->where('status', 'menunggu')->count();
+    }
+
+    protected function kabariKoordinator(TawaranJudul $t, string $jenis): void
+    {
+        $teks = ($jenis === 'diubah' ? 'Judul/KBK tawaran diubah' : 'Tawaran judul baru')." dari {$t->dosen?->nama_lengkap}: \"{$t->judul}\".";
+        User::role(Peran::KoordinatorSkripsi->value)->where('is_active', true)->get()
+            ->each(fn (User $u) => $u->notify(new Pemberitahuan('Tawaran judul menunggu ACC', $teks, route('koord.tawaran'), 'sparkles')));
     }
 
     public function aturTerbuka(TawaranJudul $t, Dosen $d, bool $terbuka): void
@@ -65,12 +137,15 @@ class LayananTawaran
         if ($m->minatTawaran()->where('status', 'dipilih')->exists()) {
             return ['Anda sudah terpilih di tawaran lain. Ajukan judulnya di Skripsi saya.'];
         }
-        foreach ($this->judul->hambatan($m) as $h) {
+        foreach ($this->judul->hambatan($m, periode: false, kbk: false) as $h) {
             if ($h !== 'Belum lulus Ujian Komprehensif.') {
                 $alasan[] = $h;
             }
         }
-        if (! $t->terbuka) {
+        if ($a = app(SyaratKbk::class)->alasan($m, $t->kbk)) {
+            $alasan[] = "Belum memenuhi syarat KBK {$t->kbk}: {$a}.";
+        }
+        if (! $t->terbuka || $t->status !== 'tayang') {
             $alasan[] = 'Tawaran sudah ditutup dosen.';
         } elseif ($t->penuh()) {
             $alasan[] = 'Kuota tawaran sudah penuh.';

@@ -74,6 +74,8 @@ class LogSistem extends Model
         'arsip' => 'Arsip tahunan',
         'pemeliharaan' => 'Mode pemeliharaan',
         'pengecualian' => 'Pengecualian',
+        'setujui' => 'ACC / setujui',
+        'kembalikan' => 'Kembalikan',
     ];
 
     /** Kunci yang isinya tidak pernah dicatat. */

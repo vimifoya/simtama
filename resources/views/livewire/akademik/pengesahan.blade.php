@@ -29,6 +29,16 @@
                     @if ($d->diputuskan_at) · {{ $d->peranLabel() }} {{ $d->pemutus?->name }}, {{ $d->diputuskan_at->translatedFormat('j M Y') }}@endif
                     @if ($d->isian_awal) · isian mahasiswa {{ $d->isian_awal['sks_lulus'] }} SKS / {{ $d->isian_awal['ipk'] }}@endif
                 </div>
+                @if ($d->mk_pilihan)
+                    <details class="mt-2 text-[12.5px]">
+                        <summary class="cursor-pointer text-navy-500 font-semibold">{{ count($d->mk_pilihan) }} MK pilihan</summary>
+                        <ul class="mt-1.5 grid gap-1">
+                            @foreach ($d->mk_pilihan as $e)
+                                <li class="flex items-center gap-2 rounded-md bg-slate-50 px-2 py-1"><span class="font-mono text-[11px] text-slate-400">{{ $e['kode'] }}</span><span class="truncate flex-1">{{ $e['nama'] }}</span><strong class="text-navy">{{ $e['nilai'] }}</strong></li>
+                            @endforeach
+                        </ul>
+                    </details>
+                @endif
                 @if ($d->catatan)<p class="mt-1 text-[12.5px] text-rose-700">{{ $d->catatan }}</p>@endif
 
                 @if ($betulkanId === $d->id)

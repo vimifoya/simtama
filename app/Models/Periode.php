@@ -43,7 +43,11 @@ class Periode extends Model
     public static function untuk(string $jenis, int $tahun, int $bulan): ?self
     {
         $hitung = app(PeriodePendaftaran::class);
-        $p = $jenis === 'kompre' ? $hitung->kompre($tahun, $bulan) : $hitung->ujian($tahun, $bulan);
+        $p = match ($jenis) {
+            'kompre' => $hitung->kompre($tahun, $bulan),
+            'judul' => $hitung->judul($tahun, $bulan),
+            default => $hitung->ujian($tahun, $bulan),
+        };
 
         $ada = static::query()->where(compact('jenis', 'tahun', 'bulan'))->first();
         if ($ada) {
@@ -99,7 +103,7 @@ class Periode extends Model
 
         if ($selesai->gt($this->tutup)) {
             // Diperpanjang: periode dibuka (lagi) selama tanggal tutup baru belum lewat dan belum ada ujian yang dijadwalkan.
-            if ($hariIni->gt($selesai) || ($this->jenis !== 'kompre' && $this->ujian()->whereNotNull('jadwal_mulai')->exists())) {
+            if ($hariIni->gt($selesai) || ($this->jenis === 'ujian' && $this->ujian()->whereNotNull('jadwal_mulai')->exists())) {
                 return;
             }
             $this->update(['tutup' => $selesai->toDateString()]);
@@ -208,6 +212,33 @@ class Periode extends Model
         $d = $t->startOfMonth()->addMonth();
 
         return static::untuk('kompre', $d->year, $d->month);
+    }
+
+    /** Periode jenis ini yang sedang dibuka hari ini, atau null. */
+    public static function dibukaUntuk(string $jenis, ?CarbonInterface $hariIni = null): ?self
+    {
+        $t = CarbonImmutable::parse($hariIni ?? today())->startOfDay();
+        $p = static::untuk($jenis, $t->year, $t->month);
+
+        return $p && $p->dibuka($t) ? $p : null;
+    }
+
+    /** Periode jenis ini berikutnya (bulan ini bila belum lewat, atau bulan depan). */
+    public static function berikutnyaUntuk(string $jenis, ?CarbonInterface $hariIni = null): ?self
+    {
+        $t = CarbonImmutable::parse($hariIni ?? today())->startOfDay();
+        $p = static::untuk($jenis, $t->year, $t->month);
+        if ($p && $t->lte($p->akhirDaftar())) {
+            return $p;
+        }
+        $d = $t->startOfMonth()->addMonth();
+
+        return static::untuk($jenis, $d->year, $d->month);
+    }
+
+    public function pengajuanJudul(): HasMany
+    {
+        return $this->hasMany(PengajuanJudul::class);
     }
 
     public function dibuka(?CarbonInterface $hariIni = null): bool

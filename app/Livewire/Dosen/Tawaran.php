@@ -47,7 +47,12 @@ class Tawaran extends Component
         $this->form = true;
     }
 
-    public function simpan(LayananTawaran $l): void
+    public function simpanDraf(LayananTawaran $l): void
+    {
+        $this->simpan($l, false);
+    }
+
+    public function simpan(LayananTawaran $l, bool $ajukan = true): void
     {
         $d = $this->validate([
             'tawaran.judul' => ['required', 'string', 'min:10', 'max:500'],
@@ -59,10 +64,23 @@ class Tawaran extends Component
         ], [], ['tawaran.judul' => 'judul', 'tawaran.deskripsi' => 'deskripsi', 'tawaran.kbk' => 'KBK', 'tawaran.jalur' => 'jalur', 'tawaran.syarat' => 'syarat', 'tawaran.kuota' => 'kuota'])['tawaran'];
         $d['syarat'] = filled($d['syarat'] ?? null) ? $d['syarat'] : null;
         $dosen = $this->dosen();
-        $l->simpan($dosen, $d, $this->ubahId ? $dosen->tawaranJudul()->findOrFail($this->ubahId) : null);
+        $lama = $this->ubahId ? $dosen->tawaranJudul()->findOrFail($this->ubahId) : null;
+        $statusLama = $lama?->status;
+        $t = $l->simpan($dosen, $d, $lama, $ajukan);
         $this->form = false;
-        session()->flash('status', $this->ubahId ? 'Tawaran diperbarui.' : 'Tawaran judul diterbitkan.');
+        session()->flash('status', match (true) {
+            $t->status === 'draf' || ($t->status === 'dikembalikan') => 'Draf tawaran disimpan.',
+            $t->status === 'menunggu' && $statusLama !== 'menunggu' => 'Tawaran dikirim ke Koordinator Skripsi untuk di-ACC.',
+            default => 'Tawaran diperbarui.',
+        });
         $this->reset('ubahId');
+    }
+
+    public function ajukan(int $id, LayananTawaran $l): void
+    {
+        $dosen = $this->dosen();
+        $l->ajukan($dosen->tawaranJudul()->findOrFail($id), $dosen);
+        session()->flash('status', 'Tawaran dikirim ke Koordinator Skripsi untuk di-ACC.');
     }
 
     public function aturTerbuka(int $id, bool $terbuka, LayananTawaran $l): void
@@ -93,7 +111,10 @@ class Tawaran extends Component
     {
         $dosen = $this->dosen();
 
+        $ubah = $this->ubahId ? $dosen->tawaranJudul()->find($this->ubahId) : null;
+
         return view('livewire.dosen.tawaran', [
+            'statusUbah' => $ubah?->status,
             'daftar' => $dosen->tawaranJudul()->withCount(['minat as terpilih_count' => fn ($q) => $q->where('status', 'dipilih')])
                 ->with(['minat' => fn ($q) => $q->whereIn('status', ['menunggu', 'dipilih'])->with('mahasiswa.user.foto')->oldest()])
                 ->orderByDesc('terbuka')->latest()->get(),

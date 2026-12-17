@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Peran;
 use App\Enums\StatusJudul;
 use App\Livewire\Dosen\Tawaran;
+use App\Livewire\Koordinator\AccTawaran;
 use App\Livewire\Mahasiswa\Skripsi as SkripsiSaya;
 use App\Livewire\Mahasiswa\TawaranJudul;
 use App\Models\KomprePendaftaran;
@@ -44,8 +45,11 @@ class TawaranJudulTest extends TestCase
         Livewire::actingAs($this->pu->user)->test(Tawaran::class)->call('baru')
             ->set('tawaran', ['judul' => 'Deteksi hoaks berbahasa Indonesia', 'deskripsi' => 'Membangun model klasifikasi hoaks dengan IndoBERT.', 'kbk' => 'Komputasi Cerdas dan Data Science', 'jalur' => 'reguler', 'syarat' => 'Python', 'kuota' => $kuota])
             ->call('simpan')->assertHasNoErrors();
+        $t = Model::query()->latest('id')->first();
+        $this->assertSame('menunggu', $t->status);
+        Livewire::actingAs($this->koord)->test(AccTawaran::class)->call('acc', $t->id)->assertHasNoErrors();
 
-        return Model::query()->latest('id')->first();
+        return $t->fresh();
     }
 
     public function test_alur_tawaran_sampai_pengajuan_judul(): void

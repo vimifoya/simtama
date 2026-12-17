@@ -17,6 +17,29 @@
                 <div class="rounded-lg bg-slate-50 py-2"><dt class="eyebrow">Nilai D/E</dt><dd class="text-[20px] font-extrabold {{ $tampil?->ada_de ? 'text-rose-600' : 'text-emerald-600' }}">{{ $tampil ? ($tampil->ada_de ? 'Ada' : 'Tidak') : '-' }}</dd></div>
             </dl>
 
+            @if ($pakaiKbk)
+                <div class="mt-3">
+                    <div class="eyebrow mb-1.5">Syarat KBK</div>
+                    <div class="flex flex-wrap gap-1.5">
+                        @foreach ($statusKbk as $kbkNama => $st)
+                            <span class="chip {{ $st['boleh'] ? 'chip-ok' : 'chip-neutral' }}" title="{{ $st['pengecualian'] ? 'Pengecualian: '.$st['pengecualian'] : ($st['alasan'] ?? '') }}">
+                                <x-ikon n="{{ $st['boleh'] ? 'check' : 'lock' }}" size="12" />{{ $kbkNama }} · {{ $st['pengecualian'] ? 'dikecualikan' : $st['lulus'].'/'.$st['min'] }}
+                            </span>
+                        @endforeach
+                    </div>
+                    @if ($mkTampil)
+                        <details class="mt-2 text-[12.5px]">
+                            <summary class="cursor-pointer text-navy-500 font-semibold">{{ count($mkTampil) }} MK pilihan {{ $menunggu ? 'dikirim' : 'tercatat' }}</summary>
+                            <ul class="mt-1.5 grid gap-1 sm:grid-cols-2">
+                                @foreach ($mkTampil as $e)
+                                    <li class="flex items-center gap-2 rounded-md bg-slate-50 px-2 py-1"><span class="font-mono text-[11px] text-slate-400">{{ $e['kode'] }}</span><span class="truncate flex-1">{{ $e['nama'] }}</span><strong class="text-navy">{{ $e['nilai'] }}</strong></li>
+                                @endforeach
+                            </ul>
+                        </details>
+                    @endif
+                </div>
+            @endif
+
             @if ($menunggu)
                 <p class="mt-3 text-[12.5px] text-slate-500">Dikirim {{ $menunggu->created_at->translatedFormat('j M Y, H:i') }}.@if ($m->dosenPa) Bila Dosen PA belum merespons sampai {{ $batas->translatedFormat('j M') }}, Koordinator Skripsi atau staf prodi dapat mengesahkannya.@endif</p>
             @endif
@@ -47,6 +70,26 @@
                     <div><label class="label">Ada nilai D/E?</label>
                         <select wire:model="ada_de" class="field"><option value="0">Tidak ada</option><option value="1">Ada</option></select>@error('ada_de')<p class="err">{{ $message }}</p>@enderror</div>
                 </div>
+                @if ($pakaiKbk && $daftarMk->isNotEmpty())
+                    <div class="mt-4">
+                        <label class="label">MK pilihan yang sudah diambil <span class="text-slate-400 font-normal">(isi nilainya, kosongkan yang belum diambil)</span></label>
+                        <div class="grid gap-1.5 sm:grid-cols-2">
+                            @foreach ($daftarMk as $mkp)
+                                <div class="flex items-center gap-2 rounded-lg ring-1 ring-inset ring-slate-200 px-2.5 py-1.5" wire:key="mk{{ $mkp->id }}">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="text-[13px] font-semibold text-slate-700 truncate">{{ $mkp->nama }}</div>
+                                        <div class="text-[11px] text-slate-400"><span class="font-mono">{{ $mkp->kode }}</span> · {{ implode(', ', $mkp->kbk ?? []) }}</div>
+                                    </div>
+                                    <select wire:model="mk.{{ $mkp->id }}" class="field !w-20 !py-1">
+                                        <option value="">-</option>
+                                        @foreach ($huruf as $h)<option value="{{ $h }}">{{ $h }}</option>@endforeach
+                                    </select>
+                                </div>
+                            @endforeach
+                        </div>
+                        @error('mk')<p class="err">{{ $message }}</p>@enderror
+                    </div>
+                @endif
                 <div class="mt-3">
                     <label class="label">Transkrip / KHS terbaru <span class="text-slate-400 font-normal">(PDF/foto, maks {{ $maksMb }} MB{{ $menunggu?->transkrip_id ? ', kosongkan bila tetap' : '' }})</span></label>
                     <input type="file" wire:model="transkrip" accept=".pdf,image/*" class="field">

@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\SkalaNilai;
+
 /**
  * Skema halaman pengaturan admin yang dibentuk otomatis (komponen Livewire\Pengaturan\Aturan).
  * Halaman → kartu → isian. Tiap isian = satu kunci Pengaturan::DEFAULTS.
@@ -18,6 +20,14 @@ class SkemaPengaturan
                 'sub' => 'Dipakai di pengajuan judul, Kompre, tawaran judul, dan arsip.',
                 'isian' => [
                     ['kbk.daftar', 'Daftar KBK (satu per baris)', 'daftar', 'min' => 1, 'lebar' => 'penuh'],
+                ],
+            ],
+            [
+                'kunci' => 'syarat_kbk', 'judul' => 'Syarat memilih KBK', 'ikon' => 'check-circle',
+                'sub' => 'Mahasiswa boleh memilih KBK bila lulus minimal sekian MK pilihan KBK itu. Mahasiswa transisi tidak terkena. Daftar MK pilihan dikelola di Data master.',
+                'isian' => [
+                    ['kbk.min_mk', 'Minimal MK pilihan lulus', 'angka', 'min' => 0, 'max' => 10, 'bantuan' => 'Isi 0 untuk mematikan syarat ini.'],
+                    ['kbk.nilai_min', 'Nilai minimal', 'pilihan', 'opsi' => 'huruf'],
                 ],
             ],
             [
@@ -43,10 +53,20 @@ class SkemaPengaturan
                 'kunci' => 'judul', 'judul' => 'Pengajuan judul & bimbingan', 'ikon' => 'send',
                 'isian' => [
                     ['judul.wajib_lulus_kompre', 'Pengajuan judul wajib sudah lulus Kompre', 'ya_tidak'],
+                    ['judul.wajib_akademik_sah', 'Pengajuan judul wajib data akademik sudah disahkan', 'ya_tidak'],
+                    ['judul.sks_min', 'SKS minimal untuk mengajukan judul', 'angka', 'min' => 0, 'max' => 200, 'bantuan' => 'Isi 0 bila tidak ada syarat SKS.'],
                     ['bimbingan.min_log', 'Log bimbingan disetujui per fase', 'angka', 'min' => 1, 'max' => 50],
                     ['tawaran.maks_minat', 'Maks minat tawaran judul sekaligus', 'angka', 'min' => 1, 'max' => 10],
                     ['kemiripan.ambang', 'Judul mirip ditampilkan mulai (%)', 'angka', 'min' => 10, 'max' => 95],
                     ['kemiripan.merah', 'Ditandai sangat mirip mulai (%)', 'angka', 'min' => 10, 'max' => 100],
+                ],
+            ],
+            [
+                'kunci' => 'periode_judul', 'judul' => 'Periode pengajuan judul', 'ikon' => 'calendar',
+                'sub' => 'Pengajuan judul baru hanya diterima saat periode dibuka. Perbaikan judul yang diminta Koordinator Skripsi tetap bisa dikirim kapan saja.',
+                'isian' => [
+                    ['periode.judul.aktif', 'Pengajuan judul memakai periode', 'ya_tidak'],
+                    ['periode.judul.hari_awal_bulan', 'Dibuka hari kerja staf pertama tiap bulan', 'angka', 'min' => 1, 'max' => 20],
                 ],
             ],
             [
@@ -149,6 +169,10 @@ class SkemaPengaturan
     {
         $o = $i['opsi'] ?? [];
 
-        return $o === 'jabatan' ? ['' => 'Tanpa syarat jabatan'] + config('simtama.jabatan') : $o;
+        return match ($o) {
+            'jabatan' => ['' => 'Tanpa syarat jabatan'] + config('simtama.jabatan'),
+            'huruf' => SkalaNilai::query()->orderByDesc('nilai_min')->pluck('huruf', 'huruf')->all() ?: ['C' => 'C'],
+            default => $o,
+        };
     }
 }

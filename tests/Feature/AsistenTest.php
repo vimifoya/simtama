@@ -131,8 +131,8 @@ class AsistenTest extends TestCase
         $this->assertStringContainsString('Sama-sama', $a->jawab('makasih ya kak')['teks']);
         $this->assertStringContainsString('Asisten SIMTAMA', $a->jawab('kamu siapa?')['teks']);
 
-        TawaranJudul::query()->create(['dosen_id' => $this->pu->id, 'judul' => 'Deteksi penyakit daun kopi dengan machine learning', 'deskripsi' => 'x', 'kbk' => 'Kecerdasan Buatan', 'jalur' => 'reguler', 'kuota' => 1, 'terbuka' => true]);
-        TawaranJudul::query()->create(['dosen_id' => $this->pp->id, 'judul' => 'Aplikasi presensi berbasis lokasi', 'deskripsi' => 'x', 'kbk' => 'Rekayasa Perangkat Lunak', 'jalur' => 'reguler', 'kuota' => 1, 'terbuka' => true]);
+        TawaranJudul::query()->create(['dosen_id' => $this->pu->id, 'judul' => 'Deteksi penyakit daun kopi dengan machine learning', 'deskripsi' => 'x', 'kbk' => 'Kecerdasan Buatan', 'jalur' => 'reguler', 'kuota' => 1, 'terbuka' => true, 'status' => 'tayang']);
+        TawaranJudul::query()->create(['dosen_id' => $this->pp->id, 'judul' => 'Aplikasi presensi berbasis lokasi', 'deskripsi' => 'x', 'kbk' => 'Rekayasa Perangkat Lunak', 'jalur' => 'reguler', 'kuota' => 1, 'terbuka' => true, 'status' => 'tayang']);
         $j = $a->jawab('kasih aku judul skripsi', $this->s->mahasiswa->user);
         $this->assertStringContainsString('presensi', $j['teks']);
         $this->assertStringContainsString('Koordinator Skripsi', $j['teks']);

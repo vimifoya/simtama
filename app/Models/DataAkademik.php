@@ -35,7 +35,7 @@ class DataAkademik extends Model
 
     protected function casts(): array
     {
-        return ['ipk' => 'decimal:2', 'sks_lulus' => 'integer', 'ada_de' => 'boolean', 'isian_awal' => 'array', 'diputuskan_at' => 'datetime', 'diingatkan_at' => 'datetime'];
+        return ['ipk' => 'decimal:2', 'sks_lulus' => 'integer', 'ada_de' => 'boolean', 'isian_awal' => 'array', 'mk_pilihan' => 'array', 'diputuskan_at' => 'datetime', 'diingatkan_at' => 'datetime'];
     }
 
     public function mahasiswa(): BelongsTo

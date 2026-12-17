@@ -108,6 +108,7 @@ Route::middleware('auth')->group(function () {
         Route::livewire('/pembimbing', Livewire\Koordinator\Pembimbing::class)->name('pembimbing');
         Route::livewire('/acc', Livewire\Koordinator\Acc::class)->name('acc');
         Route::livewire('/penguji', Livewire\Koordinator\Penguji::class)->name('penguji');
+        Route::livewire('/tawaran', Livewire\Koordinator\AccTawaran::class)->name('tawaran');
     });
 
     Route::middleware('permission:kelola-akun')->group(function () {
@@ -131,6 +132,8 @@ Route::middleware('auth')->group(function () {
     Route::livewire('/kelola/aktivasi', Livewire\Staf\Aktivasi::class)->middleware('permission:kelola-master')->name('kelola.aktivasi');
     Route::livewire('/kelola/aktivasi/layar', Livewire\Staf\AktivasiLayar::class)->middleware('permission:kelola-master')->name('kelola.aktivasi.layar');
     Route::livewire('/kelola/arsip-judul', Livewire\Staf\ArsipJudul::class)->middleware('permission:kelola-master')->name('kelola.arsip-judul');
+    Route::livewire('/kelola/periode-judul', Livewire\Staf\PeriodeJudul::class)->middleware('permission:kelola-ujian|putuskan-judul')->name('kelola.periode-judul');
+    Route::livewire('/kelola/mk-pilihan', Livewire\Staf\MkPilihan::class)->middleware('permission:kelola-master|putuskan-judul')->name('kelola.mk-pilihan');
     Route::livewire('/kelola/transisi', Livewire\Staf\Transisi::class)->middleware('permission:kelola-master')->name('kelola.transisi');
     Route::livewire('/kelola/transisi/qr', Livewire\Staf\AktivasiTransisi::class)->middleware('permission:kelola-master')->name('kelola.transisi.qr');
     Route::livewire('/kelola/transisi/qr/layar', Livewire\Staf\AktivasiTransisiLayar::class)->middleware('permission:kelola-master')->name('kelola.transisi.layar');

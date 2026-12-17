@@ -48,7 +48,7 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   (`batasWaktu`) membuat syarat `persyaratan.kondisi = lewat_batas` wajib. Sidang menyimpan `skor_toefl`/`persen_turnitin`. Rubrik dinormalisasi terhadap jumlah bobot.
   Tahap: Sempro ok → Penelitian → (daftar) Semhas → ok → Sidang → ok → RevisiAkhir (administrasi akhir) → Lulus.
 - Fase 5 (jalur publikasi): Sempro ok → tahap Artikel. Permohonan `acc_artikel` (PU+PP, log fase artikel) → mahasiswa mencatat pengiriman di `/mahasiswa/artikel`
-  (`App\Services\LayananArtikel`, tabel `artikel` + `artikel_riwayat`; peringkat di `config('simtama.peringkat_publikasi')`). Status diterima wajib LoA → tahap Sidang.
+  (`App\Services\LayananArtikel`, tabel `artikel` + `artikel_riwayat`; peringkat di pengaturan `publikasi.peringkat`). Status diterima wajib LoA → tahap Sidang.
   Sidang publikasi: ≥ `sidang.publikasi_min_bulan` (3) setelah Sempro, lewat `sidang.publikasi_maks_bulan` (6) → syarat lewat_batas; rekomendasi sidang memakai log fase artikel.
   Dosen menilai rubrik sidang + `rubrik.artikel` (Lamp. 30, kode `a_*`) → `ujian.nilai_artikel` = komponen "artikel" nilai akhir (20/25/25/30).
 - Perubahan judul (Lamp. 24) & pindah jalur: `App\Services\LayananPerubahan`, permohonan `ganti_judul`/`pindah_jalur` (`PermohonanAcc::PERUBAHAN`, isi di `permohonan_acc.data`,
@@ -56,7 +56,7 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   Ganti judul: skripsi lama `aktif=false, berakhir=ganti_judul`, skripsi baru (`skripsi_asal_id`, PU/PP sama, tahap Proposal) → ACC proposal, Sempro diulang.
   Log: `data.log` baru (dari nol) | lama (log disetujui disalin ke skripsi baru); dipilih mahasiswa, bisa diubah Koordinator Skripsi sebelum ACC (`aturLog`).
   Pindah jalur: skripsi sama; `tahapPindah` Penelitian/Semhas ↔ Artikel; ke publikasi wajib lampiran Lamp. 20. Diblokir bila ujian berjalan/revisi belum selesai, permohonan lain menunggu, atau tahap ≥ Sidang (pindah) / ≥ administrasi akhir.
-- Kelulusan: `App\Services\LayananKelulusan` (berkas syarat `untuk = akhir` di tabel `berkas_akhir`, staf periksa, sahkan → nilai akhir dari `config('simtama.nilai_akhir')`
+- Kelulusan: `App\Services\LayananKelulusan` (berkas syarat `untuk = akhir` di tabel `berkas_akhir`, staf periksa, sahkan → nilai akhir dari pengaturan `nilai_akhir.bobot/durasi`
   + huruf `SkalaNilai`, `skripsi.kode_lulus` untuk QR lembar nilai, mahasiswa.status = lulus). Halaman staf `/kelola/kelulusan` (izin `kelola-kelulusan`).
 - Mahasiswa transisi: `Skripsi::isTransisi()` (kolom `transisi` null=otomatis/true/false; otomatis bila `data_migrasi` atau `tgl_mulai` < pengaturan `kompre.transisi_sebelum`).
   Kompre: syarat Sempro untuk biasa, syarat Sidang untuk transisi (`LayananUjian::cek`). Halaman staf `/kelola/transisi` (izin `kelola-master`) + impor CSV
@@ -78,9 +78,19 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   (beda dari `dosen_tidak_tersedia` per tanggal untuk jadwal ujian), tabel `jadwal_bimbingan` (hari ISO, jam, tempat), `pengumuman_dosen` + `pengumuman_dosen_penerima` (penerima ditetapkan saat dibuat; sasaran semua|skripsi|wali|pilih).
   Dosen mengatur di `/dosen/jadwal` (`Dosen\JadwalKontak`), staf untuk dosen lain di `/master/dosen/{dosen}/jadwal`. Dilihat (`bolehLihat`) mahasiswa bimbingan PU/PP skripsi aktif + mahasiswa wali PA,
   staf, admin, semua dosen; dosen berperan Koordinator Skripsi/Koordinator Prodi (`jabatan()`) terbuka untuk semua mahasiswa; tidak publik. Mahasiswa: `/mahasiswa/dosen` (`x-kartu-dosen`, tombol wa.me/mailto dengan pesan dari templat `kontak.templat_wa/templat_email` atau `dosen.templat_wa/templat_email`, `isiTemplat`: {dosen} {nama} {npm} {judul} {peran}, bagian [ ] hilang bila isian kosong) + kartu "Dari pembimbing" di beranda; dosen/staf: `/direktori-dosen`, `/profil-dosen/{dosen}`.
-- Judul tawaran dosen: `App\Services\LayananTawaran` (tabel `tawaran_judul`, `minat_tawaran`). Dosen yang lolos `BebanBimbingan::alasanTidakBisa(pu)` menawarkan judul di `/dosen/tawaran` (langsung tampil, tanpa ACC).
-  Mahasiswa melihat di `/mahasiswa/tawaran-judul` (juga beranda publik tanpa tombol); "Berminat" hanya bila lulus Kompre & tanpa skripsi aktif, maks `MAKS_MINAT` (3) menunggu; tawaran penuh tetap tampil, tombol nonaktif.
+- Judul tawaran dosen: `App\Services\LayananTawaran` (tabel `tawaran_judul`, `minat_tawaran`). Dosen yang lolos `BebanBimbingan::alasanTidakBisa(pu)` menawarkan judul di `/dosen/tawaran`.
+  Status `tawaran_judul.status` draf → menunggu → tayang / dikembalikan (`catatan_acc`): ACC Koordinator Skripsi di `/koordinator/tawaran` (`Koordinator\AccTawaran`, lencana di `Tugas`), termasuk tawaran miliknya sendiri.
+  Setelah tayang: ubah kuota/deskripsi/syarat langsung berlaku, ubah judul/KBK kembali menunggu. `scopeTampil` = terbuka + tayang.
+  Mahasiswa melihat di `/mahasiswa/tawaran-judul` (juga beranda publik tanpa tombol); "Berminat" hanya bila lulus Kompre, tanpa skripsi aktif & lolos syarat KBK tawaran itu, maks pengaturan `tawaran.maks_minat` menunggu (boleh di luar periode judul); tawaran penuh tetap tampil, tombol nonaktif.
   Dosen memilih peminat → minat lain mahasiswa itu batal, sisa peminat ditolak bila penuh → mahasiswa ke `/mahasiswa/skripsi?dariTawaran=id` (formulir terisi, usul PU = dosen, `pengajuan_judul.tawaran_judul_id`) → Koordinator Skripsi seperti biasa.
+- Syarat KBK (Agung 2026-12-17): `App\Services\SyaratKbk` — boleh memilih KBK bila lulus ≥ `kbk.min_mk` MK pilihan ber-KBK itu dengan nilai ≥ `kbk.nilai_min` (huruf dari `SkalaNilai`); MK multi-KBK dihitung untuk semua; transisi tidak terkena.
+  Master `mk_pilihan` (kode, nama, sks, kbk JSON) di `/kelola/mk-pilihan` (`Staf\MkPilihan`, izin kelola-master|putuskan-judul, CRUD + CSV `kode;nama;sks;kbk` dengan KBK dipisah `|`), contoh awal `MkPilihanAwalSeeder` (dipanggil migrasi).
+  Mahasiswa mengisi nilai MK pilihan di formulir Data akademik (`data_akademik.mk_pilihan`), disalin ke `mahasiswa.mk_pilihan` saat disahkan. Pengecualian per mahasiswa+KBK oleh Koord. Skripsi (tabel `pengecualian_kbk`, tab di halaman yang sama, log aksi pengecualian).
+  Formulir judul menonaktifkan KBK yang belum memenuhi (beserta alasan); `LayananJudul::ajukan` menolak (error `kbk`). `config('simtama.syarat_kbk')` dimatikan di `Tests\TestCase`.
+- Syarat & periode pengajuan judul: `LayananJudul::hambatan(m, periode, kbk)` juga memeriksa data akademik sah (`judul.wajib_akademik_sah`), SKS minimal (`judul.sks_min`), syarat KBK, dan periode.
+  Periode judul (`periode.judul.aktif`, `periode.judul.hari_awal_bulan` hari kerja staf pertama tiap bulan) memakai tabel `periode` jenis `judul` (`PeriodePendaftaran::judul`, `Periode::dibukaUntuk/berikutnyaUntuk`), `pengajuan_judul.periode_id`;
+  perbaikan (revisi) kapan saja. Halaman `/kelola/periode-judul` (`Staf\PeriodeJudul`, izin kelola-ujian|putuskan-judul) + buka darurat jenis judul. Scheduler 07:05 `kabariPeriode` (hari buka → mahasiswa yang bisa mengajukan, hari tutup → Koord. Skripsi; sekali lewat `pengingat_tenggat`).
+  `config('simtama.periode_judul')` dimatikan di `Tests\TestCase`. Kolom status akun di `users` = `is_active` (bukan `aktif`).
 - Absen audiens QR (opsional, nonaktif default): `App\Services\HadirQr`. Diizinkan di pengaturan `ujian.qr_audiens` (halaman Syarat), staf menyalakan per seminar
   di hari-H (`ujian.qr_aktif`, rahasia baru tiap dinyalakan). Kode = HMAC(rahasia, slot `ujian.qr_detik`), sah 2 slot ke belakang; halaman `/hadir/{ujian.kode}/{kode}`
   (`Mahasiswa\Hadir`) → "Saya hadir" → `tambahAudiens(..., 'qr')`. QR memakai APP_URL, jadi APP_URL harus alamat yang bisa dibuka dari HP.
@@ -120,11 +130,11 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   Penguji Semhas/Sidang otomatis = penguji ujian sebelumnya (`ujianSebelumnya`), Koordinator Skripsi bisa mengganti di halaman Penguji.
 - Kontrol admin: "Masuk sebagai" pengguna lain (`MasukSebagaiController`, session `penyamar_id`, banner + tombol kembali; tidak bisa ke admin lain/berantai; sandi awal tidak memaksa),
   koreksi data `/admin/koreksi` (`Livewire\Admin\Koreksi`: tahap/jalur/judul skripsi, status/hasil/jadwal ujian, status/nilai Kompre; tanpa notifikasi, wajib alasan),
-  semua tercatat di `log_admin` (`LogAdmin::catat`, sebelum→sesudah), halaman `/admin/log`. Periode: buka darurat staf (`Staf\BukaDarurat`, `periode.darurat_*`),
+  semua tercatat di log sistem modul admin (`LogAdmin::catat`, sebelum→sesudah), `/admin/log` dialihkan ke `/admin/log-sistem?modul=admin`. Periode: buka darurat staf (`Staf\BukaDarurat`, `periode.darurat_*`),
   periode dipersingkat menyimpan `periode.batas_proses` agar pendaftar lama tetap diproses (`Periode::untukPendaftar`, gugur memakai `batasProses()`).
 - Reset sandi oleh staf/admin (tunggal & massal): `App\Support\SandiReset::terapkan` = tanggal lahir ddmmyyyy (mahasiswa `tgl_lahir`, dosen 8 digit awal NIP yyyymmdd), tanpa tanggal sah = kode acak.
   Kartu akun/CSV menulis `SandiReset::KETERANGAN`, bukan sandinya. `users.sandi_sementara_sampai` = sekarang + pengaturan `akun.sandi_sementara_hari` (3); lewat → login ditolak, dihapus saat sandi diganti (sandi baru wajib beda).
-  Login: salah sandi dihitung per akun (`LoginRequest::throttleKey`, 5 kali → kunci 15 menit), bukan per IP.
+  Login: salah sandi dihitung per akun (`LoginRequest::throttleKey`, pengaturan `akun.login_maks_salah` kali → kunci `akun.login_kunci_menit` menit), bukan per IP.
 - Akun massal: impor CSV bisa membuat akun (sandi sementara → `App\Support\KartuAkun` di sesi → `/akun/kartu` cetak + CSV), sandi massal untuk akun
   belum aktif tanpa email (halaman Akun), undangan email lewat antrean `users.undangan_antri_at` dikirim scheduler `AkunOtomatis::kirimAntrean`
   maks `email.undangan_per_jam` (broker sandi `undangan`, 7 hari). Pendaftaran mandiri mahasiswa lewat QR saat sosialisasi (`AktivasiAkun::daftar`, layar staf `/kelola/aktivasi`,
@@ -133,7 +143,7 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   NPM yang sudah ada di master dengan data verifikasi harus cocok; sekali per NPM (`users.diaktifkan_at`); 5 salah = kunci 15 menit.
   Staf meninjau `mahasiswa.daftar_mandiri_at` tanpa `ditinjau_at` (Sesuai / Nonaktifkan) di layar yang sama.
 - Foto profil: `App\Services\FotoProfil` (browser memotong/atur posisi lewat komponen `x-unggah-foto` tanpa Alpine, server selalu mengompres ulang ke JPEG 600×600 q78 ≈ 40–70 KB),
-  `users.foto_id` → `berkas` (folder `foto`, pemilik User), tampil lewat `/foto/{uuid}` dengan salinan lokal `storage/app/foto-cache`. Avatar `x-avatar` (tampil di data master/akun; `ubah` = tautan ke `/akun/{user}/foto`, staf/admin mengganti/menghapus foto akun lain, tercatat `log_admin` aksi ganti_foto, foto admin hanya oleh admin).
+  `users.foto_id` → `berkas` (folder `foto`, pemilik User), tampil lewat `/foto/{uuid}` dengan salinan lokal `storage/app/foto-cache`. Avatar `x-avatar` (tampil di data master/akun; `ubah` = tautan ke `/akun/{user}/foto`, staf/admin mengganti/menghapus foto akun lain, tercatat di log sistem aksi ganti_foto, foto admin hanya oleh admin).
   Wajib untuk mahasiswa (`config('simtama.foto_wajib_mahasiswa')`): aktivasi QR mewajibkan foto, middleware `PastikanAkunAktif` mengarahkan mahasiswa tanpa foto ke profil. Tes mematikannya di `Tests\TestCase`.
 - Akses unduh berkas privat: `Berkas::bolehDilihat()` menurut pemiliknya (Ujian, Skripsi, Mahasiswa, Persyaratan).
 - PDF: barryvdh/laravel-dompdf (view di `resources/views/pdf`). SEMUA surat/dokumen wajib kop & huruf seragam (aturan prodi, sama persis dengan BA resmi): `@include('pdf.partials.gaya')` (Times New Roman, hitam) + `@include('pdf.partials.kop')` (`App\Support\KopSurat`: logo kiri, 6 baris dari pengaturan `prodi.*`, garis ganda; logo unggahan admin `prodi.logo_kop` → storage/app/kop/logo.*, bawaan public/img/logo-unib-hd.png). Contoh di Pengaturan → Umum (`pengaturan.kop`). Hanya karakter Latin-1 di PDF (font Times bawaan dompdf).

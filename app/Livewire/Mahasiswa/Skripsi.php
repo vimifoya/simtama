@@ -16,6 +16,7 @@ use App\Services\LayananPerubahan;
 use App\Services\LayananTawaran;
 use App\Services\PenyimpananBerkas;
 use App\Services\RekomendasiDosen;
+use App\Services\SyaratKbk;
 use App\Support\BatasUnggah;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
@@ -230,6 +231,8 @@ class Skripsi extends Component
             'pengajuan' => $pengajuan,
             'terakhir' => $terakhir,
             'hambatan' => $layanan->hambatan($m),
+            'statusKbk' => app(SyaratKbk::class)->status($m),
+            'periodeJudul' => $skripsi ? null : $layanan->periode(),
             'terpilih' => $skripsi ? null : app(LayananTawaran::class)->terpilihBelumDiajukan($m),
             'jumlahTawaran' => $skripsi ? 0 : TawaranJudul::query()->tampil()->count(),
             'bolehRevisi' => $terakhir?->status === StatusJudul::Revisi,

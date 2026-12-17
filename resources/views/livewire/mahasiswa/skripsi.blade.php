@@ -148,12 +148,15 @@
                 @endif
                 @if (! $form)
                     @if ($bolehRevisi || ! $hambatan)
-                        <div class="mt-4 pt-3 border-t border-slate-100 flex"><button wire:click="buka" class="btn btn-gold ml-auto"><x-ikon n="{{ $bolehRevisi ? 'pencil' : 'plus' }}" size="16" />{{ $bolehRevisi ? 'Perbaiki & kirim ulang' : 'Ajukan judul' }}</button></div>
+                        <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                            @if ($periodeJudul && ! $bolehRevisi)<span class="chip chip-ok"><x-ikon n="calendar" size="12" />Pengajuan dibuka sampai {{ $periodeJudul->akhirDaftar()->translatedFormat('j F Y') }}</span>@endif
+                            <button wire:click="buka" class="btn btn-gold ml-auto"><x-ikon n="{{ $bolehRevisi ? 'pencil' : 'plus' }}" size="16" />{{ $bolehRevisi ? 'Perbaiki & kirim ulang' : 'Ajukan judul' }}</button></div>
                     @elseif ($terakhir?->status !== J::Diajukan)
                         <ul class="mt-4 pt-3 border-t border-slate-100 space-y-1">
                             @foreach ($hambatan as $h)<li class="text-[12.5px] text-slate-600 flex gap-1.5"><x-ikon n="info" size="14" class="text-navy-300 mt-0.5" />{{ $h }}</li>@endforeach
                         </ul>
                         @if (in_array('Belum lulus Ujian Komprehensif.', $hambatan, true))<a href="{{ route('mahasiswa.kompre') }}" wire:navigate class="btn btn-ghost btn-sm mt-2"><x-ikon n="clipboard" size="14" />Ke halaman Kompre</a>@endif
+                        @if (collect($hambatan)->contains(fn ($h) => str_contains($h, 'Data akademik') || str_contains($h, 'data akademik')))<a href="{{ route('mahasiswa.akademik') }}" wire:navigate class="btn btn-ghost btn-sm mt-2"><x-ikon n="graduation" size="14" />Ke Data akademik</a>@endif
                     @endif
                 @endif
             </section>
@@ -164,7 +167,7 @@
                     <div class="grid gap-3 sm:grid-cols-2">
                         <div class="sm:col-span-2"><label class="label">Judul</label><textarea wire:model.live.debounce.700ms="judul" rows="2" class="field font-semibold"></textarea>@error('judul')<p class="err">{{ $message }}</p>@enderror<x-judul-mirip :mirip="$mirip" /></div>
                         <div class="sm:col-span-2"><label class="label">Ringkasan (latar belakang, tujuan, metode)</label><textarea wire:model="ringkasan" rows="4" class="field"></textarea>@error('ringkasan')<p class="err">{{ $message }}</p>@enderror</div>
-                        <div><label class="label">KBK</label><select wire:model.live="kbk" class="field"><option value="">Pilih KBK</option>@foreach (pengaturan('kbk.daftar') as $k)<option>{{ $k }}</option>@endforeach</select>@error('kbk')<p class="err">{{ $message }}</p>@enderror</div>
+                        <div><label class="label">KBK</label><select wire:model.live="kbk" class="field"><option value="">Pilih KBK</option>@foreach (pengaturan('kbk.daftar') as $k)<option value="{{ $k }}" @disabled(! ($statusKbk[$k]['boleh'] ?? true) && ! $bolehRevisi)>{{ $k }}{{ ($statusKbk[$k]['alasan'] ?? null) ? ' — '.$statusKbk[$k]['alasan'] : '' }}</option>@endforeach</select>@error('kbk')<p class="err">{{ $message }}</p>@enderror</div>
                         <div><span class="label">Jalur</span><div class="flex gap-1.5">@foreach (\App\Enums\Jalur::options() as $v => $l)<label class="pilihan flex-1 justify-center"><input type="radio" wire:model="jalur" value="{{ $v }}" class="text-navy focus:ring-navy-600">{{ $l }}</label>@endforeach</div></div>
 
                         <div class="sm:col-span-2 rounded-xl bg-slate-50 ring-1 ring-inset ring-slate-200 p-3">

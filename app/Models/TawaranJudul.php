@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Jalur;
 use App\Models\Concerns\DicatatLog;
 use App\Models\Concerns\PunyaTokenJudul;
+use App\Services\LayananTawaran;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,12 +26,27 @@ class TawaranJudul extends Model
 
     protected function casts(): array
     {
-        return ['jalur' => Jalur::class, 'terbuka' => 'boolean', 'kuota' => 'integer'];
+        return ['jalur' => Jalur::class, 'terbuka' => 'boolean', 'kuota' => 'integer', 'diacc_at' => 'datetime', 'diajukan_at' => 'datetime'];
     }
 
     public function dosen(): BelongsTo
     {
         return $this->belongsTo(Dosen::class);
+    }
+
+    public function pengacc(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'diacc_oleh');
+    }
+
+    public function statusLabel(): string
+    {
+        return LayananTawaran::STATUS[$this->status][0] ?? $this->status;
+    }
+
+    public function statusChip(): string
+    {
+        return LayananTawaran::STATUS[$this->status][1] ?? 'chip-neutral';
     }
 
     public function minat(): HasMany
@@ -40,7 +56,7 @@ class TawaranJudul extends Model
 
     public function scopeTampil(Builder $q): void
     {
-        $q->where('terbuka', true);
+        $q->where('terbuka', true)->where('status', 'tayang');
     }
 
     /** Jumlah mahasiswa terpilih (memakai withCount 'terpilih' bila dimuat). */

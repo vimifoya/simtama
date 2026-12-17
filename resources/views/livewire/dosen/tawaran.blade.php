@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-3">
-    <x-kepala sub="Tawarkan judul atau topik. Mahasiswa yang sudah lulus Kompre bisa menyatakan minat, lalu Anda memilih.">
+    <x-kepala sub="Tawarkan judul atau topik. Setelah di-ACC Koordinator Skripsi, mahasiswa yang memenuhi syarat bisa menyatakan minat, lalu Anda memilih.">
         <button wire:click="baru" class="btn btn-gold" @disabled($alasanTidakBoleh) @if ($alasanTidakBoleh) title="{{ $alasanTidakBoleh }}" @endif><x-ikon n="plus" size="16" />Tawaran baru</button>
     </x-kepala>
     @if ($alasanTidakBoleh)
@@ -17,7 +17,16 @@
                 <div class="sm:col-span-2"><label class="label">Syarat (opsional)</label><input wire:model="tawaran.syarat" class="field" placeholder="mis. menguasai Python, sudah lulus MK Pembelajaran Mesin">@error('tawaran.syarat')<p class="err">{{ $message }}</p>@enderror</div>
                 <div><label class="label">Kuota mahasiswa</label><input type="number" min="1" max="10" wire:model="tawaran.kuota" class="field">@error('tawaran.kuota')<p class="err">{{ $message }}</p>@enderror</div>
             </div>
-            <div class="flex gap-2 mt-4 pt-3 border-t border-slate-100"><button class="btn"><x-ikon n="check" size="15" />{{ $ubahId ? 'Simpan' : 'Terbitkan' }}</button><button type="button" wire:click="$set('form', false)" class="btn btn-ghost">Batal</button></div>
+            @if ($statusUbah === 'tayang')<p class="mt-3 text-[12.5px] text-slate-500 flex gap-1.5"><x-ikon n="info" size="14" class="mt-0.5 shrink-0" />Perubahan judul atau KBK perlu di-ACC ulang Koordinator Skripsi; selama menunggu, tawaran tidak tampil.</p>@endif
+            <div class="flex flex-wrap gap-2 mt-4 pt-3 border-t border-slate-100">
+                @if (in_array($statusUbah, ['tayang', 'menunggu'], true))
+                    <button class="btn"><x-ikon n="check" size="15" />Simpan</button>
+                @else
+                    <button class="btn"><x-ikon n="send" size="15" />Ajukan ke Koordinator Skripsi</button>
+                    <button type="button" wire:click="simpanDraf" class="btn btn-ghost"><x-ikon n="file" size="15" />Simpan draf</button>
+                @endif
+                <button type="button" wire:click="$set('form', false)" class="btn btn-ghost">Batal</button>
+            </div>
         </x-form-panel>
     @endif
 
@@ -28,10 +37,19 @@
                     <div class="font-bold text-navy leading-snug">{{ $t->judul }}</div>
                     <div class="text-[12px] text-slate-500 mt-0.5">{{ $t->kbk }} · {{ $t->jalur->label() }} · terisi {{ $t->terisi() }}/{{ $t->kuota }}</div>
                 </div>
-                @if (! $t->terbuka)<span class="chip chip-neutral">Ditarik</span>@elseif ($t->penuh())<span class="chip chip-ok">Penuh</span>@else<span class="chip chip-info">Terbuka</span>@endif
+                @if ($t->status !== 'tayang')<span class="chip {{ $t->statusChip() }}">{{ $t->statusLabel() }}</span>
+                @elseif (! $t->terbuka)<span class="chip chip-neutral">Ditarik</span>@elseif ($t->penuh())<span class="chip chip-ok">Penuh</span>@else<span class="chip chip-info">Tayang</span>@endif
                 <button wire:click="ubah({{ $t->id }})" class="btn btn-ghost btn-sm"><x-ikon n="pencil" size="14" />Ubah</button>
-                <button wire:click="aturTerbuka({{ $t->id }}, {{ $t->terbuka ? 'false' : 'true' }})" @if ($t->terbuka) wire:confirm="Tarik tawaran ini? Tawaran tidak tampil lagi bagi mahasiswa." @endif class="btn btn-ghost btn-sm">{{ $t->terbuka ? 'Tarik' : 'Tampilkan lagi' }}</button>
+                @if (in_array($t->status, ['draf', 'dikembalikan'], true))
+                    <button wire:click="ajukan({{ $t->id }})" class="btn btn-sm"><x-ikon n="send" size="14" />Ajukan</button>
+                @endif
+                @if ($t->status === 'tayang')<button wire:click="aturTerbuka({{ $t->id }}, {{ $t->terbuka ? 'false' : 'true' }})" @if ($t->terbuka) wire:confirm="Tarik tawaran ini? Tawaran tidak tampil lagi bagi mahasiswa." @endif class="btn btn-ghost btn-sm">{{ $t->terbuka ? 'Tarik' : 'Tampilkan lagi' }}</button>@endif
             </div>
+            @if ($t->status === 'dikembalikan' && $t->catatan_acc)
+                <div class="mt-2 rounded-lg bg-rose-50 ring-1 ring-inset ring-rose-200 px-3 py-2 text-[12.5px] text-rose-800 flex gap-2"><x-ikon n="alert" size="14" class="mt-0.5 shrink-0" /><div><strong>Catatan Koordinator Skripsi:</strong> {{ $t->catatan_acc }}</div></div>
+            @elseif ($t->status === 'menunggu')
+                <p class="mt-2 text-[12.5px] text-amber-700 flex gap-1.5"><x-ikon n="clock" size="14" class="mt-0.5 shrink-0" />Menunggu ACC Koordinator Skripsi sebelum tampil bagi mahasiswa.</p>
+            @endif
             <p class="text-[13px] text-slate-600 mt-2 whitespace-pre-line line-clamp-3">{{ $t->deskripsi }}</p>
             <div class="mt-3 pt-3 border-t border-slate-100">
                 <div class="text-[12px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Peminat</div>

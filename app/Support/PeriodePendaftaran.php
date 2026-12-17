@@ -24,6 +24,20 @@ class PeriodePendaftaran
         return $hari->isEmpty() ? null : ['mulai' => $hari->first(), 'selesai' => $hari->last()];
     }
 
+    /** Pengajuan judul: N hari kerja staf pertama tiap bulan. @return array{mulai: CarbonImmutable, selesai: CarbonImmutable}|null */
+    public function judul(int $tahun, int $bulan): ?array
+    {
+        $hari = $this->kalender->hariKerjaAwalBulan(KalenderKerja::STAF, $tahun, $bulan, (int) $this->pengaturan->get('periode.judul.hari_awal_bulan'));
+
+        return $hari->isEmpty() ? null : ['mulai' => $hari->first(), 'selesai' => $hari->last()];
+    }
+
+    /** Pengajuan judul memakai periode (pengaturan admin). */
+    public function judulBerperiode(): bool
+    {
+        return config('simtama.periode_judul', true) && (bool) $this->pengaturan->get('periode.judul.aktif');
+    }
+
     /** @return array{mulai: CarbonImmutable, selesai: CarbonImmutable}|null */
     public function kompre(int $tahun, int $bulan): ?array
     {

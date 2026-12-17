@@ -199,6 +199,7 @@ class LayananAkademik
                 'ipk' => $data['ipk'],
                 'ada_de' => (bool) $data['ada_de'],
                 'transkrip_id' => $transkrip?->id ?? $lama->transkrip_id,
+                'mk_pilihan' => array_key_exists('mk_pilihan', $data) ? $data['mk_pilihan'] : ($lama?->mk_pilihan ?? $m->mk_pilihan),
                 'status' => 'menunggu',
             ]);
 
@@ -229,7 +230,8 @@ class LayananAkademik
                 }
             }
             $d->update($ubah);
-            $d->mahasiswa->update(['sks_lulus' => $d->sks_lulus, 'ipk' => $d->ipk, 'ada_de' => $d->ada_de]);
+            $d->mahasiswa->update(['sks_lulus' => $d->sks_lulus, 'ipk' => $d->ipk, 'ada_de' => $d->ada_de]
+                + ($d->mk_pilihan !== null ? ['mk_pilihan' => $d->mk_pilihan] : []));
         });
 
         $pesan = 'Data akademik Anda disahkan '.($peran === 'pa' ? 'Dosen PA' : DataAkademik::PERAN[$peran]).": {$d->sks_lulus} SKS, IPK ".number_format((float) $d->ipk, 2).'.';
@@ -262,7 +264,7 @@ class LayananAkademik
 
     protected function kabariCadangan(string $judul, string $pesan): void
     {
-        User::role([Peran::KoordinatorSkripsi->value, Peran::Staf->value])->where('aktif', true)->get()
+        User::role([Peran::KoordinatorSkripsi->value, Peran::Staf->value])->where('is_active', true)->get()
             ->each(fn (User $u) => $u->notify(new Pemberitahuan($judul, $pesan, route('akademik.pengesahan'), 'graduation')));
     }
 }

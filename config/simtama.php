@@ -35,6 +35,10 @@ return [
 
     'disk_default' => env('BERKAS_DISK', 'berkas_lokal'),
 
+    // Syarat KBK (MK pilihan) & periode pengajuan judul; dimatikan di tes kecuali tes khususnya.
+    'syarat_kbk' => true,
+    'periode_judul' => true,
+
     // Pencatatan otomatis perubahan data ke Log sistem (dimatikan di tes kecuali LogSistemTest).
     'log_model' => true,
 
