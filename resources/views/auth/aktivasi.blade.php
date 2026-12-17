@@ -64,6 +64,13 @@
                     <x-input-sandi id="password_confirmation" class="!h-10" required autocomplete="new-password" />
                 </div>
             </div>
+            @if (\App\Support\Privasi::wajib())
+                <div>
+                    <label class="flex items-start gap-2 text-[13px]"><input type="checkbox" name="setuju_privasi" value="1" class="cek mt-0.5" @checked(old('setuju_privasi')) required>
+                        <span>Saya menyetujui pengolahan data pribadi sesuai <a href="{{ route('privasi.kebijakan') }}" target="_blank" class="link">Kebijakan Privasi</a>.</span></label>
+                    @error('setuju_privasi')<p class="err">{{ $message }}</p>@enderror
+                </div>
+            @endif
             <button class="btn btn-gold w-full !h-10 text-[14px]">Daftar <x-ikon n="arrow-right" size="16" /></button>
         </form>
     @endif

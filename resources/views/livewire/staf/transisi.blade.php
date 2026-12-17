@@ -3,7 +3,7 @@
         <span class="w-10 h-10 rounded-xl bg-gold-50 text-gold-700 ring-1 ring-inset ring-gold/30 flex items-center justify-center shrink-0"><x-ikon n="info" size="18" /></span>
         <div class="min-w-0 flex-1 text-[13px] text-slate-600 space-y-1">
             <p><strong class="text-slate-800">Aturan baru:</strong> lulus Kompre sebelum daftar Sempro. <strong class="text-slate-800">Mahasiswa transisi</strong> (skripsi sudah berjalan sebelum aturan ini) tetap wajib lulus Kompre, tetapi cukup sebelum daftar <strong>Sidang</strong>. Sempro/Semhas lama tetap sah.</p>
-            <p class="text-[12px] text-slate-500">Otomatis transisi bila data migrasi atau skripsi dimulai sebelum {{ $batas ? \Carbon\CarbonImmutable::parse($batas)->translatedFormat('j F Y') : '(tanggal belum diatur)' }}. Tanggal diatur admin di Pengaturan → Nilai & revisi. Kompre yang sudah lulus sebelum SIMTAMA dicatat di <a href="{{ route('kelola.kompre') }}" wire:navigate class="link">Kelola Kompre → Catat data lama</a>.</p>
+            <p class="text-[12px] text-slate-500">Otomatis transisi bila data migrasi atau skripsi dimulai sebelum {{ $batas ? \Carbon\CarbonImmutable::parse($batas)->translatedFormat('j F Y') : '(tanggal belum diatur)' }}. Tanggal diatur admin di Pengaturan → Nilai & revisi. Kompre yang sudah lulus sebelum SIMTAMA dicatat di <a href="{{ route('kelola.kompre') }}" wire:navigate class="link">Kompre → Catat data lama</a>.</p>
         </div>
     </section>
 

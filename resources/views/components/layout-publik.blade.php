@@ -75,7 +75,7 @@
         </div>
         <div class="border-t border-white/[.06]">
             <div class="max-w-6xl mx-auto px-4 md:px-6 py-4 flex gap-3 justify-between flex-wrap text-[12px] text-navy-300">
-                <span>© {{ now()->year }} Program Studi {{ pengaturan('prodi.nama') }} · {{ pengaturan('prodi.universitas') }}</span>
+                <span>© {{ now()->year }} Program Studi {{ pengaturan('prodi.nama') }} · {{ pengaturan('prodi.universitas') }} · <a href="{{ route('privasi.kebijakan') }}" class="hover:text-white">Kebijakan privasi</a></span>
                 <a href="{{ route('login') }}" class="inline-flex items-center gap-1 text-gold font-semibold hover:underline">Masuk ke SIMTAMA <x-ikon n="arrow-right" size="14" /></a>
             </div>
         </div>

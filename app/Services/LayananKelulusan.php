@@ -188,7 +188,7 @@ class LayananKelulusan
         });
 
         $m = $s->mahasiswa;
-        $m->user?->notify(new Pemberitahuan('Selamat, Anda lulus skripsi', "Nilai akhir {$r['total']} ({$r['huruf']}). Lembar nilai ber-QR bisa diunduh.", route('mahasiswa.ujian'), 'award'));
+        $m->user?->notify(Pemberitahuan::dari('lulus', ['nilai' => $r['total'], 'huruf' => $r['huruf']], route('mahasiswa.ujian'), 'award'));
         foreach ($s->pembimbingAktif()->with('dosen.user')->get() as $pb) {
             $pb->dosen->user?->notify(new Pemberitahuan('Mahasiswa bimbingan lulus', "{$m->nama} ({$m->nim}) dinyatakan lulus skripsi.", route('dosen.bimbingan'), 'award'));
         }

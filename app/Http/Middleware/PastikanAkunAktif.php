@@ -3,12 +3,13 @@
 namespace App\Http\Middleware;
 
 use App\Services\FotoProfil;
+use App\Support\Privasi;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Keluarkan akun yang dinonaktifkan; paksa ganti sandi bila ditandai; mahasiswa wajib berfoto profil. */
+/** Keluarkan akun yang dinonaktifkan; paksa ganti sandi bila ditandai; mahasiswa wajib berfoto profil; persetujuan privasi. */
 class PastikanAkunAktif
 {
     public function handle(Request $request, Closure $next): Response
@@ -33,6 +34,11 @@ class PastikanAkunAktif
             && ! $request->routeIs('profile.*', 'foto.*', 'password.update', 'logout', 'peran.ganti')) {
             return redirect()->route('profile.edit')
                 ->with('status', 'Unggah foto profil Anda dulu sebelum melanjutkan.');
+        }
+
+        if ($user && Privasi::wajib() && ! Privasi::sudahSetuju($user) && ! $request->session()->has('penyamar_id')
+            && ! $request->routeIs('privasi.*', 'logout', 'profile.*', 'password.update', 'foto.*')) {
+            return redirect()->route('privasi.setuju');
         }
 
         return $next($request);

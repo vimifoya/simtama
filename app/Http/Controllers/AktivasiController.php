@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Dosen;
 use App\Services\AktivasiAkun;
 use App\Services\FotoProfil;
+use App\Support\Privasi;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -60,7 +61,9 @@ class AktivasiController extends Controller
             'bukti' => ['required', 'string', 'max:20'],
             'password' => ['required', 'confirmed', Password::defaults()],
             'foto' => ['required', 'string'],
+            'setuju_privasi' => [Privasi::wajib() ? 'accepted' : 'nullable'],
         ], [
+            'setuju_privasi.accepted' => 'Setujui kebijakan privasi untuk melanjutkan.',
             'foto.required' => 'Foto profil wajib diunggah.',
             'nama.regex' => 'Nama hanya boleh huruf, spasi, titik, petik, dan tanda hubung.',
         ], [
@@ -71,6 +74,9 @@ class AktivasiController extends Controller
         $jpeg = $foto->olah($data['foto']); // diperiksa dulu agar foto rusak tidak menghabiskan pendaftaran
         $user = $aktivasi->daftar($data);
         $foto->simpan($user, $jpeg);
+        if (Privasi::wajib()) {
+            Privasi::catat($user);
+        }
         session()->forget(["aktivasi_{$j}_qr", "aktivasi_{$j}_kode"]);
 
         return redirect()->route('login')->withInput(['login' => $user->username])

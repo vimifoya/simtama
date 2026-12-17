@@ -129,6 +129,7 @@ class SkemaPengaturan
                     ['akun.login_maks_salah', 'Salah sandi sebelum dikunci (kali)', 'angka', 'min' => 3, 'max' => 20],
                     ['akun.login_kunci_menit', 'Lama dikunci (menit)', 'angka', 'min' => 1, 'max' => 1440],
                     ['akun.sandi_sementara_hari', 'Sandi sementara berlaku (hari)', 'angka', 'min' => 1, 'max' => 30],
+                    ['login.google', 'Tampilkan tombol "Masuk dengan Google"', 'ya_tidak', 'bantuan' => 'Hanya untuk akun yang emailnya sudah terdaftar. Isi client Google di kartu di bawah.'],
                 ],
             ],
             [
@@ -137,6 +138,16 @@ class SkemaPengaturan
                     ['aktivasi.verifikasi', 'Data pencocokan untuk NPM yang sudah ada', 'pilihan', 'opsi' => ['tgl_lahir' => 'Tanggal lahir', 'nik4' => '4 digit akhir NIK']],
                     ['aktivasi.qr_detik', 'QR berganti tiap (detik)', 'angka', 'min' => 15, 'max' => 600],
                     ['email.undangan_per_jam', 'Email undangan akun per jam', 'angka', 'min' => 1, 'max' => 1000, 'bantuan' => 'Sesuaikan dengan batas kirim email dari hosting.'],
+                ],
+            ],
+            [
+                'kunci' => 'privasi', 'judul' => 'Kebijakan privasi (UU PDP)', 'ikon' => 'lock',
+                'sub' => 'Pengguna menyetujui kebijakan saat mendaftar dan saat pertama masuk. Naikkan versi agar semua pengguna menyetujui ulang.',
+                'isian' => [
+                    ['privasi.wajib', 'Wajib menyetujui kebijakan privasi', 'ya_tidak'],
+                    ['privasi.versi', 'Versi kebijakan', 'teks', 'max' => 20],
+                    ['privasi.judul', 'Judul halaman', 'teks', 'max' => 120],
+                    ['privasi.isi', 'Isi kebijakan (baris "- " jadi butir, **tebal**)', 'teks_panjang', 'lebar' => 'penuh', 'max' => 10000, 'baris' => 14],
                 ],
             ],
         ],

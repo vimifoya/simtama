@@ -112,7 +112,7 @@ class LayananJudul
                 ->with('user')->get()
                 ->reject(fn (Mahasiswa $m) => $akademik->transisi($m))
                 ->each(function (Mahasiswa $m) use ($p, &$n) {
-                    $m->user?->notify(new Pemberitahuan('Pengajuan judul dibuka', "Pengajuan judul skripsi dibuka {$p->rentang()}.", route('mahasiswa.skripsi'), 'send'));
+                    $m->user?->notify(Pemberitahuan::dari('judul_dibuka', ['rentang' => $p->rentang()], route('mahasiswa.skripsi'), 'send'));
                     $n++;
                 });
         }
@@ -180,9 +180,9 @@ class LayananJudul
         $this->akun->untukDosen($pp);
 
         $mhs = $p->mahasiswa;
-        $mhs->user?->notify(new Pemberitahuan('Judul disetujui', "Judul Anda disetujui. PU: {$pu->nama_lengkap}, PP: {$pp->nama_lengkap}. Silakan mulai bimbingan proposal.", route('mahasiswa.skripsi'), 'check-circle'));
+        $mhs->user?->notify(Pemberitahuan::dari('judul_setuju', ['pu' => $pu->nama_lengkap, 'pp' => $pp->nama_lengkap], route('mahasiswa.skripsi'), 'check-circle'));
         foreach (['Pembimbing Utama' => $pu, 'Pembimbing Pendamping' => $pp] as $label => $d) {
-            $d->user?->notify(new Pemberitahuan('Mahasiswa bimbingan baru', "Anda ditetapkan sebagai {$label} untuk {$mhs->nama} ({$mhs->nim}): \"{$p->judul}\".", route('dosen.bimbingan'), 'users'));
+            $d->user?->notify(Pemberitahuan::dari('bimbingan_baru', ['peran' => $label, 'mahasiswa' => "{$mhs->nama} ({$mhs->nim})", 'judul_skripsi' => $p->judul], route('dosen.bimbingan'), 'users'));
         }
 
         return $skripsi;
@@ -192,9 +192,9 @@ class LayananJudul
     {
         abort_unless($p->status === StatusJudul::Diajukan && in_array($status, [StatusJudul::Revisi, StatusJudul::Ditolak], true), 422);
         $p->update(['status' => $status, 'catatan' => $catatan, 'diputuskan_oleh' => $koord->id, 'diputuskan_at' => now()]);
-        $p->mahasiswa->user?->notify(new Pemberitahuan(
-            $status === StatusJudul::Revisi ? 'Judul perlu revisi' : 'Judul ditolak',
-            "Catatan Koordinator Skripsi: {$catatan}", route('mahasiswa.skripsi'), 'send'));
+        $p->mahasiswa->user?->notify(Pemberitahuan::dari('judul_kembali', [
+            'status' => $status === StatusJudul::Revisi ? 'Judul perlu revisi' : 'Judul ditolak', 'catatan' => $catatan,
+        ], route('mahasiswa.skripsi'), 'send'));
     }
 
     /** Ganti PU atau PP pada skripsi aktif (riwayat lama tetap tersimpan). */

@@ -27,6 +27,10 @@ class Asisten extends Component
     #[Locked]
     public ?string $halaman = null;
 
+    /** Di dalam aplikasi (bukan beranda publik): di HP tombol pindah ke bilah atas & menu laci, tidak melayang. */
+    #[Locked]
+    public bool $aplikasi = false;
+
     public function mount(): void
     {
         $this->halaman = request()->route()?->getName();

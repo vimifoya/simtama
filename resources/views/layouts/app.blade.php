@@ -27,6 +27,7 @@
         <button type="button" @click="laci = true" class="btn btn-line btn-icon !h-9 !w-9" aria-label="Buka menu"><x-ikon n="menu" /></button>
         <a href="{{ route('dashboard') }}"><x-logo /></a>
         <span class="ml-auto"></span>
+        <button type="button" @click="Livewire.dispatch('asisten-buka')" class="btn btn-line btn-icon !h-9 !w-9" aria-label="Tanya SIMTAMA"><x-ikon n="sparkles" size="17" /></button>
         <x-tombol-pasang jenis="ikon-gelap" />
         <a href="{{ route('notifikasi.index') }}" wire:navigate data-tur="lonceng" class="relative btn btn-line btn-icon !h-9 !w-9" aria-label="Notifikasi{{ $belumDibaca ? ', '.$belumDibaca.' belum dibaca' : '' }}">
             <x-ikon n="bell" size="17" />
@@ -51,21 +52,44 @@
         </div>
 
         <nav class="flex-1 overflow-y-auto scroll-halus px-3 pb-3 space-y-0.5 relative" aria-label="Menu utama" data-tur="menu">
-            @php($lencana = \App\Support\Tugas::perMenu($user))
+            @php
+                $lencana = \App\Support\Tugas::perMenu($user);
+                $tutupMenu = (array) $user->preferensi('menu_tutup', []);
+                $nLencana = fn ($i) => $lencana[rtrim((string) parse_url(route($i['route']), PHP_URL_PATH), '/')] ?? 0;
+            @endphp
+            <div x-data="{ tutup: @js(array_values($tutupMenu)), lipat(g) { this.tutup = this.tutup.includes(g) ? this.tutup.filter(x => x !== g) : [...this.tutup, g]; fetch('{{ route('preferensi.menu') }}', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify({ tutup: this.tutup }) }); } }">
             @foreach ($menuUser as $g)
-                <div class="px-3 pt-4 pb-1.5 text-[10.5px] uppercase tracking-[.1em] text-navy-300 font-bold">{{ $g['grup'] }}</div>
+                @php
+                    $adaAktif = collect($g['item'])->contains(fn ($i) => request()->routeIs($i['aktif']) || $i['route'] === $nav['induk']);
+                    $bisaLipat = $g['grup'] !== 'Utama';
+                    $tertutup = $bisaLipat && ! $adaAktif && in_array($g['grup'], $tutupMenu, true);
+                    $jumlahGrup = collect($g['item'])->sum($nLencana);
+                @endphp
+                @if ($bisaLipat)
+                    <button type="button" @click="lipat(@js($g['grup']))" class="group/grup w-full flex items-center gap-1.5 px-3 pt-4 pb-1.5 text-[10.5px] uppercase tracking-[.1em] text-navy-300 hover:text-navy-100 font-bold text-left" :aria-expanded="!tutup.includes(@js($g['grup'])) || {{ $adaAktif ? 'true' : 'false' }}">
+                        <span class="flex-1 truncate">{{ $g['grup'] }}</span>
+                        @if ($jumlahGrup)<span x-show="tutup.includes(@js($g['grup'])) && ! {{ $adaAktif ? 'true' : 'false' }}" @style(['display: none' => ! $tertutup]) class="min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-navy text-[10px] font-extrabold tabular-nums inline-flex items-center justify-center normal-case tracking-normal">{{ $jumlahGrup > 99 ? '99+' : $jumlahGrup }}</span>@endif
+                        <x-ikon n="chevron-down" size="13" class="transition-transform opacity-60 group-hover/grup:opacity-100" ::class="tutup.includes({{ \Illuminate\Support\Js::from($g['grup']) }}) && ! {{ $adaAktif ? 'true' : 'false' }} && '-rotate-90'" />
+                    </button>
+                @else
+                    <div class="px-3 pt-4 pb-1.5 text-[10.5px] uppercase tracking-[.1em] text-navy-300 font-bold">{{ $g['grup'] }}</div>
+                @endif
+                <div class="space-y-0.5" @if ($bisaLipat && ! $adaAktif) x-show="!tutup.includes(@js($g['grup']))" @endif @style(['display: none' => $tertutup])>
                 @foreach ($g['item'] as $i)
                     <a href="{{ route($i['route']) }}" wire:navigate.hover data-tur="menu:{{ $i['route'] }}" @class(['navlink', 'navlink-on' => request()->routeIs($i['aktif']) || $i['route'] === $nav['induk']])>
                         <x-ikon :n="$i['ikon']" size="17" class="opacity-90" /><span class="flex-1 min-w-0 truncate">{{ $i['label'] }}</span>
-                        @if ($n = $lencana[rtrim((string) parse_url(route($i['route']), PHP_URL_PATH), '/')] ?? 0)
+                        @if ($n = $nLencana($i))
                             <span class="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-gold text-navy text-[11px] font-extrabold tabular-nums inline-flex items-center justify-center" title="{{ $n }} perlu ditindaklanjuti">{{ $n > 99 ? '99+' : $n }}</span>
                         @endif
                     </a>
                 @endforeach
+                </div>
             @endforeach
+            </div>
             <div class="px-3 pt-4 pb-1.5 text-[10.5px] uppercase tracking-[.1em] text-navy-300 font-bold">Lainnya</div>
             <a href="{{ route('panduan.index') }}" wire:navigate.hover data-tur="menu:panduan.index" @class(['navlink', 'navlink-on' => request()->routeIs('panduan.index') || $nav['induk'] === 'panduan.index'])><x-ikon n="help" size="17" class="opacity-90" />Pusat panduan</a>
             <a href="{{ route('panduan.alur') }}" wire:navigate.hover data-tur="menu:panduan.alur" @class(['navlink', 'navlink-on' => request()->routeIs('panduan.alur')])><x-ikon n="map" size="17" class="opacity-90" />Peta alur skripsi</a>
+            <button type="button" @click="laci = false; Livewire.dispatch('asisten-buka')" class="navlink w-full text-left lg:hidden"><x-ikon n="sparkles" size="17" class="opacity-90" />Tanya SIMTAMA</button>
             <a href="{{ route('beranda') }}" class="navlink"><x-ikon n="globe" size="17" class="opacity-90" />Beranda publik</a>
         </nav>
 
@@ -142,13 +166,13 @@
                 @if ($belumDibaca)<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-navy text-[10.5px] font-extrabold flex items-center justify-center ring-2 ring-white">{{ $belumDibaca > 9 ? '9+' : $belumDibaca }}</span>@endif
             </a>
         </header>
-        <main class="px-4 md:px-6 py-3 pb-10">
+        <main class="px-4 md:px-6 py-3 pb-10 lg:pb-24">
             {{ $slot }}
         </main>
     </div>
 </div>
 <x-toast />
-<livewire:asisten />
+<livewire:asisten :aplikasi="true" />
 <x-petunjuk-pasang />
 {{-- Perbesar foto: elemen apa pun memanggil $dispatch('lihat-foto', { src, nama }). --}}
 <div x-data="{ src: null, nama: '' }" @lihat-foto.window="src = $event.detail.src; nama = $event.detail.nama" @keydown.escape.window="src = null"

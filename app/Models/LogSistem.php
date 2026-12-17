@@ -79,7 +79,7 @@ class LogSistem extends Model
     ];
 
     /** Kunci yang isinya tidak pernah dicatat. */
-    public const RAHASIA = '/(password|sandi|token|secret|rahasia|private|privat|api_?key|refresh|vapid|kredensial|remember)/i';
+    public const RAHASIA = '/(password|sandi|token|secret|rahasia|private|privat|api_?key|refresh|vapid|kredensial|remember|oauth)/i';
 
     /** Jalankan tanpa pencatatan model otomatis (mis. koreksi admin yang dicatat sendiri). */
     public static function tanpa(callable $f): mixed

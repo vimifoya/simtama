@@ -2,8 +2,10 @@
 
 namespace App\Notifications;
 
+use App\Support\TemplatPesan;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
@@ -25,8 +27,25 @@ class Pemberitahuan extends Notification implements ShouldQueue
         public string $ikon = 'bell',
     ) {}
 
+    /** Notifikasi dari templat yang bisa diubah admin (App\Support\TemplatPesan). */
+    public static function dari(string $kode, array $data, ?string $url = null, string $ikon = 'bell'): self
+    {
+        [$judul, $pesan] = TemplatPesan::isi($kode, $data);
+
+        return new self($judul, $pesan, $url, $ikon);
+    }
+
+    /** {nama} diisi nama penerima. */
+    protected function untuk(object $notifiable, string $teks): string
+    {
+        return str_replace('{nama}', (string) ($notifiable->name ?? 'Bapak/Ibu'), $teks);
+    }
+
     public function via(object $notifiable): array
     {
+        if ($notifiable instanceof AnonymousNotifiable) {
+            return ['mail']; // alamat di luar akun (mis. email lama setelah diganti)
+        }
         $via = filled($notifiable->email ?? null) ? ['database', 'mail'] : ['database'];
         // Push ke perangkat yang sudah mengaktifkan notifikasi (PWA).
         if (method_exists($notifiable, 'pushSubscriptions') && $notifiable->pushSubscriptions()->exists()) {
@@ -44,16 +63,22 @@ class Pemberitahuan extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $m = (new MailMessage)->subject($this->judul.' · SIMTAMA')->greeting('Halo, '.$notifiable->name)->line($this->pesan);
+        $m = (new MailMessage)->subject($this->untuk($notifiable, $this->judul).' · SIMTAMA')
+            ->greeting($this->untuk($notifiable, TemplatPesan::ganti(TemplatPesan::email('templat.email.salam'), [])))
+            ->line($this->untuk($notifiable, $this->pesan));
+        if ($this->url) {
+            $m->action('Buka SIMTAMA', $this->url);
+        }
 
-        return $this->url ? $m->action('Buka SIMTAMA', $this->url) : $m;
+        return $m->salutation(str_replace("\n", "  \n", TemplatPesan::ganti(TemplatPesan::email('templat.email.penutup'), [])))
+            ->line(TemplatPesan::ganti(TemplatPesan::email('templat.email.kaki'), []));
     }
 
     public function toWebPush(object $notifiable, mixed $notification = null): WebPushMessage
     {
         return (new WebPushMessage)
-            ->title($this->judul)
-            ->body(Str::limit($this->pesan, 160))
+            ->title($this->untuk($notifiable, $this->judul))
+            ->body(Str::limit($this->untuk($notifiable, $this->pesan), 160))
             ->icon(asset('img/ikon-192.png'))
             ->badge(asset('img/badge-96.png'))
             ->tag('simtama-'.md5($this->judul.$this->url))
@@ -63,6 +88,6 @@ class Pemberitahuan extends Notification implements ShouldQueue
 
     public function toArray(object $notifiable): array
     {
-        return ['judul' => $this->judul, 'pesan' => $this->pesan, 'url' => $this->url, 'ikon' => $this->ikon];
+        return ['judul' => $this->untuk($notifiable, $this->judul), 'pesan' => $this->untuk($notifiable, $this->pesan), 'url' => $this->url, 'ikon' => $this->ikon];
     }
 }

@@ -163,6 +163,16 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
   Tombol `x-tombol-pasang` jenis ikon/ikon-gelap (bar atas, kepala halaman, beranda publik), menu (menu profil), banner (beranda, bisa ditutup, localStorage).
 - Tombol Kembali + jejak halaman di kepala `layouts.app`: `App\Support\Navigasi::untuk` (halaman menu sidebar akun itu = tanpa Kembali, jejak grup › halaman; turunan → induk dari `Navigasi::induk()` (string atau closure → route / [route, param]); halaman lain → Beranda). Halaman turunan baru: tambahkan induknya di peta itu, jangan membuat tautan kembali sendiri di view.
 - Halaman mahasiswa/dosen tidak memakai role middleware: komponen mengecek `user->mahasiswa`/`user->dosen` (403 bila tidak ada).
+- Menu samping: `App\Support\Menu` (grup per peran, satu rute hanya muncul sekali: kemunculan pertama menang). Grup bisa dilipat (bukan "Utama"), status lipat per akun di `users.preferensi.menu_tutup`
+  (POST `/preferensi/menu`), grup berisi halaman aktif selalu terbuka, lipatan menampilkan jumlah lencana. Asisten: tombol bulat kecil, memudar saat menggulir/mengetik/ada modal, bisa disembunyikan ke tab tepi kanan
+  (localStorage `asisten.sembunyi`); di HP aplikasi tombol mengambang disembunyikan, dibuka dari bar atas / laci ("Tanya SIMTAMA") lewat event `asisten-buka`.
+- Masuk dengan Google: `App\Support\KlienGoogle` (client OAuth di pengaturan `google.oauth` terenkripsi, fallback `.env`; dipakai juga Google Drive), diisi admin di Pengaturan → Akun & login (kartu Client Google + redirect URI).
+  `Auth\GoogleController` (laravel/socialite): hanya mencocokkan akun yang ada (google_id, lalu email), tidak pernah membuat akun; tombol tampil bila `login.google` + client ada. Profil: Hubungkan/Putuskan.
+  Email akun diganti → `google_id` dilepas + pemberitahuan ke email lama & baru (`User::booted`).
+- Kebijakan privasi (UU PDP): `App\Support\Privasi` (pengaturan `privasi.wajib/versi/judul/isi`, kartu di Akun & login), halaman publik `/kebijakan-privasi`, persetujuan di aktivasi QR (`setuju_privasi`) dan
+  `/privasi/setuju` (middleware `PastikanAkunAktif` mengarahkan akun yang belum setuju versi terbaru; naikkan versi = semua setuju ulang). `users.privasi_setuju_at/privasi_versi`. `config('simtama.privasi')` dimatikan di `Tests\TestCase`.
+- Templat pesan notifikasi: `App\Support\TemplatPesan::DAFTAR` (kode → judul/isi bawaan + variabel `{nama}` `{prodi}` …), diubah admin di Pengaturan → Notifikasi (`Pengaturan\Notifikasi`, pratinjau, kembalikan),
+  disimpan di pengaturan `templat.{kode}`; salam/penutup/kaki email `templat.email.*`. Kirim dengan `Pemberitahuan::dari(kode, data, url, ikon)`; pesan baru: tambahkan kode di DAFTAR, jangan menulis teks di layanan.
 
 ## Perintah
 - `composer install && npm install && npm run build`

@@ -38,6 +38,8 @@ return [
     // Syarat KBK (MK pilihan) & periode pengajuan judul; dimatikan di tes kecuali tes khususnya.
     'syarat_kbk' => true,
     'periode_judul' => true,
+    // Persetujuan kebijakan privasi (UU PDP); dimatikan di tes kecuali PrivasiTest.
+    'privasi' => true,
 
     // Pencatatan otomatis perubahan data ke Log sistem (dimatikan di tes kecuali LogSistemTest).
     'log_model' => true,

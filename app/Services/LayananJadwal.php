@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Notifications\Pemberitahuan;
 use App\Support\KalenderKerja;
 use App\Support\Pengaturan;
+use App\Support\TemplatPesan;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -483,10 +484,10 @@ class LayananJadwal
         $teks = $this->teksPerubahan($r, $u->fresh());
         LogSistem::catat('ujian', 'ubah', "Jadwal {$u->jenis->singkat()} {$u->skripsi->mahasiswa->nama}: {$r->label()}. Alasan: {$r->alasan}", $u, ['jadwal' => $lama['mulai']?->format('Y-m-d H:i'), 'ruang' => $lama['ruang']], ['jadwal' => $r->mulai_baru?->format('Y-m-d H:i'), 'ruang' => $r->ruang_baru]);
         // Pindah sudah dikabari jadwalkan(); tindakan lain dikabari di sini. Semua penerima mendapat alasan.
-        $judul = 'Perubahan jadwal '.$u->jenis->singkat().' '.$u->skripsi->mahasiswa->nama;
-        $u->skripsi->mahasiswa->user?->notify(new Pemberitahuan($judul, $teks, route('mahasiswa.ujian'), 'calendar'));
+        $isi = ['jenis' => $u->jenis->singkat(), 'mahasiswa' => $u->skripsi->mahasiswa->nama, 'rincian' => $teks, 'alasan' => $r->alasan];
+        $u->skripsi->mahasiswa->user?->notify(Pemberitahuan::dari('jadwal_ubah', $isi, route('mahasiswa.ujian'), 'calendar'));
         foreach ($u->dosen()->with('dosen.user')->get() as $d) {
-            $d->dosen->user?->notify(new Pemberitahuan($judul, $teks, route('dosen.ujian'), 'calendar'));
+            $d->dosen->user?->notify(Pemberitahuan::dari('jadwal_ubah', $isi, route('dosen.ujian'), 'calendar'));
         }
 
         return $r;
@@ -532,7 +533,8 @@ class LayananJadwal
 
         if (! DB::table('pengingat_tenggat')->where('kunci', "kesediaan:buka:{$p->id}")->exists()) {
             if ($sekali('buka')) {
-                $kirim('Isi kesediaan menguji', "Isi kesediaan untuk seminar {$masa}, lalu tekan \"Kesediaan saya sudah sesuai\".", false);
+                [$judul, $pesan] = TemplatPesan::isi('kesediaan_buka', ['masa' => $masa]);
+                $kirim($judul, $pesan, false);
             }
 
             return $n;

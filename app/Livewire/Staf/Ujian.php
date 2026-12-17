@@ -15,7 +15,7 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /** Staf prodi: verifikasi berkas pendaftar seminar & menyusun jadwal per periode. */
-#[Title('Kelola seminar')]
+#[Title('Seminar & sidang')]
 class Ujian extends Component
 {
     #[Url]

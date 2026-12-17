@@ -60,6 +60,17 @@
             <div class="card-head"><span class="card-ikon"><x-ikon n="bell" size="16" /></span><div><div class="card-title">Notifikasi di perangkat</div><div class="card-sub">Pemberitahuan langsung di HP atau laptop ini</div></div></div>
             <x-tombol-push mode="semua" />
         </section>
+        @if (pengaturan('login.google') && \App\Support\KlienGoogle::ada())
+            <section class="card">
+                <div class="card-head"><span class="card-ikon"><x-ikon n="key" size="16" /></span><div><div class="card-title">Masuk dengan Google</div><div class="card-sub">{{ $user->google_id ? 'Terhubung: '.($user->google_email ?: 'akun Google') : 'Belum terhubung' }}</div></div></div>
+                @if ($user->google_id)
+                    <form method="post" action="{{ route('auth.google.putuskan') }}" onsubmit="return confirm('Putuskan sambungan Google?')" class="flex justify-end">@csrf<button class="btn btn-ghost btn-sm">Putuskan</button></form>
+                @else
+                    <p class="text-[12.5px] text-slate-500">Hubungkan bila email Google Anda berbeda dengan email akun ini.</p>
+                    <div class="flex justify-end mt-2"><a href="{{ route('auth.google', ['hubung' => 1]) }}" class="btn btn-sm">Hubungkan Google</a></div>
+                @endif
+            </section>
+        @endif
         <section class="card">
             <div class="card-head">
                 <span class="card-ikon"><x-ikon n="lock" size="16" /></span>

@@ -120,8 +120,7 @@ class LayananPengingat
         $tgl = $t['batas']->translatedFormat('j F Y');
         $m = $t['skripsi']->mahasiswa;
 
-        $m->user?->notify(new Pemberitahuan(
-            'Tenggat '.$kapan, ucfirst($t['apa'])." jatuh pada {$tgl} ({$kapan}).", $t['url'], 'clock'));
+        $m->user?->notify(Pemberitahuan::dari('tenggat', ['apa' => ucfirst($t['apa']), 'tanggal' => $tgl, 'kapan' => $kapan], $t['url'], 'clock'));
         foreach ($t['skripsi']->pembimbingAktif as $pb) {
             $pb->dosen?->user?->notify(new Pemberitahuan(
                 'Tenggat mahasiswa bimbingan', "{$m->nama} ({$m->nim}): {$t['apa']} jatuh pada {$tgl} ({$kapan}).", $t['url_dosen'], 'clock'));

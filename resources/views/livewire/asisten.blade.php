@@ -1,4 +1,17 @@
-<div class="fixed z-50 right-3 bottom-3 sm:right-5 sm:bottom-5 print:hidden" x-data="{ gulir() { this.$nextTick(() => { const b = this.$refs.isi; if (b) b.scrollTop = b.scrollHeight }) } }" x-on:asisten-gulir.window="gulir()">
+{{-- Tombol Asisten minggir sendiri: memudar saat menggulir, saat mengetik, dan saat jendela/modal terbuka; bisa disembunyikan jadi tab tipis di tepi kanan. --}}
+<div class="fixed z-50 right-3 bottom-3 sm:right-5 sm:bottom-5 print:hidden"
+     x-data="{
+        gulirkan: false, ketik: false, modal: false, sembunyi: localStorage.getItem('asisten.sembunyi') === '1', t: null,
+        get minggir() { return this.gulirkan || this.ketik || this.modal },
+        gulir() { this.$nextTick(() => { const b = this.$refs.isi; if (b) b.scrollTop = b.scrollHeight }) },
+        cekModal() { this.modal = [...document.querySelectorAll('.fixed.inset-0, [aria-modal=true]')].some(e => ! this.$root.contains(e) && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden') },
+        atur(v) { this.sembunyi = v; localStorage.setItem('asisten.sembunyi', v ? '1' : '0') },
+     }"
+     x-init="setInterval(() => cekModal(), 700)"
+     x-on:scroll.window.passive="gulirkan = true; clearTimeout(t); t = setTimeout(() => gulirkan = false, 800)"
+     x-on:focusin.window="ketik = ! $root.contains($event.target) && $event.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select, [contenteditable]')"
+     x-on:focusout.window="ketik = false"
+     x-on:asisten-gulir.window="gulir()">
     @if ($buka)
         <section class="w-[min(92vw,380px)] h-[min(70vh,560px)] flex flex-col rounded-2xl bg-white shadow-2xl shadow-navy/30 ring-1 ring-slate-200 overflow-hidden animate-muncul" aria-label="Asisten SIMTAMA" x-init="gulir()">
             <header class="flex items-center gap-2.5 px-3.5 py-2.5 bg-navy text-white border-t-[3px] border-gold">
@@ -49,9 +62,18 @@
             @if ($kontak)<a href="{{ $kontak }}" class="text-center text-[11.5px] text-slate-500 hover:text-navy py-1.5 border-t border-slate-100 bg-white">Belum terjawab? Hubungi Staf Prodi</a>@endif
         </section>
     @else
-        <button type="button" wire:click="$set('buka', true)" data-tur="asisten" class="group flex items-center gap-2 h-12 pl-3 pr-4 rounded-full bg-navy text-white shadow-xl shadow-navy/30 ring-2 ring-gold/80 hover:bg-navy-700" aria-label="Tanya SIMTAMA">
-            <span class="w-7 h-7 rounded-full bg-gold text-navy flex items-center justify-center"><x-ikon n="sparkles" size="15" /></span>
-            <span class="text-[13.5px] font-bold hidden sm:inline">Tanya SIMTAMA</span>
-        </button>
+        <div @class(['relative group/asisten transition duration-200', 'hidden lg:block' => $aplikasi])
+             :class="minggir && 'opacity-0 scale-75 pointer-events-none'" x-show="! sembunyi">
+            <button type="button" wire:click="$set('buka', true)" data-tur="asisten" title="Tanya SIMTAMA"
+                    class="w-12 h-12 rounded-full bg-navy text-gold shadow-xl shadow-navy/30 ring-2 ring-gold/80 hover:bg-navy-700 flex items-center justify-center" aria-label="Tanya SIMTAMA">
+                <x-ikon n="sparkles" size="20" />
+            </button>
+            <button type="button" @click="atur(true)" title="Sembunyikan" aria-label="Sembunyikan tombol asisten"
+                    class="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-white text-slate-500 ring-1 ring-slate-200 shadow flex items-center justify-center opacity-0 group-hover/asisten:opacity-100 focus:opacity-100 hover:text-navy">
+                <x-ikon n="x" size="11" />
+            </button>
+        </div>
+        <button type="button" x-show="sembunyi" x-cloak @click="atur(false)" title="Tampilkan Asisten SIMTAMA" aria-label="Tampilkan tombol asisten"
+                @class(['fixed right-0 bottom-24 w-2.5 h-14 rounded-l-md bg-navy ring-1 ring-gold/70 hover:w-4 transition-all', 'hidden lg:block' => $aplikasi])></button>
     @endif
 </div>

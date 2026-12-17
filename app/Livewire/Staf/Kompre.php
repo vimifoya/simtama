@@ -15,7 +15,7 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /** Staf prodi: verifikasi berkas, penguji & jadwal, nilai Kompre, catat data lama. */
-#[Title('Kelola Kompre')]
+#[Title('Kompre')]
 class Kompre extends Component
 {
     #[Url]

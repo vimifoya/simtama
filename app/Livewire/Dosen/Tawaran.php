@@ -11,7 +11,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /** Dosen: kelola judul tawaran dan pilih mahasiswa peminat. */
-#[Title('Tawaran judul')]
+#[Title('Tawaran judul saya')]
 class Tawaran extends Component
 {
     public bool $form = false;

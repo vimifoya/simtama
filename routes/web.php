@@ -12,6 +12,7 @@ use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\LogSistemController;
 use App\Http\Controllers\MasukSebagaiController;
 use App\Http\Controllers\PanduanController;
+use App\Http\Controllers\PrivasiController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Publik\ArsipController;
 use App\Http\Controllers\Publik\BerandaController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\PushController;
 use App\Http\Controllers\UjianController;
 use App\Livewire;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // ---- Publik -----------------------------------------------------------------
@@ -28,6 +30,7 @@ Route::get('/pengumuman/{pengumuman}', [BerandaController::class, 'pengumuman'])
 Route::get('/unduh/panduan', [BerkasController::class, 'panduan'])->name('unduh.panduan');
 Route::get('/unduh/{unduhan}', [BerkasController::class, 'unduhan'])->name('unduh.show');
 Route::get('/verifikasi/{kode}', [AccController::class, 'verifikasi'])->name('verifikasi');
+Route::get('/kebijakan-privasi', [PrivasiController::class, 'kebijakan'])->name('privasi.kebijakan');
 Route::get('/aktivasi/{kode}', [AktivasiController::class, 'show'])->middleware('throttle:30,1')->name('aktivasi');
 Route::post('/aktivasi', [AktivasiController::class, 'store'])->middleware('throttle:10,1')->name('aktivasi.store');
 Route::get('/aktivasi-transisi/{kode}', [AktivasiController::class, 'showTransisi'])->middleware('throttle:30,1')->name('aktivasi.transisi');
@@ -37,6 +40,8 @@ Route::post('/aktivasi-transisi', [AktivasiController::class, 'storeTransisi'])-
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::post('/peran', [DashboardController::class, 'gantiPeran'])->name('peran.ganti');
+    Route::get('/privasi/setuju', [PrivasiController::class, 'formulir'])->name('privasi.setuju');
+    Route::post('/privasi/setuju', [PrivasiController::class, 'setuju'])->name('privasi.simpan');
     Route::middleware('permission:kelola-akun|kelola-master')->prefix('akun/kartu')->name('akun.kartu')->group(function () {
         Route::get('/', [KartuAkunController::class, 'show']);
         Route::get('/csv', [KartuAkunController::class, 'csv'])->name('.csv');
@@ -61,6 +66,12 @@ Route::middleware('auth')->group(function () {
     // Panduan penggunaan: tur interaktif, Pusat Panduan, peta alur.
     Route::get('/tur/{kunci}', [PanduanController::class, 'tur'])->name('tur');
     Route::post('/tur/{kunci}/selesai', [PanduanController::class, 'turSelesai'])->name('tur.selesai');
+    Route::post('/preferensi/menu', function (Request $r) {
+        $grup = array_values(array_unique(array_filter((array) $r->input('tutup'), fn ($g) => is_string($g) && mb_strlen($g) <= 40)));
+        $r->user()->aturPreferensi('menu_tutup', array_slice($grup, 0, 30));
+
+        return response()->noContent();
+    })->name('preferensi.menu');
     Route::livewire('/panduan', Livewire\Panduan\Pusat::class)->name('panduan.index');
     Route::get('/panduan/alur', [PanduanController::class, 'alur'])->name('panduan.alur');
     Route::get('/panduan/unduh', [PanduanController::class, 'pdfPeran'])->name('panduan.pdf-peran');
@@ -178,6 +189,7 @@ Route::middleware('auth')->group(function () {
         Route::livewire('/akademik', Livewire\Pengaturan\Akademik::class)->middleware('permission:kelola-pengaturan')->name('akademik');
         Route::livewire('/judul-bimbingan', Livewire\Pengaturan\JudulBimbingan::class)->middleware('permission:kelola-pengaturan')->name('judul');
         Route::livewire('/akun-login', Livewire\Pengaturan\AkunLogin::class)->middleware('permission:kelola-pengaturan')->name('akun');
+        Route::livewire('/notifikasi', Livewire\Pengaturan\Notifikasi::class)->middleware('permission:kelola-pengaturan')->name('notifikasi');
         Route::livewire('/penyimpanan', Livewire\Pengaturan\Penyimpanan::class)->middleware('permission:kelola-penyimpanan')->name('penyimpanan');
     });
 });

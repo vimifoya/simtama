@@ -16,7 +16,7 @@ use Livewire\Component;
 use Livewire\WithFileUploads;
 
 /** Prodi mengatur syarat berkas per jenis ujian & jalur, plus aturan seminar (ruang, durasi, audiens). */
-#[Title('Syarat & aturan seminar')]
+#[Title('Seminar & syarat')]
 class Syarat extends Component
 {
     use WithFileUploads;

@@ -29,7 +29,7 @@
                                 @break
                             @case('teks_panjang')
                                 <label class="label">{{ $i['label'] }}</label>
-                                <textarea wire:model="{{ $m }}" rows="2" class="field"></textarea>
+                                <textarea wire:model="{{ $m }}" rows="{{ $i['baris'] ?? 2 }}" class="field"></textarea>
                                 @break
                             @case('tanggal')
                                 <label class="label">{{ $i['label'] }}</label>

@@ -188,6 +188,11 @@ class Pengaturan
         'laporan.bulan_macet' => 6,
 
         // Login: salah sandi n kali per akun → dikunci m menit.
+        'login.google' => false, // tombol "Masuk dengan Google" (perlu client OAuth Google)
+        'privasi.wajib' => true, // persetujuan pengolahan data pribadi (UU PDP) saat daftar & login pertama
+        'privasi.versi' => '1',
+        'privasi.judul' => 'Kebijakan Privasi SIMTAMA',
+        'privasi.isi' => "SIMTAMA dikelola Program Studi Informatika Universitas Bengkulu untuk administrasi tugas akhir mahasiswa.\n\n**Data yang dikumpulkan**\n- Identitas: nama, NPM/NIP, tanggal lahir, foto profil.\n- Kontak: email dan nomor HP/WhatsApp.\n- Akademik: SKS, IPK, transkrip, nilai, judul, berkas skripsi, dan riwayat bimbingan.\n\n**Tujuan pengolahan**\n- Proses pendaftaran Kompre, judul, bimbingan, seminar, sidang, dan kelulusan.\n- Pemberitahuan lewat email, aplikasi, dan notifikasi perangkat.\n- Rekap dan pelaporan prodi (akreditasi) tanpa membuka data pribadi ke publik.\n\n**Yang dapat melihat data**\n- Staf Prodi, Koordinator Skripsi, Koordinator Prodi, dosen pembimbing, penguji, dan Dosen PA sesuai tugasnya.\n- Judul dan abstrak skripsi yang sudah lulus dapat tampil di arsip publik tanpa NPM.\n\n**Penyimpanan dan keamanan**\n- Berkas disimpan di penyimpanan prodi dengan akses terbatas; sandi disimpan terenkripsi.\n- Data disimpan selama diperlukan untuk administrasi akademik dan arsip prodi.\n\n**Hak Anda**\n- Melihat dan memperbarui data diri di halaman profil.\n- Meminta koreksi atau penghapusan data yang tidak lagi diperlukan melalui Staf Prodi.\n\nPertanyaan tentang data pribadi dapat disampaikan ke Staf Prodi.",
         'akun.login_maks_salah' => 5,
         'akun.login_kunci_menit' => 15,
 

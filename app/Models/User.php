@@ -4,12 +4,14 @@ namespace App\Models;
 
 use App\Enums\Peran;
 use App\Models\Concerns\DicatatLog;
+use App\Notifications\Pemberitahuan;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Notification;
 use NotificationChannels\WebPush\HasPushSubscriptions;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -27,6 +29,30 @@ class User extends Authenticatable
     ];
 
     protected $hidden = ['password', 'remember_token'];
+
+    protected static function booted(): void
+    {
+        // Email diganti → sambungan Google lama diputus (Google dengan email baru tersambung lagi saat masuk), kabari email lama & baru.
+        static::updating(function (User $u) {
+            if ($u->isDirty('email') && ! $u->isDirty('google_id') && $u->google_id) {
+                $u->google_id = null;
+                $u->google_email = null;
+            }
+        });
+        static::updated(function (User $u) {
+            if (! $u->wasChanged('email')) {
+                return;
+            }
+            $lama = $u->getOriginal('email');
+            $pesan = 'Email akun SIMTAMA '.$u->username.' diganti'.($u->email ? ' menjadi '.$u->email : '').'. Bila Anda tidak memintanya, hubungi Staf Prodi.';
+            if (filled($u->email)) {
+                $u->notify(new Pemberitahuan('Email akun diganti', $pesan, route('profile.edit'), 'mail'));
+            }
+            if (filled($lama) && $lama !== $u->email) {
+                Notification::route('mail', $lama)->notify(new Pemberitahuan('Email akun diganti', $pesan));
+            }
+        });
+    }
 
     protected function casts(): array
     {

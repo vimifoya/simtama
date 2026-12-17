@@ -23,6 +23,7 @@ use App\Models\User;
 use App\Notifications\Pemberitahuan;
 use App\Support\KalenderKerja;
 use App\Support\Pengaturan;
+use App\Support\TemplatPesan;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
@@ -480,11 +481,9 @@ class LayananUjian
                 $u->dosen()->create(['dosen_id' => $d->id, 'peran' => $peran, 'ditetapkan_oleh' => $oleh->id]);
                 if (($lama[$peran] ?? null) !== $d->id) {
                     $m = $u->skripsi->mahasiswa;
-                    $d->user?->notify(new Pemberitahuan(
-                        'Penguji '.$u->jenis->singkat(),
-                        'Anda ditetapkan sebagai '.strtolower(Ujian::PERAN[$peran])." {$u->jenis->label()} {$m->nama} ({$m->nim}). Tandai tanggal yang tidak bisa di halaman Ujian saya.",
-                        route('dosen.ujian'), 'award',
-                    ));
+                    $d->user?->notify(Pemberitahuan::dari('penguji', [
+                        'peran' => strtolower(Ujian::PERAN[$peran]), 'jenis' => $u->jenis->label(), 'mahasiswa' => "{$m->nama} ({$m->nim})",
+                    ], route('dosen.kesediaan'), 'award'));
                 }
             }
             if ($u->status === StatusUjian::Terverifikasi) {
@@ -579,13 +578,11 @@ class LayananUjian
         $m = $u->skripsi->mahasiswa;
         $waktu = $mulai->translatedFormat('l, j F Y H:i');
         $batas = $this->batasNaskah($u);
-        $this->kabariMahasiswa($u, ($ubah ? 'Jadwal diubah: ' : 'Jadwal ').$u->jenis->label(), "{$waktu}, {$ruang}. Serahkan naskah fisik ke 2 pembimbing dan 2 penguji paling lambat {$batas->translatedFormat('l, j F Y')}.");
+        [$judul, $pesan] = TemplatPesan::isi('jadwal_mhs', ['jenis' => $u->jenis->label(), 'waktu' => $waktu, 'ruang' => $ruang, 'batas_naskah' => $batas->translatedFormat('l, j F Y')]);
+        $this->kabariMahasiswa($u, ($ubah ? 'Jadwal diubah: ' : '').$judul, $pesan);
         foreach ($u->dosen()->with('dosen.user')->get() as $d) {
-            $d->dosen->user?->notify(new Pemberitahuan(
-                ($ubah ? 'Jadwal diubah: ' : 'Jadwal ').$u->jenis->singkat()." {$m->nama}",
-                "{$waktu}, {$ruang}. Anda sebagai ".strtolower($d->peranLabel()).'.',
-                route('dosen.ujian'), 'calendar',
-            ));
+            [$judul, $pesan] = TemplatPesan::isi('jadwal_dosen', ['jenis' => $u->jenis->singkat(), 'mahasiswa' => $m->nama, 'waktu' => $waktu, 'ruang' => $ruang, 'peran' => strtolower($d->peranLabel())]);
+            $d->dosen->user?->notify(new Pemberitahuan(($ubah ? 'Jadwal diubah: ' : '').$judul, $pesan, route('dosen.ujian'), 'calendar'));
         }
     }
 

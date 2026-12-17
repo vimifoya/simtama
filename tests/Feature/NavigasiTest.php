@@ -25,7 +25,7 @@ class NavigasiTest extends TestCase
     {
         $mhs = $this->s->mahasiswa->user;
         $this->actingAs($mhs)->get(route('mahasiswa.bimbingan'))->assertOk()
-            ->assertDontSee('data-kembali', false)->assertSee('Jejak halaman', false)->assertSee('Tugas akhir');
+            ->assertDontSee('data-kembali', false)->assertSee('Jejak halaman', false)->assertSee('Judul &amp; bimbingan', false);
         $this->get(route('dashboard'))->assertOk()->assertDontSee('data-kembali', false)->assertDontSee('Jejak halaman', false);
     }
 
@@ -44,7 +44,7 @@ class NavigasiTest extends TestCase
 
         $u = Ujian::query()->create(['skripsi_id' => $this->s->id, 'jenis' => 'sempro', 'jalur' => $this->s->jalur, 'periode_id' => $this->keBulan(1)->id,
             'percobaan_ke' => 1, 'status' => StatusUjian::Dijadwalkan, 'judul' => $this->s->judul, 'sks_saat_daftar' => 140]);
-        $this->get(route('kelola.ujian.hari', $u))->assertOk()->assertSee($this->kembaliKe(route('kelola.ujian', ['periode' => $u->periode_id])), false)->assertSee('Kembali ke Kelola seminar');
+        $this->get(route('kelola.ujian.hari', $u))->assertOk()->assertSee($this->kembaliKe(route('kelola.ujian', ['periode' => $u->periode_id])), false)->assertSee('Kembali ke Seminar &amp; sidang', false);
     }
 
     public function test_peta_induk_menunjuk_route_yang_ada(): void

@@ -61,7 +61,7 @@
             </section>
         </main>
 
-        <p class="text-[12px] text-navy-100/45 text-center lg:text-left">{{ pengaturan('prodi.fakultas') }}, {{ pengaturan('prodi.universitas') }}</p>
+        <p class="text-[12px] text-navy-100/45 text-center lg:text-left">{{ pengaturan('prodi.fakultas') }}, {{ pengaturan('prodi.universitas') }} · <a href="{{ route('privasi.kebijakan') }}" class="hover:text-white">Kebijakan privasi</a></p>
     </div>
 </div>
 </body>
