@@ -4,6 +4,7 @@ use App\Http\Controllers\AccController;
 use App\Http\Controllers\AktivasiController;
 use App\Http\Controllers\BerkasController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DriveController;
 use App\Http\Controllers\FotoController;
 use App\Http\Controllers\JadwalController;
 use App\Http\Controllers\KartuAkunController;
@@ -174,8 +175,12 @@ Route::middleware('auth')->group(function () {
         Route::livewire('/pengaturan/syarat', Livewire\Pengaturan\Syarat::class)->name('pengaturan.syarat');
     });
 
+    // Alamat balik OAuth Google Drive (didaftarkan di Google Cloud Console; tetap, tanpa awalan pengaturan).
+    Route::get('/drive/callback', [DriveController::class, 'kembali'])->middleware(['permission:kelola-penyimpanan', 'throttle:20,1'])->name('drive.callback');
+
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::livewire('/koreksi', Livewire\Admin\Koreksi::class)->name('koreksi');
+        Route::livewire('/kesehatan', Livewire\Admin\Kesehatan::class)->name('kesehatan');
         Route::redirect('/log', '/admin/log-sistem?modul=admin')->name('log');
         Route::livewire('/log-sistem', Livewire\Admin\LogSistem::class)->middleware('permission:lihat-log-sistem')->name('log-sistem');
         Route::get('/log-sistem.csv', [LogSistemController::class, 'csv'])->middleware('permission:lihat-log-sistem')->name('log-sistem.csv');
@@ -191,6 +196,8 @@ Route::middleware('auth')->group(function () {
         Route::livewire('/akun-login', Livewire\Pengaturan\AkunLogin::class)->middleware('permission:kelola-pengaturan')->name('akun');
         Route::livewire('/notifikasi', Livewire\Pengaturan\Notifikasi::class)->middleware('permission:kelola-pengaturan')->name('notifikasi');
         Route::livewire('/penyimpanan', Livewire\Pengaturan\Penyimpanan::class)->middleware('permission:kelola-penyimpanan')->name('penyimpanan');
+        Route::get('/penyimpanan/drive/hubungkan', [DriveController::class, 'hubungkan'])->middleware('permission:kelola-penyimpanan')->name('drive.hubungkan');
+        Route::get('/penyimpanan/cadangan/{cadangan}/unduh', [DriveController::class, 'unduhCadangan'])->middleware('role:admin')->name('cadangan.unduh');
     });
 });
 

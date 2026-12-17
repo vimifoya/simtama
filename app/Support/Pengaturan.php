@@ -205,6 +205,13 @@ class Pengaturan
         'penyimpanan.disk_aktif' => null, // null = pakai env BERKAS_DISK
         'penyimpanan.maks_mb' => 20,
         'penyimpanan.maks_per_jenis' => [], // jenis unggahan => MB, lihat App\Support\BatasUnggah
+        // Google Drive bergiliran: pindah ke akun berikutnya saat terisi >= ambang (%).
+        'drive.ambang' => 90,
+        // Cadangan database harian (zip bersandi, salinan ke Google Drive bila ada akun).
+        'cadangan.aktif' => true,
+        'cadangan.jam' => '01:00',
+        'cadangan.simpan' => 14,
+        'cadangan.ke_drive' => true,
     ];
 
     /** @var array<string, mixed>|null */

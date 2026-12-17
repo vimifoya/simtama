@@ -6,7 +6,10 @@ use App\Enums\Izin;
 use App\Enums\StatusJudul;
 use App\Enums\StatusKompre;
 use App\Enums\StatusUjian;
+use App\Listeners\CatatLogSistem;
+use App\Models\AkunDrive;
 use App\Models\BimbinganLog;
+use App\Models\Cadangan;
 use App\Models\KomprePendaftaran;
 use App\Models\Mahasiswa;
 use App\Models\MinatTawaran;
@@ -21,6 +24,9 @@ use App\Services\LayananAkademik;
 use App\Services\LayananJadwal;
 use App\Services\LayananTawaran;
 use App\Services\LayananTransisi;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /** Daftar hal yang menunggu tindakan pengguna (kartu "Perlu tindakan" di beranda + lencana angka di sidebar). */
 class Tugas
@@ -114,6 +120,26 @@ class Tugas
             $t[] = ['award', 'Jadwal menguji Kompre mendatang', KomprePendaftaran::where('penguji_id', $dosen->id)->where('jadwal', '>=', now())->count(), route('dosen.kompre')];
         }
 
+        if ($user->hasRole('admin') && ($n = self::masalahSistem()) > 0) {
+            $t[] = ['gauge', 'Kesehatan sistem perlu dicek', $n, route('admin.kesehatan')];
+        }
+
         return $t;
+    }
+
+    /** Pemeriksaan murah untuk lencana admin: cron macet, antrean gagal, akun Drive bermasalah, cadangan lama. */
+    public static function masalahSistem(): int
+    {
+        try {
+            $cron = Cache::get(CatatLogSistem::CRON_TERAKHIR);
+            $n = (int) (! $cron || Carbon::parse($cron)->lt(now()->subHour()));
+            $n += (int) DB::table('failed_jobs')->exists();
+            $n += (int) AkunDrive::query()->whereNotNull('galat')->exists();
+            $n += (int) (pengaturan('cadangan.aktif') && ! Cadangan::query()->where('status', 'ok')->where('created_at', '>=', now()->subHours(36))->exists());
+
+            return $n;
+        } catch (\Throwable) {
+            return 0;
+        }
     }
 }

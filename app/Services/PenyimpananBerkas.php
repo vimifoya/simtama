@@ -2,11 +2,17 @@
 
 namespace App\Services;
 
+use App\Models\AkunDrive;
 use App\Models\Berkas;
+use App\Models\LogSistem;
+use App\Models\Mahasiswa;
+use App\Models\User;
+use App\Support\KlienGoogle;
 use App\Support\KredensialPenyimpanan;
 use App\Support\Pengaturan;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
@@ -34,6 +40,9 @@ class PenyimpananBerkas
 
     public function diskSiap(string $nama): bool
     {
+        if ($nama === 'gdrive') {
+            return KlienGoogle::ada() && AkunDrive::query()->where('giliran', true)->whereNotNull('folder_id')->exists();
+        }
         $def = config("simtama.disk_berkas.$nama");
         if (! $def || ! config("filesystems.disks.$nama")) {
             return false;
@@ -56,6 +65,10 @@ class PenyimpananBerkas
     /** Disk cloud harus lolos uji koneksi (setelah kredensial terakhir diubah) sebelum dipakai. */
     public function sudahDiuji(string $disk): bool
     {
+        if ($disk === 'gdrive') {
+            return AkunDrive::query()->whereNotNull('diuji_at')->whereNull('galat')->exists();
+        }
+
         return $disk === 'berkas_lokal' || filled($this->pengaturan->get("penyimpanan.uji_ok.$disk"));
     }
 
@@ -70,11 +83,10 @@ class PenyimpananBerkas
 
     public function simpan(UploadedFile $file, string $folder, ?Model $pemilik = null, ?int $userId = null): Berkas
     {
-        $disk = $this->diskAktif();
         $uuid = (string) Str::uuid();
         $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'bin');
-        $folder = trim($folder, '/').'/'.now()->format('Y/m');
-        $path = $file->storeAs($folder, $uuid.'.'.$ext, ['disk' => $disk]);
+        $path = $this->jalur($folder, $pemilik).'/'.$uuid.'.'.$ext;
+        $disk = $this->tulis($path, fn (string $d) => Storage::disk($d)->putFileAs(dirname($path), $file, basename($path)), (int) $file->getSize());
 
         return Berkas::create([
             'uuid' => $uuid,
@@ -93,10 +105,9 @@ class PenyimpananBerkas
     /** Simpan isi yang dibuat sistem (mis. foto profil hasil kompresi), bukan unggahan mentah. */
     public function simpanIsi(string $isi, string $ext, string $mime, string $namaAsli, string $folder, ?Model $pemilik = null, ?int $userId = null): Berkas
     {
-        $disk = $this->diskAktif();
         $uuid = (string) Str::uuid();
-        $path = trim($folder, '/').'/'.now()->format('Y/m').'/'.$uuid.'.'.$ext;
-        Storage::disk($disk)->put($path, $isi);
+        $path = $this->jalur($folder, $pemilik).'/'.$uuid.'.'.$ext;
+        $disk = $this->tulis($path, fn (string $d) => Storage::disk($d)->put($path, $isi), strlen($isi));
 
         return Berkas::create([
             'uuid' => $uuid,
@@ -110,6 +121,72 @@ class PenyimpananBerkas
             'pemilik_id' => $pemilik?->getKey(),
             'diunggah_oleh' => $userId ?? auth()->id(),
         ]);
+    }
+
+    /**
+     * Folder berkas: berkas milik mahasiswa dikelompokkan berkas/{angkatan}/{NPM}/{jenis}; lainnya {jenis}/{tahun}/{bulan}.
+     */
+    public function jalur(string $folder, ?Model $pemilik = null): string
+    {
+        $folder = trim($folder, '/');
+        $m = $this->mahasiswaDari($pemilik);
+        if ($m && filled($m->nim)) {
+            $angkatan = $m->angkatan ?: 'lain';
+
+            return 'berkas/'.$angkatan.'/'.preg_replace('/[^A-Za-z0-9]/', '', $m->nim).'/'.$folder;
+        }
+
+        return $folder.'/'.now()->format('Y/m');
+    }
+
+    protected function mahasiswaDari(?Model $pemilik): ?Mahasiswa
+    {
+        try {
+            return match (true) {
+                $pemilik instanceof Mahasiswa => $pemilik,
+                $pemilik instanceof User => $pemilik->mahasiswa,
+                $pemilik === null => null,
+                default => ($m = $pemilik->getAttribute('mahasiswa_id')) ? Mahasiswa::find($m)
+                    : (method_exists($pemilik, 'mahasiswa') ? $pemilik->mahasiswa : (method_exists($pemilik, 'skripsi') ? $pemilik->skripsi?->mahasiswa : null)),
+            };
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Tulis ke disk aktif. Google Drive: akun giliran saat ini; bila tidak ada akun tersisa atau Google gagal,
+     * berkas disimpan di server agar unggahan mahasiswa tidak gagal, dan admin dikabari.
+     */
+    protected function tulis(string $path, \Closure $tulis, int $ukuran): string
+    {
+        $disk = $this->diskAktif();
+        if ($disk !== 'gdrive') {
+            $tulis($disk);
+
+            return $disk;
+        }
+
+        $drive = app(LayananDrive::class);
+        $tujuan = $drive->diskUnggah($ukuran);
+        if ($tujuan) {
+            try {
+                $tulis($tujuan);
+                $drive->catatPakai($tujuan, $ukuran);
+
+                return $tujuan;
+            } catch (\Throwable $e) {
+                report($e);
+                LogSistem::catat('penyimpanan', 'drive_gagal_unggah', 'Gagal mengunggah ke Google Drive, berkas disimpan di server: '.Str::limit($e->getMessage(), 200));
+            }
+        }
+        if (! Cache::has('drive.cadangan_lokal')) {
+            Cache::put('drive.cadangan_lokal', true, now()->addHours(6));
+            $drive->kabariAdmin('Unggahan disimpan di server', 'Google Drive tidak bisa dipakai saat ini (tidak ada akun yang siap atau semua penuh). Unggahan baru sementara disimpan di server.');
+        }
+        $tulis('berkas_lokal');
+
+        return 'berkas_lokal';
     }
 
     /**
@@ -130,12 +207,20 @@ class PenyimpananBerkas
     public function hapus(Berkas $berkas): void
     {
         $berkas->storage()->delete($berkas->path);
+        if ($akun = AkunDrive::dariDisk($berkas->disk)) {
+            $akun->update(['kuota_pakai' => max(0, $akun->kuota_pakai - (int) $berkas->ukuran)]);
+        }
         $berkas->forceDelete();
     }
 
     /** Uji tulis-baca-hapus ke sebuah disk. */
     public function uji(string $disk): array
     {
+        if ($disk === 'gdrive') {
+            $akun = app(LayananDrive::class)->akunUnggah();
+
+            return $akun ? app(LayananDrive::class)->uji($akun) : ['ok' => false, 'pesan' => 'Belum ada akun Google Drive yang siap dipakai.'];
+        }
         try {
             $fs = Storage::disk($disk);
             $path = '_uji/'.Str::random(12).'.txt';

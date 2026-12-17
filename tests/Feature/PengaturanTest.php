@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\AkunDrive;
 use App\Models\Berkas;
 use App\Models\HariLibur;
 use App\Models\SkalaNilai;
 use App\Services\PenyimpananBerkas;
 use App\Support\KalenderKerja;
+use App\Support\KlienGoogle;
 use App\Support\Pengaturan;
 use App\Support\PeriodePendaftaran;
 use Carbon\CarbonImmutable;
@@ -77,26 +79,21 @@ class PengaturanTest extends TestCase
     public function test_berkas_mencatat_disk_dan_tetap_terbaca_setelah_disk_aktif_diganti(): void
     {
         Storage::fake('berkas_lokal');
-        Storage::fake('gdrive');
-        config(['filesystems.disks.gdrive.sharedDriveId' => 'drive-id', 'filesystems.disks.gdrive.serviceAccountJson' => '/tmp/sa.json']);
+        Storage::fake('gdrive_1');
         $s = app(PenyimpananBerkas::class);
 
         $lama = $s->simpan(UploadedFile::fake()->create('lama.pdf'), 'uji');
         $this->assertSame('berkas_lokal', $lama->disk);
 
+        $this->assertFalse($s->diskSiap('gdrive'));
+        KlienGoogle::simpan('1-abc.apps.googleusercontent.com', 'rahasia');
+        AkunDrive::create(['email' => 'prodi@gmail.com', 'refresh_token' => 'rt', 'folder_id' => 'F1']);
         $this->assertTrue($s->diskSiap('gdrive'));
         app(Pengaturan::class)->set(['penyimpanan.disk_aktif' => 'gdrive']);
         $baru = app(PenyimpananBerkas::class)->simpan(UploadedFile::fake()->create('baru.pdf'), 'uji');
 
-        $this->assertSame('gdrive', $baru->disk);
-        Storage::disk('gdrive')->assertExists($baru->path);
+        $this->assertSame('gdrive_1', $baru->disk);
+        Storage::disk('gdrive_1')->assertExists($baru->path);
         Storage::disk('berkas_lokal')->assertExists(Berkas::find($lama->id)->path);
-    }
-
-    public function test_disk_tanpa_kredensial_tidak_siap(): void
-    {
-        config(['filesystems.disks.gdrive.sharedDriveId' => null]);
-        $this->assertFalse(app(PenyimpananBerkas::class)->diskSiap('gdrive'));
-        $this->assertTrue(app(PenyimpananBerkas::class)->diskSiap('berkas_lokal'));
     }
 }

@@ -8,9 +8,10 @@ return [
     | (`a|b` = salah satu cukup).
     */
     'disk_berkas' => [
+        // Akun Google (Gmail) yang dihubungkan admin, diisi bergiliran (App\Services\LayananDrive).
         'gdrive' => [
-            'label' => 'Google Drive (Shared Drive)',
-            'wajib' => ['sharedDriveId', 'serviceAccountJson|refreshToken'],
+            'label' => 'Google Drive',
+            'wajib' => [],
         ],
         's3' => [
             'label' => 'S3-kompatibel (cadangan)',

@@ -4,14 +4,15 @@ namespace Tests\Feature;
 
 use App\Enums\Peran;
 use App\Livewire\Pengaturan\Penyimpanan;
+use App\Models\AkunDrive;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\PenyimpananBerkas;
+use App\Support\KlienGoogle;
 use App\Support\KredensialPenyimpanan;
 use App\Support\Pengaturan;
 use Database\Seeders\PeranIzinSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -25,11 +26,7 @@ class KredensialPenyimpananTest extends TestCase
     {
         parent::setUp();
         $this->seed(PeranIzinSeeder::class);
-        config([
-            'filesystems.disks.gdrive.serviceAccountJson' => null,
-            'filesystems.disks.gdrive.refreshToken' => null,
-            'filesystems.disks.gdrive.sharedDriveId' => null,
-        ]);
+        config(['filesystems.disks.s3.bucket' => null, 'filesystems.disks.s3.key' => null]);
     }
 
     protected function admin(): User
@@ -37,42 +34,29 @@ class KredensialPenyimpananTest extends TestCase
         return tap(User::factory()->create())->syncRoles([Peran::Admin->value]);
     }
 
-    protected function jsonSa(): UploadedFile
-    {
-        return UploadedFile::fake()->createWithContent('kunci.json', json_encode([
-            'type' => 'service_account',
-            'client_email' => 'simtama@proyek.iam.gserviceaccount.com',
-            'private_key' => "-----BEGIN PRIVATE KEY-----\nRAHASIA\n-----END PRIVATE KEY-----\n",
-        ]));
-    }
-
-    public function test_admin_mengisi_kredensial_drive_tersimpan_terenkripsi_dan_diterapkan(): void
+    public function test_admin_mengisi_kredensial_tersimpan_terenkripsi_dan_diterapkan(): void
     {
         $this->actingAs($this->admin());
 
         Livewire::test(Penyimpanan::class)
-            ->call('bukaKredensial', 'gdrive')
-            ->assertSet('isian.folder', 'SIMTAMA')
-            ->set('berkasSa', $this->jsonSa())
-            ->set('isian.sharedDriveId', '0AbCdEf123')
+            ->call('bukaKredensial', 's3')
+            ->set('isian.region', 'auto')
+            ->set('isian.bucket', 'simtama')
+            ->set('isian.key', 'AKID')
+            ->set('isian.secret', 'RAHASIA')
             ->call('simpanKredensial')
             ->assertHasNoErrors()
             ->assertSet('ubah', null)
-            ->assertSee('simtama@proyek.iam.gserviceaccount.com')
             ->assertDontSee('RAHASIA');
 
-        $mentah = Setting::find('penyimpanan.kredensial.gdrive')->value;
+        $mentah = Setting::find('penyimpanan.kredensial.s3')->value;
         $this->assertStringNotContainsString('RAHASIA', $mentah);
-        $this->assertStringNotContainsString('0AbCdEf123', $mentah);
-        $this->assertSame('0AbCdEf123', json_decode(Crypt::decryptString($mentah), true)['sharedDriveId']);
+        $this->assertSame('RAHASIA', json_decode(Crypt::decryptString($mentah), true)['secret']);
 
-        // Request baru: config filesystems ditimpa dari pengaturan.
         app()->forgetScopedInstances();
-        $s = app(PenyimpananBerkas::class);
-        $this->assertTrue($s->diskSiap('gdrive'));
-        $this->assertSame('0AbCdEf123', config('filesystems.disks.gdrive.sharedDriveId'));
-        $this->assertSame('service_account', config('filesystems.disks.gdrive.serviceAccountJson.type'));
-        $this->assertFalse($s->sudahDiuji('gdrive'));
+        app(PenyimpananBerkas::class);
+        $this->assertSame('simtama', config('filesystems.disks.s3.bucket'));
+        $this->assertFalse(app(PenyimpananBerkas::class)->sudahDiuji('s3'));
     }
 
     public function test_rahasia_kosong_mempertahankan_nilai_lama_dan_validasi(): void
@@ -87,33 +71,28 @@ class KredensialPenyimpananTest extends TestCase
             ->assertNotSet('isian.secret', 'SK-LAMA')
             ->set('isian.bucket', 'b2')
             ->call('simpanKredensial')
-            ->assertHasNoErrors();
+            ->assertHasNoErrors()
+            ->call('bukaKredensial', 's3')
+            ->set('isian.bucket', '')
+            ->call('simpanKredensial')
+            ->assertHasErrors('isian.bucket');
 
         $isi = app(KredensialPenyimpanan::class)->ambil('s3');
         $this->assertSame(['b2', 'SK-LAMA'], [$isi['bucket'], $isi['secret']]);
-
-        Livewire::test(Penyimpanan::class)
-            ->call('bukaKredensial', 'gdrive')
-            ->set('berkasSa', UploadedFile::fake()->createWithContent('x.json', '{"type":"user"}'))
-            ->call('simpanKredensial')
-            ->assertHasErrors('berkasSa')
-            ->set('berkasSa', $this->jsonSa())
-            ->call('simpanKredensial')
-            ->assertHasErrors('isian.sharedDriveId');
     }
 
-    public function test_disk_baru_wajib_lolos_uji_sebelum_dipakai(): void
+    public function test_drive_wajib_akun_lolos_uji_sebelum_dipakai(): void
     {
         $this->actingAs($this->admin());
-        app(KredensialPenyimpanan::class)->simpan('gdrive', ['serviceAccountJson' => ['type' => 'service_account'], 'sharedDriveId' => 'X1']);
-        app()->forgetScopedInstances();
+        KlienGoogle::simpan('1-abc.apps.googleusercontent.com', 'rahasia');
+        AkunDrive::create(['email' => 'prodi@gmail.com', 'refresh_token' => 'rt', 'folder_id' => 'F1', 'kuota_batas' => 100 * 1048576]);
+        Storage::fake('gdrive_1');
 
         Livewire::test(Penyimpanan::class)
             ->set('diskAktif', 'gdrive')
             ->call('simpan')
             ->assertHasErrors('diskAktif');
 
-        Storage::fake('gdrive');
         Livewire::test(Penyimpanan::class)
             ->call('uji', 'gdrive')
             ->assertSet('hasilUji.gdrive.ok', true)
@@ -121,30 +100,26 @@ class KredensialPenyimpananTest extends TestCase
             ->call('simpan')
             ->assertHasNoErrors();
         $this->assertSame('gdrive', app(Pengaturan::class)->get('penyimpanan.disk_aktif'));
-
-        // Disk aktif tidak bisa dihapus kredensialnya.
-        Livewire::test(Penyimpanan::class)->call('hapusKredensial', 'gdrive')->assertHasErrors('diskAktif');
     }
 
     public function test_app_key_berganti_kredensial_diabaikan_dengan_peringatan(): void
     {
-        app(Pengaturan::class)->set(['penyimpanan.kredensial.gdrive' => 'bukan-sandi-valid']);
+        app(Pengaturan::class)->set(['penyimpanan.kredensial.s3' => 'bukan-sandi-valid']);
         $k = app(KredensialPenyimpanan::class);
 
-        $this->assertSame([], $k->ambil('gdrive'));
-        $this->assertStringContainsString('APP_KEY', $k->galat('gdrive'));
-        $this->assertFalse(app(PenyimpananBerkas::class)->diskSiap('gdrive'));
+        $this->assertSame([], $k->ambil('s3'));
+        $this->assertStringContainsString('APP_KEY', $k->galat('s3'));
     }
 
     public function test_hapus_kredensial_kembali_ke_env(): void
     {
-        config(['filesystems.disks.gdrive.sharedDriveId' => 'DARI-ENV']);
+        config(['filesystems.disks.s3.bucket' => 'DARI-ENV']);
         $k = app(KredensialPenyimpanan::class);
-        $k->simpan('gdrive', ['serviceAccountJson' => ['type' => 'service_account'], 'sharedDriveId' => 'DARI-SISTEM']);
-        $this->assertSame('DARI-SISTEM', config('filesystems.disks.gdrive.sharedDriveId'));
+        $k->simpan('s3', ['region' => 'auto', 'bucket' => 'DARI-SISTEM', 'key' => 'K', 'secret' => 'S']);
+        $this->assertSame('DARI-SISTEM', config('filesystems.disks.s3.bucket'));
 
-        $k->hapus('gdrive');
-        $this->assertSame('DARI-ENV', config('filesystems.disks.gdrive.sharedDriveId'));
-        $this->assertNull(Setting::find('penyimpanan.kredensial.gdrive')?->value);
+        $k->hapus('s3');
+        $this->assertSame('DARI-ENV', config('filesystems.disks.s3.bucket'));
+        $this->assertNull(Setting::find('penyimpanan.kredensial.s3')?->value);
     }
 }

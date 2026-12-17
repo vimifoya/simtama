@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\AkunDrive;
+use App\Services\LayananDrive;
 use App\Support\KredensialPenyimpanan;
 use Google\Client as GoogleClient;
 use Google\Service\Drive;
@@ -26,6 +28,15 @@ class PenyimpananServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Storage::extend('google', function ($app, array $config) {
+            // Akun Google Drive yang dihubungkan admin (disk gdrive_{id}): root = folder SIMTAMA milik akun itu.
+            if (! empty($config['akun_id'])) {
+                $akun = AkunDrive::findOrFail($config['akun_id']);
+                abort_if(blank($akun->folder_id), 500, 'Folder SIMTAMA akun Drive belum siap.');
+                $adapter = new GoogleDriveAdapter($app->make(LayananDrive::class)->layanan($akun), null, ['sharedFolderId' => $akun->folder_id]);
+
+                return new FilesystemAdapter(new Filesystem($adapter, $config), $adapter, $config);
+            }
+
             $client = new GoogleClient;
             $client->setApplicationName(config('app.name'));
             $client->setScopes([Drive::DRIVE]);

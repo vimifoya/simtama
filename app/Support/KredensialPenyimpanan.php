@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Services\LayananDrive;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
@@ -21,14 +22,6 @@ class KredensialPenyimpanan
      * @var array<string, array<string, array{label: string, rahasia?: bool, bantuan?: string}>>
      */
     public const KOLOM = [
-        'gdrive' => [
-            'serviceAccountJson' => ['label' => 'Berkas JSON service account', 'rahasia' => true],
-            'sharedDriveId' => ['label' => 'ID Shared Drive', 'bantuan' => 'Bagian akhir URL Shared Drive: drive.google.com/drive/folders/<ID>'],
-            'folder' => ['label' => 'Folder induk', 'bantuan' => 'Nama folder di dalam Shared Drive, mis. SIMTAMA'],
-            'clientId' => ['label' => 'OAuth Client ID'],
-            'clientSecret' => ['label' => 'OAuth Client Secret', 'rahasia' => true],
-            'refreshToken' => ['label' => 'OAuth Refresh Token', 'rahasia' => true],
-        ],
         's3' => [
             'endpoint' => ['label' => 'Endpoint', 'bantuan' => 'mis. https://<akun>.r2.cloudflarestorage.com'],
             'region' => ['label' => 'Region'],
@@ -148,6 +141,7 @@ class KredensialPenyimpanan
             return;
         }
         $this->diterapkan = true;
+        LayananDrive::daftarkanDisk();
 
         foreach (array_keys(self::KOLOM) as $disk) {
             if (! config("filesystems.disks.$disk")) {

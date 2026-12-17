@@ -2,7 +2,9 @@
 
 use App\Models\AsistenLog;
 use App\Services\AkunOtomatis;
+use App\Services\CadanganDatabase;
 use App\Services\LayananAkademik;
+use App\Services\LayananDrive;
 use App\Services\LayananJadwal;
 use App\Services\LayananJudul;
 use App\Services\LayananPengingat;
@@ -31,3 +33,9 @@ Schedule::call(fn () => AsistenLog::query()->where('created_at', '<', now()->sub
 
 // Log sistem: arsip tahunan ke berkas (baris di database tetap utuh).
 Schedule::command('simtama:arsip-log')->yearlyOn(1, 1, '02:00')->name('log:arsip');
+
+// Cadangan database harian (jam diatur admin) + cek kuota akun Google Drive tiap 6 jam.
+Schedule::call(fn () => app(CadanganDatabase::class)->otomatis())
+    ->dailyAt(rescue(fn () => (string) pengaturan('cadangan.jam'), '01:00', false) ?: '01:00')
+    ->name('cadangan:database')->withoutOverlapping(120);
+Schedule::call(fn () => app(LayananDrive::class)->cekSemuaKuota())->everySixHours()->name('drive:kuota')->withoutOverlapping();

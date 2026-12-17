@@ -105,6 +105,7 @@ class Menu
                 ['label' => 'Rekap & laporan', 'ikon' => 'gauge', 'route' => 'laporan', 'aktif' => 'laporan', 'izin' => Izin::LihatLaporan],
             ]],
             ['grup' => 'Admin', 'item' => [
+                ['label' => 'Kesehatan sistem', 'ikon' => 'gauge', 'route' => 'admin.kesehatan', 'aktif' => 'admin.kesehatan', 'izin' => fn (User $u) => $u->hasRole('admin')],
                 ['label' => 'Log sistem', 'ikon' => 'clock', 'route' => 'admin.log-sistem', 'aktif' => 'admin.log-sistem', 'izin' => Izin::LihatLogSistem],
                 ['label' => 'Koreksi data', 'ikon' => 'pencil', 'route' => 'admin.koreksi', 'aktif' => 'admin.koreksi', 'izin' => fn (User $u) => $u->hasRole('admin')],
             ]],

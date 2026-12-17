@@ -163,6 +163,25 @@ class SkemaPengaturan
                 ],
             ],
         ],
+        'penyimpanan' => [
+            [
+                'kunci' => 'drive', 'judul' => 'Giliran akun Google Drive', 'ikon' => 'cloud',
+                'sub' => 'Unggahan masuk ke akun teratas yang belum penuh. Bila terisi sampai ambang, otomatis pindah ke akun berikutnya.',
+                'isian' => [
+                    ['drive.ambang', 'Pindah akun saat terisi (%)', 'angka', 'min' => 50, 'max' => 99],
+                ],
+            ],
+            [
+                'kunci' => 'cadangan', 'judul' => 'Cadangan database', 'ikon' => 'database',
+                'sub' => 'Dibuat otomatis tiap malam, disimpan di server dan disalin ke Google Drive.',
+                'isian' => [
+                    ['cadangan.aktif', 'Buat cadangan otomatis tiap hari', 'ya_tidak'],
+                    ['cadangan.ke_drive', 'Salin ke Google Drive', 'ya_tidak'],
+                    ['cadangan.jam', 'Jam pembuatan', 'pilihan', 'opsi' => 'jam'],
+                    ['cadangan.simpan', 'Simpan cadangan terakhir (jumlah)', 'angka', 'min' => 1, 'max' => 90],
+                ],
+            ],
+        ],
         'umum' => [
             [
                 'kunci' => 'pemeliharaan', 'judul' => 'Mode pemeliharaan', 'ikon' => 'lock',
@@ -194,6 +213,7 @@ class SkemaPengaturan
 
         return match ($o) {
             'jabatan' => ['' => 'Tanpa syarat jabatan'] + config('simtama.jabatan'),
+            'jam' => collect(range(0, 23))->mapWithKeys(fn ($j) => [sprintf('%02d:00', $j) => sprintf('%02d.00', $j)])->all(),
             'huruf' => SkalaNilai::query()->orderByDesc('nilai_min')->pluck('huruf', 'huruf')->all() ?: ['C' => 'C'],
             default => $o,
         };

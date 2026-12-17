@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Pengaturan;
 
+use App\Enums\Izin;
 use App\Models\Dosen;
 use App\Support\Pengaturan;
 use App\Support\SkemaPengaturan;
@@ -30,7 +31,19 @@ class Aturan extends Component
     {
         abort_unless(SkemaPengaturan::kartu($halaman), 404);
         $this->halaman = $halaman;
+        $this->izinkan();
         $this->muat($p);
+    }
+
+    /** Halaman pengaturan yang disisipkan di halaman lain memakai izin halaman itu. */
+    protected function izinkan(): void
+    {
+        $izin = match ($this->halaman) {
+            'seminar' => Izin::KelolaUjian,
+            'penyimpanan' => Izin::KelolaPenyimpanan,
+            default => Izin::KelolaPengaturan,
+        };
+        abort_unless(auth()->user()?->can($izin->value), 403);
     }
 
     public static function aman(string $kunci): string
@@ -66,6 +79,7 @@ class Aturan extends Component
 
     public function simpan(string $kartu, Pengaturan $p): void
     {
+        $this->izinkan();
         $isian = $this->semuaIsian($kartu);
         abort_if($isian === [], 404);
         $aturan = [];
@@ -167,6 +181,7 @@ class Aturan extends Component
 
     public function kembalikan(string $kartu, Pengaturan $p): void
     {
+        $this->izinkan();
         $kunci = array_column($this->semuaIsian($kartu), 'kunci');
         abort_if($kunci === [], 404);
         $p->kembalikan($kunci);
