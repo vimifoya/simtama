@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DicatatLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** Syarat berkas pendaftaran seminar/sidang, diatur prodi. */
 class Persyaratan extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'pengaturan';
+
     protected $table = 'persyaratan';
 
     protected $guarded = ['id'];

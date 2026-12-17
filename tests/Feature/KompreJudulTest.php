@@ -21,6 +21,7 @@ use App\Models\User;
 use App\Services\BebanBimbingan;
 use App\Services\LayananJudul;
 use App\Services\LayananKompre;
+use App\Support\Pengaturan;
 use Database\Seeders\PeranIzinSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -165,7 +166,7 @@ class KompreJudulTest extends TestCase
         $this->assertNotNull($this->dosen(['jabatan' => null])->alasanTidakMemenuhi('pp'));
     }
 
-    public function test_kuota_otomatis_50_persen_mahasiswa_aktif(): void
+    public function test_kuota_pu_pp_terpisah_dari_pengaturan(): void
     {
         $koord = $this->akun(Peran::Dosen, Peran::KoordinatorSkripsi);
         $a = $this->dosen();
@@ -173,25 +174,39 @@ class KompreJudulTest extends TestCase
         $c = $this->dosen();
         $luar = $this->dosen(['homebase' => false, 'instansi' => 'SI']);
         $layanan = app(LayananJudul::class);
+        app(Pengaturan::class)->set(['kuota.pu' => 1, 'kuota.pp' => 2]);
 
-        // 4 mahasiswa mengajukan judul -> kuota = 2 per dosen homebase
         $pj = collect(range(1, 4))->map(function () {
             $m = $this->mahasiswa();
             $this->lulusKompre($m);
 
             return PengajuanJudul::query()->create(['mahasiswa_id' => $m->id, 'judul' => 'Judul penelitian', 'ringkasan' => 'r', 'kbk' => 'Rekayasa Perangkat Lunak', 'jalur' => 'reguler', 'status' => 'diajukan']);
         });
-        $this->assertSame(2, app(BebanBimbingan::class)->kuota());
+        $this->assertSame(1, app(BebanBimbingan::class)->kuota($a, 'pu'));
+        $this->assertNull(app(BebanBimbingan::class)->kuota($luar, 'pu'));
 
         $layanan->setujui($pj[0], $a, $b, $koord);
-        $layanan->setujui($pj[1], $a, $luar, $koord);
 
         $beban = app(BebanBimbingan::class);
-        $this->assertSame(2, $beban->jumlah($a));
-        $this->assertTrue($beban->penuh($a));
-        $this->assertStringContainsString('Kuota penuh', $beban->alasanTidakBisa($a, 'pu'));
-        $this->assertNull($beban->alasanTidakBisa($luar, 'pp'));
+        $this->assertTrue($beban->penuh($a, 'pu'));
+        $this->assertFalse($beban->penuh($a, 'pp'));
+        $this->assertStringContainsString('Kuota PU penuh', $beban->alasanTidakBisa($a, 'pu'));
+        $this->assertNull($beban->alasanTidakBisa($a, 'pp'));
+        $this->assertSame('PU 1/1 · PP 0/2', $beban->teks($a));
 
+        // Pengecualian per dosen: b tidak menerima PP baru; berlaku semua dosen: luar ikut dibatasi.
+        app(Pengaturan::class)->set(['kuota.pengecualian' => [(string) $b->id => ['pu' => null, 'pp' => 0]], 'kuota.berlaku' => 'semua']);
+        $beban = app(BebanBimbingan::class);
+        $this->assertNotNull($beban->alasanTidakBisa($b, 'pp'));
+        $this->assertSame(2, $beban->kuota($luar, 'pp'));
+
+        // Mode persen: 4 mahasiswa aktif × 50% = 2 (dibulatkan ke bawah).
+        app(Pengaturan::class)->set(['kuota.mode' => 'persen', 'kuota.pu' => 50, 'kuota.pp' => 60]);
+        $beban = app(BebanBimbingan::class);
+        $this->assertSame(2, $beban->kuotaUmum('pu'));
+        $this->assertSame(2, $beban->kuotaUmum('pp'));
+
+        app(Pengaturan::class)->set(['kuota.mode' => 'jumlah', 'kuota.pu' => 1]);
         $this->expectException(ValidationException::class);
         app(LayananJudul::class)->setujui($pj[2], $a, $c, $koord);
     }

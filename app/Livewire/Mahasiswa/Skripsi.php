@@ -119,7 +119,7 @@ class Skripsi extends Component
         $d = $this->validate([
             'judul' => ['required', 'string', 'min:10', 'max:500'],
             'ringkasan' => ['required', 'string', 'min:30', 'max:3000'],
-            'kbk' => ['required', Rule::in(config('simtama.kbk'))],
+            'kbk' => ['required', Rule::in(pengaturan('kbk.daftar'))],
             'jalur' => ['required', Rule::enum(Jalur::class)],
             'usul_pu_id' => ['nullable', 'integer', 'exists:dosen,id'],
             'usul_pp_id' => ['nullable', 'integer', 'exists:dosen,id', 'different:usul_pu_id'],
@@ -220,6 +220,7 @@ class Skripsi extends Component
                 'id' => $d->id, 'nama' => $d->nama_lengkap, 'kbk' => $d->kbk, 'homebase' => $d->homebase,
                 'pu' => $beban->alasanTidakBisa($d, 'pu'), 'pp' => $beban->alasanTidakBisa($d, 'pp'),
                 'beban' => $beban->jumlah($d),
+                'teks_pu' => $beban->teks($d, 'pu'), 'teks_pp' => $beban->teks($d, 'pp'),
             ])
             : collect();
 
@@ -233,7 +234,6 @@ class Skripsi extends Component
             'jumlahTawaran' => $skripsi ? 0 : TawaranJudul::query()->tampil()->count(),
             'bolehRevisi' => $terakhir?->status === StatusJudul::Revisi,
             'pilihanDosen' => $pilihanDosen,
-            'kuota' => $beban->kuota(),
             'logDisetujui' => $skripsi ? app(LayananBimbingan::class)->jumlahDisetujui($skripsi) : 0,
             'minLog' => app(LayananBimbingan::class)->minLog(),
             'accStatus' => $skripsi ? (PermohonanAcc::STATUS[$skripsi->permohonanAcc()->whereNotIn('jenis', PermohonanAcc::PERUBAHAN)->latest()->value('status')][0] ?? null) : null,

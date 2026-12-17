@@ -8,6 +8,7 @@ use App\Http\Controllers\FotoController;
 use App\Http\Controllers\KartuAkunController;
 use App\Http\Controllers\KelulusanController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\LogSistemController;
 use App\Http\Controllers\MasukSebagaiController;
 use App\Http\Controllers\PanduanController;
 use App\Http\Controllers\ProfileController;
@@ -154,13 +155,19 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::livewire('/koreksi', Livewire\Admin\Koreksi::class)->name('koreksi');
-        Route::livewire('/log', Livewire\Admin\Log::class)->name('log');
+        Route::redirect('/log', '/admin/log-sistem?modul=admin')->name('log');
+        Route::livewire('/log-sistem', Livewire\Admin\LogSistem::class)->middleware('permission:lihat-log-sistem')->name('log-sistem');
+        Route::get('/log-sistem.csv', [LogSistemController::class, 'csv'])->middleware('permission:lihat-log-sistem')->name('log-sistem.csv');
+        Route::get('/log-sistem/arsip/{nama}', [LogSistemController::class, 'arsip'])->middleware('permission:lihat-log-sistem')->name('log-sistem.arsip');
     });
 
     Route::prefix('pengaturan')->name('pengaturan.')->group(function () {
         Route::livewire('/umum', Livewire\Pengaturan\Umum::class)->middleware('permission:kelola-pengaturan')->name('umum');
         Route::get('/kop-pratinjau', fn () => Pdf::loadView('pdf.contoh-kop')->setPaper('a4')->stream('contoh-kop.pdf'))->middleware('permission:kelola-pengaturan')->name('kop');
         Route::livewire('/nilai', Livewire\Pengaturan\NilaiRevisi::class)->middleware('permission:kelola-pengaturan')->name('nilai');
+        Route::livewire('/akademik', Livewire\Pengaturan\Akademik::class)->middleware('permission:kelola-pengaturan')->name('akademik');
+        Route::livewire('/judul-bimbingan', Livewire\Pengaturan\JudulBimbingan::class)->middleware('permission:kelola-pengaturan')->name('judul');
+        Route::livewire('/akun-login', Livewire\Pengaturan\AkunLogin::class)->middleware('permission:kelola-pengaturan')->name('akun');
         Route::livewire('/penyimpanan', Livewire\Pengaturan\Penyimpanan::class)->middleware('permission:kelola-penyimpanan')->name('penyimpanan');
     });
 });

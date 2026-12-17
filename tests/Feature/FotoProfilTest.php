@@ -134,7 +134,7 @@ class FotoProfilTest extends TestCase
         $m->refresh();
         $this->assertNotNull($m->foto_id);
         $this->assertSame($staf->id, $m->foto->diunggah_oleh);
-        $this->assertDatabaseHas('log_admin', ['aksi' => 'ganti_foto', 'user_id' => $staf->id]);
+        $this->assertDatabaseHas('log_sistem', ['aksi' => 'ganti_foto', 'user_id' => $staf->id]);
         $this->actingAs($m)->get(route('akun.foto', $staf))->assertForbidden();
 
         $this->actingAs($staf)->get(route('master.mahasiswa'))->assertOk()->assertSee(route('foto.show', $m->foto->uuid), false)->assertSee(route('akun.foto', $m), false);

@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DicatatLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Unduhan extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'informasi';
+
     public const KATEGORI = ['panduan' => 'Panduan', 'template' => 'Template lampiran', 'formulir' => 'Formulir', 'lainnya' => 'Lainnya'];
 
     protected $table = 'unduhan';

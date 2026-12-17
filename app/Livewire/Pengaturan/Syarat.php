@@ -75,6 +75,16 @@ class Syarat extends Component
 
     public bool $qrAudiens = false;
 
+    public int $pubMin = 3;
+
+    public int $pubMaks = 6;
+
+    public int $kuorum = 3;
+
+    public const KUNCI_ATURAN = ['ujian.ruang', 'ujian.durasi_menit', 'ujian.min_audiens', 'sempro.sks_min', 'ujian.naskah_hari', 'semhas.sks_min', 'sidang.sks_min',
+        'semhas.maks_bulan', 'sidang.maks_bulan', 'sidang.publikasi_min_bulan', 'sidang.publikasi_maks_bulan', 'ujian.kuorum_luring',
+        'sidang.toefl_min', 'sidang.turnitin_maks', 'ujian.qr_audiens', 'ujian.qr_detik'];
+
     public int $qrDetik = 30;
 
     public function mount(Pengaturan $p): void
@@ -92,6 +102,17 @@ class Syarat extends Component
         $this->turnitin = (float) $p->get('sidang.turnitin_maks');
         $this->qrAudiens = (bool) $p->get('ujian.qr_audiens');
         $this->qrDetik = (int) $p->get('ujian.qr_detik');
+        $this->pubMin = (int) $p->get('sidang.publikasi_min_bulan');
+        $this->pubMaks = (int) $p->get('sidang.publikasi_maks_bulan');
+        $this->kuorum = (int) $p->get('ujian.kuorum_luring');
+    }
+
+    public function kembalikanAturan(Pengaturan $p): void
+    {
+        $p->kembalikan(self::KUNCI_ATURAN);
+        $this->resetValidation();
+        $this->mount($p);
+        session()->flash('status', 'Aturan seminar dikembalikan ke bawaan.');
     }
 
     /** Tab: jenis ujian + administrasi akhir. @return array<string, string> */
@@ -213,7 +234,10 @@ class Syarat extends Component
             'toefl' => ['required', 'integer', 'between:0,700'],
             'turnitin' => ['required', 'numeric', 'between:0,100'],
             'qrDetik' => ['required', 'integer', 'between:10,300'],
-        ], [], ['minAudiens' => 'minimal audiens', 'sksSempro' => 'SKS minimal', 'sksSemhas' => 'SKS minimal', 'sksSidang' => 'SKS minimal', 'naskahHari' => 'batas naskah', 'maksSemhas' => 'batas bulan', 'maksSidang' => 'batas bulan']);
+            'pubMin' => ['required', 'integer', 'between:0,60'],
+            'pubMaks' => ['required', 'integer', 'between:1,60', 'gte:pubMin'],
+            'kuorum' => ['required', 'integer', 'between:1,4'],
+        ], [], ['minAudiens' => 'minimal audiens', 'sksSempro' => 'SKS minimal', 'sksSemhas' => 'SKS minimal', 'sksSidang' => 'SKS minimal', 'naskahHari' => 'batas naskah', 'maksSemhas' => 'batas bulan', 'maksSidang' => 'batas bulan', 'pubMin' => 'batas minimal', 'pubMaks' => 'batas maksimal', 'kuorum' => 'kuorum']);
         $p->set([
             'ujian.ruang' => collect(preg_split('/\R/', $this->ruang))->map(fn ($r) => trim($r))->filter()->unique()->values()->all(),
             'ujian.durasi_menit' => $this->durasi,
@@ -228,6 +252,9 @@ class Syarat extends Component
             'sidang.turnitin_maks' => (float) $this->turnitin,
             'ujian.qr_audiens' => $this->qrAudiens,
             'ujian.qr_detik' => $this->qrDetik,
+            'sidang.publikasi_min_bulan' => $this->pubMin,
+            'sidang.publikasi_maks_bulan' => $this->pubMaks,
+            'ujian.kuorum_luring' => $this->kuorum,
         ]);
         session()->flash('status', 'Aturan seminar disimpan.');
     }

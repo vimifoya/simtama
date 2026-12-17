@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Enums\Peran;
 use App\Support\SandiReset;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -13,10 +14,6 @@ use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
 {
-    public const MAKS_SALAH = 5;
-
-    public const KUNCI_DETIK = 900;
-
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -52,13 +49,21 @@ class LoginRequest extends FormRequest
         $kolom = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
 
         if (! Auth::attempt([$kolom => $login, 'password' => $this->input('password'), 'is_active' => true], $this->boolean('remember'))) {
-            RateLimiter::hit($this->throttleKey(), self::KUNCI_DETIK);
+            RateLimiter::hit($this->throttleKey(), 60 * max(1, (int) pengaturan('akun.login_kunci_menit')));
 
             // Pesan "dinonaktifkan" hanya bila sandinya benar, agar penebak sandi tidak tahu akun itu ada.
             $nonaktif = Auth::validate([$kolom => $login, 'password' => $this->input('password'), 'is_active' => false]);
 
             throw ValidationException::withMessages([
                 'login' => $nonaktif ? 'Akun Anda dinonaktifkan. Hubungi Staf Prodi.' : trans('auth.failed'),
+            ]);
+        }
+
+        if (pengaturan('pemeliharaan.aktif') && ! Auth::user()->hasRole(Peran::Admin->value)) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'login' => 'SIMTAMA sedang dalam pemeliharaan. Silakan coba lagi nanti.',
             ]);
         }
 
@@ -82,7 +87,7 @@ class LoginRequest extends FormRequest
      */
     public function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), self::MAKS_SALAH)) {
+        if (! RateLimiter::tooManyAttempts($this->throttleKey(), max(1, (int) pengaturan('akun.login_maks_salah')))) {
             return;
         }
 

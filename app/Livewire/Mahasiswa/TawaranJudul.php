@@ -70,7 +70,7 @@ class TawaranJudul extends Component
             'minatSaya' => $minatSaya,
             'hambatan' => $daftar->mapWithKeys(fn ($t) => [$t->id => $l->hambatanMinat($m, $t)]),
             'terpilih' => $l->terpilihBelumDiajukan($m),
-            'maks' => LayananTawaran::MAKS_MINAT,
+            'maks' => (int) pengaturan('tawaran.maks_minat'),
         ]);
     }
 }

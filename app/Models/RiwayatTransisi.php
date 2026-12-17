@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DicatatLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** Formulir riwayat skripsi mahasiswa transisi (lihat App\Services\LayananTransisi). */
 class RiwayatTransisi extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'transisi';
+
     protected $table = 'riwayat_transisi';
 
     protected $guarded = ['id'];

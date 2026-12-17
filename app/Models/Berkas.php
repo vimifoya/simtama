@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Izin;
+use App\Models\Concerns\DicatatLog;
 use App\Services\LayananTransisi;
 use App\Support\KredensialPenyimpanan;
 use Illuminate\Contracts\Filesystem\Filesystem;
@@ -14,6 +15,10 @@ use Illuminate\Support\Facades\Storage;
 
 class Berkas extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'berkas';
+
     use SoftDeletes;
 
     protected $table = 'berkas';

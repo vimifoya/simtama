@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Peran;
+use App\Models\Concerns\DicatatLog;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,6 +15,10 @@ use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'akun';
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasPushSubscriptions, HasRoles, Notifiable;
 

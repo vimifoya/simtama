@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
-/** Jejak tindakan admin (masuk sebagai pengguna lain, koreksi data). */
+/** Arsip jejak tindakan admin lama. Pencatatan baru lewat LogSistem. */
 class LogAdmin extends Model
 {
     protected $table = 'log_admin';
@@ -27,17 +27,13 @@ class LogAdmin extends Model
         'ganti_foto' => 'Ganti foto akun',
     ];
 
-    public static function catat(string $aksi, string $keterangan, ?Model $subjek = null, array $data = [], ?int $userId = null): self
+    /** Sejak Log sistem: tindakan admin dicatat ke log_sistem (modul admin). Tabel log_admin hanya arsip lama. */
+    public static function catat(string $aksi, string $keterangan, ?Model $subjek = null, array $data = [], ?int $userId = null): ?LogSistem
     {
-        return static::query()->create([
-            'user_id' => $userId ?? (session('penyamar_id') ?: auth()->id()),
-            'aksi' => $aksi,
-            'subjek_type' => $subjek?->getMorphClass(),
-            'subjek_id' => $subjek?->getKey(),
-            'keterangan' => $keterangan,
-            'data' => $data ?: null,
-            'ip' => request()?->ip(),
-        ]);
+        $pelaku = User::query()->find($userId ?? (session('penyamar_id') ?: auth()->id()));
+
+        return LogSistem::catat('admin', $aksi, $keterangan, $subjek, (array) ($data['sebelum'] ?? []), (array) ($data['sesudah'] ?? []),
+            collect($data)->except(['sebelum', 'sesudah'])->all(), $pelaku);
     }
 
     public function pelaku(): BelongsTo

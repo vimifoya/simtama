@@ -22,7 +22,7 @@ class ArsipController extends Controller
     public function index(Request $request): View
     {
         $q = trim((string) $request->query('q'));
-        $kbk = in_array($request->query('kbk'), config('simtama.kbk'), true) ? $request->query('kbk') : null;
+        $kbk = in_array($request->query('kbk'), pengaturan('kbk.daftar'), true) ? $request->query('kbk') : null;
         $tahun = (int) $request->query('tahun') ?: null;
 
         $rows = self::query()

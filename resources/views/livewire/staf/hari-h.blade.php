@@ -25,8 +25,8 @@
         <section class="card">
             <div class="card-head">
                 <span class="card-ikon"><x-ikon n="user-check" size="16" /></span>
-                <div><div class="card-title">Kehadiran dosen</div><div class="card-sub">Sah bila minimal 3 dari 4 hadir luring.</div></div>
-                <span @class(['chip ml-auto', 'chip-ok' => $u->jumlahLuring() >= 3, 'chip-warn' => $u->jumlahLuring() < 3])>{{ $u->jumlahLuring() }}/4 luring</span>
+                <div><div class="card-title">Kehadiran dosen</div><div class="card-sub">Sah bila minimal {{ pengaturan('ujian.kuorum_luring') }} dari 4 hadir luring.</div></div>
+                <span @class(['chip ml-auto', 'chip-ok' => $u->jumlahLuring() >= (int) pengaturan('ujian.kuorum_luring'), 'chip-warn' => $u->jumlahLuring() < (int) pengaturan('ujian.kuorum_luring')])>{{ $u->jumlahLuring() }}/4 luring</span>
             </div>
             <ul class="divide-y divide-slate-100">
                 @foreach ($u->dosen as $d)

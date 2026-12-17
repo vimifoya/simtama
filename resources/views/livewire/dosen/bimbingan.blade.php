@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-3">
     <div class="grid grid-cols-3 gap-2 sm:max-w-xl">
-        @foreach ([['Sebagai PU', $rows->where('peran', 'pu')->count(), 'bg-navy text-gold'], ['Sebagai PP', $rows->where('peran', 'pp')->count(), 'bg-gold-50 text-gold-700'], [$dosen->homebase ? 'Kuota terpakai' : 'Total (tanpa batas)', $dosen->homebase ? $jumlah.'/'.$kuota : $jumlah, $penuh ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700']] as [$l, $v, $w])
+        @foreach ([['Sebagai PU', $rows->where('peran', 'pu')->count(), 'bg-navy text-gold'], ['Sebagai PP', $rows->where('peran', 'pp')->count(), 'bg-gold-50 text-gold-700'], [$dibatasi ? 'Kuota terpakai' : 'Tanpa batas kuota', $teksKuota, $penuh ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700']] as [$l, $v, $w])
             <div class="stat !py-2.5 !gap-2.5"><span class="stat-ikon !w-9 !h-9 {{ $w }} font-extrabold text-[15px] tabular-nums">{{ $v }}</span><span class="text-[12px] text-slate-500 leading-tight">{{ $l }}</span></div>
         @endforeach
     </div>

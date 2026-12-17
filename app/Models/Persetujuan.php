@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DicatatLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Persetujuan extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'bimbingan';
+
     public const PERAN = ['pu' => 'Pembimbing Utama', 'pp' => 'Pembimbing Pendamping', 'koord' => 'Koordinator Skripsi', 'kaprodi' => 'Koordinator Program Studi'];
 
     /** Singkatan untuk lencana. */

@@ -20,7 +20,7 @@
                     ['Lulus', $statistik['lulus']],
                     ['Rata-rata lama', $statistik['rata_bulan'] === null ? '–' : number_format($statistik['rata_bulan'], 1, ',', '.').' bln'],
                     ['Lulus ≤ 12 bln', $statistik['tepat'] === null ? '–' : $statistik['tepat'].'%'],
-                    ['Macet > '.\App\Services\LaporanProdi::BULAN_MACET.' bln', $statistik['macet']->count()],
+                    ['Macet > '.pengaturan('laporan.bulan_macet').' bln', $statistik['macet']->count()],
                 ] as [$l, $v])
                     <span class="text-[12.5px] text-slate-500"><b class="text-[16px] text-navy tabular-nums mr-1">{{ $v }}</b>{{ $l }}</span>
                 @endforeach

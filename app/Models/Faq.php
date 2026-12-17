@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DicatatLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Route;
 
 /** Tanya-jawab untuk Asisten SIMTAMA, dikelola staf. */
 class Faq extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'informasi';
+
     protected $table = 'faq';
 
     protected $guarded = ['id'];

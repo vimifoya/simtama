@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DicatatLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Pembimbing extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'judul';
+
     public const PERAN = ['pu' => 'Pembimbing Utama', 'pp' => 'Pembimbing Pendamping'];
 
     protected $table = 'pembimbing';

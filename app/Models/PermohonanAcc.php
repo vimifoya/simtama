@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DicatatLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PermohonanAcc extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'bimbingan';
+
     /** Label lengkap (dokumen & halaman verifikasi). */
     public const JENIS = [
         'acc_proposal' => 'ACC proposal & rekomendasi Seminar Proposal',

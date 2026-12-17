@@ -142,7 +142,7 @@ class LayananTransisi
             ],
             3 => [
                 'isi.judul' => ['required', 'string', 'min:10', 'max:255'],
-                'isi.kbk' => ['required', Rule::in(config('simtama.kbk'))],
+                'isi.kbk' => ['required', Rule::in(pengaturan('kbk.daftar'))],
                 'isi.jalur' => ['required', Rule::in(['reguler', 'publikasi'])],
                 'isi.tgl_mulai' => ['required', 'date', 'before_or_equal:today'],
                 'isi.pu_id' => $dosen,
@@ -189,7 +189,7 @@ class LayananTransisi
                 'isi.artikel.judul' => ['required', 'string', 'max:500'],
                 'isi.artikel.venue' => ['required', 'string', 'max:255'],
                 'isi.artikel.jenis' => ['required', Rule::in(array_keys(Artikel::JENIS))],
-                'isi.artikel.peringkat' => ['required', Rule::in(array_keys(config('simtama.peringkat_publikasi')))],
+                'isi.artikel.peringkat' => ['required', Rule::in(array_keys(pengaturan('publikasi.peringkat')))],
                 'isi.artikel.tgl_submit' => ['required', 'date', 'before_or_equal:today'],
             ];
         }

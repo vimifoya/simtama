@@ -93,7 +93,7 @@ class DemoSeeder extends Seeder
             $u = $akun($nip, "Dosen Contoh $i", [Peran::Dosen]);
             $dosen->push(Dosen::query()->firstOrCreate(['nip' => $nip], [
                 'user_id' => $u->id, 'nama' => "Dosen Contoh $i", 'gelar_belakang' => 'M.T.',
-                'kbk' => config('simtama.kbk')[$i % 4],
+                'kbk' => pengaturan('kbk.daftar')[$i % 4],
                 'jabatan' => ['aa', 'lektor', 'lektor', 'lk', 'aa', 'gb'][$i - 1], 'pendidikan' => $i === 5 ? 's3' : ($i % 2 ? 's2' : 's3'),
                 'homebase' => true, 'email' => $u->email,
             ]));
@@ -139,7 +139,7 @@ class DemoSeeder extends Seeder
             return;
         }
         $mhs = Mahasiswa::query()->orderBy('nim')->get();
-        $kbk = config('simtama.kbk');
+        $kbk = pengaturan('kbk.daftar');
         $lalu = today()->subMonthNoOverflow();
         $periodeLalu = Periode::untuk('kompre', $lalu->year, $lalu->month);
         $periodeKini = Periode::kompreBerikutnya();
@@ -400,7 +400,7 @@ class DemoSeeder extends Seeder
         }
         $nip = Dosen::query()->where('homebase', true)->whereNotNull('nip')->orderBy('id')->get()
             ->filter(fn (Dosen $d) => ! $d->alasanTidakMemenuhi('pu'))->pluck('nip')->values();
-        $kbk = config('simtama.kbk');
+        $kbk = pengaturan('kbk.daftar');
         foreach (['G1A021018', 'G1A021019'] as $nim) {
             Mahasiswa::query()->where('nim', $nim)->update(['sks_lulus' => 142]);
             KomprePendaftaran::query()->whereHas('mahasiswa', fn ($q) => $q->where('nim', $nim))->delete();

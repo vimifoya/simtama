@@ -35,7 +35,7 @@
             <div class="grid gap-3 grid-cols-2 lg:grid-cols-4">
                 <div><label class="label">NIM</label><input wire:model="lamaNim" class="field font-mono">@error('lamaNim')<p class="err">{{ $message }}</p>@enderror</div>
                 <div><label class="label">Bulan lulus</label><input wire:model="lamaBulan" type="month" class="field">@error('lamaBulan')<p class="err">{{ $message }}</p>@enderror</div>
-                <div><label class="label">KBK</label><select wire:model="lamaKbk" class="field"><option value="">Pilih</option>@foreach (config('simtama.kbk') as $k)<option>{{ $k }}</option>@endforeach</select>@error('lamaKbk')<p class="err">{{ $message }}</p>@enderror</div>
+                <div><label class="label">KBK</label><select wire:model="lamaKbk" class="field"><option value="">Pilih</option>@foreach (pengaturan('kbk.daftar') as $k)<option>{{ $k }}</option>@endforeach</select>@error('lamaKbk')<p class="err">{{ $message }}</p>@enderror</div>
                 <div><label class="label">Nilai akhir (opsional)</label><input wire:model="lamaNilai" type="number" step="0.01" class="field">@error('lamaNilai')<p class="err">{{ $message }}</p>@enderror</div>
             </div>
             <div class="flex gap-2 mt-4 pt-3 border-t border-slate-100"><button class="btn"><x-ikon n="check" size="16" />Catat lulus</button></div>

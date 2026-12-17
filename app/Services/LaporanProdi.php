@@ -22,9 +22,6 @@ use Illuminate\Support\Collection;
  */
 class LaporanProdi
 {
-    /** Tanpa log bimbingan disetujui selama ini dianggap perlu perhatian. */
-    public const HARI_TANPA_BIMBINGAN = 60;
-
     public function __construct(protected LayananUjian $ujian) {}
 
     /** Skripsi berjalan (aktif, belum lulus). */
@@ -56,7 +53,7 @@ class LaporanProdi
 
     /**
      * Mahasiswa yang perlu perhatian: batas waktu antar-tahap sudah/hampir lewat (≤ 30 hari),
-     * atau tidak ada log bimbingan disetujui selama HARI_TANPA_BIMBINGAN hari.
+     * atau tidak ada log bimbingan disetujui selama pengaturan laporan.hari_tanpa_bimbingan hari.
      *
      * @return Collection<int, array{skripsi: Skripsi, alasan: string, tingkat: string, tanggal: ?CarbonImmutable}>
      */
@@ -88,7 +85,7 @@ class LaporanProdi
             }
             $terakhir = isset($logTerakhir[$s->id]) ? CarbonImmutable::parse($logTerakhir[$s->id]) : null;
             $acuan = $terakhir ?? ($s->tgl_mulai ? CarbonImmutable::parse($s->tgl_mulai) : null);
-            if ($acuan && $acuan->diffInDays($hariIni) > self::HARI_TANPA_BIMBINGAN && $s->tahap !== TahapSkripsi::RevisiAkhir) {
+            if ($acuan && $acuan->diffInDays($hariIni) > (int) pengaturan('laporan.hari_tanpa_bimbingan') && $s->tahap !== TahapSkripsi::RevisiAkhir) {
                 $hasil->push([
                     'skripsi' => $s, 'tanggal' => $terakhir, 'tingkat' => 'diam',
                     'alasan' => $terakhir ? 'Tidak ada bimbingan disetujui sejak '.$terakhir->translatedFormat('j M Y') : 'Belum ada bimbingan disetujui',
@@ -98,9 +95,6 @@ class LaporanProdi
 
         return $hasil->sortBy(fn ($r) => [['lewat' => 0, 'dekat' => 1, 'diam' => 2][$r['tingkat']], $r['tanggal']?->timestamp ?? 0])->values();
     }
-
-    /** Skripsi berjalan tanpa kemajuan tahap selama ini dianggap macet. */
-    public const BULAN_MACET = 6;
 
     /** Lama skripsi (bulan) dari data kelulusan, cadangan dari tgl_mulai → tgl_lulus. */
     protected function lamaBulan(Skripsi $s): ?float
@@ -161,9 +155,15 @@ class LaporanProdi
 
         // Beban bimbingan dosen homebase terhadap kuota.
         $beban = app(BebanBimbingan::class);
-        $kuota = $beban->kuota();
+        $kuota = $beban->kuotaUmum('pu') + $beban->kuotaUmum('pp');
         $dosen = Dosen::query()->aktif()->orderBy('nama')->get()
-            ->map(fn (Dosen $d) => ['nama' => $d->nama_lengkap, 'homebase' => (bool) $d->homebase, 'jumlah' => $beban->jumlah($d), 'kuota' => $d->homebase ? $kuota : null])
+            ->map(function (Dosen $d) use ($beban) {
+                $kpu = $beban->kuota($d, 'pu');
+                $kpp = $beban->kuota($d, 'pp');
+
+                return ['nama' => $d->nama_lengkap, 'homebase' => (bool) $d->homebase, 'jumlah' => $beban->jumlah($d),
+                    'kuota' => $kpu === null && $kpp === null ? null : (int) $kpu + (int) $kpp, 'teks' => $beban->teks($d)];
+            })
             ->filter(fn ($r) => $r['homebase'] || $r['jumlah'] > 0)->sortByDesc('jumlah')->values();
 
         return [
@@ -176,12 +176,13 @@ class LaporanProdi
             'macet' => $this->macet($hariIni),
             'dosen' => $dosen,
             'kuota' => $kuota,
+            'keterangan' => $beban->keterangan(),
             'akreditasi' => $this->akreditasi($tahun),
         ];
     }
 
     /**
-     * Skripsi berjalan yang tahapnya tidak maju selama ≥ BULAN_MACET bulan.
+     * Skripsi berjalan yang tahapnya tidak maju selama ≥ pengaturan laporan.bulan_macet bulan.
      * Kemajuan terakhir = tanggal paling akhir dari mulai skripsi, ujian terlaksana, revisi selesai, atau pengajuan administrasi akhir.
      *
      * @return Collection<int, array{skripsi: Skripsi, sejak: CarbonImmutable, bulan: int, bimbingan: ?CarbonImmutable}>
@@ -199,7 +200,7 @@ class LaporanProdi
                 ->filter()->map(fn ($t) => CarbonImmutable::parse($t))->max();
 
             return ['skripsi' => $s, 'sejak' => $tgl, 'bimbingan' => isset($log[$s->id]) ? CarbonImmutable::parse($log[$s->id]) : null];
-        })->filter(fn ($r) => $r['sejak'] && $r['sejak']->addMonthsNoOverflow(self::BULAN_MACET)->lte($hariIni))
+        })->filter(fn ($r) => $r['sejak'] && $r['sejak']->addMonthsNoOverflow((int) pengaturan('laporan.bulan_macet'))->lte($hariIni))
             ->map(fn ($r) => $r + ['bulan' => (int) floor($r['sejak']->floatDiffInMonths($hariIni))])
             ->sortByDesc('bulan')->values();
     }

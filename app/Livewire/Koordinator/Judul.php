@@ -89,7 +89,7 @@ class Judul extends Component
         $dosen = $terpilih?->status === StatusJudul::Diajukan
             ? Dosen::query()->aktif()->orderByDesc('homebase')->orderBy('nama')->get()->map(fn (Dosen $d) => [
                 'id' => $d->id, 'nama' => $d->nama_lengkap, 'kbk' => $d->kbk, 'homebase' => $d->homebase, 'jabatan' => $d->jabatan_label,
-                'beban' => $beban->jumlah($d), 'pu' => $beban->alasanTidakBisa($d, 'pu'), 'pp' => $beban->alasanTidakBisa($d, 'pp'),
+                'beban' => $beban->jumlah($d), 'teks' => $beban->teks($d), 'pu' => $beban->alasanTidakBisa($d, 'pu'), 'pp' => $beban->alasanTidakBisa($d, 'pp'),
             ])
             : collect();
 
@@ -105,7 +105,6 @@ class Judul extends Component
             ] : null,
             'mirip' => $terpilih ? app(KemiripanJudul::class)->cari($terpilih->judul, ['mahasiswa_id' => $terpilih->mahasiswa_id, 'pengajuan_id' => $terpilih->id]) : collect(),
             'dosen' => $dosen,
-            'kuota' => $beban->kuota(),
         ]);
     }
 }

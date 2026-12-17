@@ -59,7 +59,7 @@ class Pembimbing extends Component
             'terpilih' => $terpilih,
             'ringkasan' => $beban->ringkasan(),
             'pilihan' => $terpilih
-                ? Dosen::query()->aktif()->orderByDesc('homebase')->orderBy('nama')->get()->map(fn (Dosen $d) => ['id' => $d->id, 'nama' => $d->nama_lengkap, 'homebase' => $d->homebase, 'beban' => $beban->jumlah($d), 'alasan' => $beban->alasanTidakBisa($d, $this->peran)])
+                ? Dosen::query()->aktif()->orderByDesc('homebase')->orderBy('nama')->get()->map(fn (Dosen $d) => ['id' => $d->id, 'nama' => $d->nama_lengkap, 'homebase' => $d->homebase, 'beban' => $beban->jumlah($d), 'teks' => $beban->teks($d, $this->peran), 'alasan' => $beban->alasanTidakBisa($d, $this->peran)])
                 : collect(),
         ]);
     }

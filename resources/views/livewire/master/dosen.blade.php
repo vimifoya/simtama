@@ -12,7 +12,7 @@
             @if ($bolehKelola)<button wire:click="baru" class="btn sm:ml-auto"><x-ikon n="plus" size="16" />Dosen</button>@endif
         </div>
     </x-kepala>
-    <p class="muted -mt-1 flex items-center gap-1.5"><x-ikon n="info" size="14" class="text-navy-300" />Dosen homebase dibatasi {{ config('simtama.kuota_bimbingan_persen') }}% mahasiswa aktif (PU + PP). Dosen luar homebase tidak dibatasi.</p>
+    <p class="muted -mt-1 flex items-center gap-1.5"><x-ikon n="info" size="14" class="text-navy-300" />Kuota bimbingan: {{ app(\App\Services\BebanBimbingan::class)->keterangan() }}.</p>
 
     @if ($bolehKelola)
         <x-impor-csv kolom="nip, nidn, nama, gelar_depan, gelar_belakang, homebase, instansi, kbk, jabatan, pendidikan, email, hp" catatan="homebase isi 1 atau 0. jabatan: AA, Lektor, LK, GB. pendidikan: S2 atau S3. Akun login (NIP, atau NIDN bila tanpa NIP) dibuat otomatis." :hasil="$hasilImpor" />
@@ -30,7 +30,7 @@
                 <div><label class="label">Gelar belakang</label><input wire:model="gelar_belakang" class="field" placeholder="M.Kom."></div>
                 <div><label class="label">NIP</label><input wire:model="nip" class="field">@error('nip')<p class="err">{{ $message }}</p>@enderror</div>
                 <div><label class="label">NIDN</label><input wire:model="nidn" class="field">@error('nidn')<p class="err">{{ $message }}</p>@enderror</div>
-                <div class="col-span-2"><label class="label">KBK / bidang keahlian</label><input wire:model="kbk" list="daftar-kbk" class="field"><datalist id="daftar-kbk">@foreach (config('simtama.kbk') as $k)<option value="{{ $k }}">@endforeach</datalist></div>
+                <div class="col-span-2"><label class="label">KBK / bidang keahlian</label><input wire:model="kbk" list="daftar-kbk" class="field"><datalist id="daftar-kbk">@foreach (pengaturan('kbk.daftar') as $k)<option value="{{ $k }}">@endforeach</datalist></div>
                 <div><label class="label">Jabatan akademik</label><select wire:model="jabatan" class="field"><option value="">Belum diisi</option>@foreach (config('simtama.jabatan') as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select>@error('jabatan')<p class="err">{{ $message }}</p>@enderror</div>
                 <div><label class="label">Pendidikan</label><select wire:model="pendidikan" class="field"><option value="">Belum diisi</option>@foreach (config('simtama.pendidikan') as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></div>
                 @unless ($homebase)

@@ -35,7 +35,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Siklus seminar/sidang (Sempro, Semhas, Sidang):
  * daftar (awal bulan) → verifikasi berkas staf → penguji (Koord. Skripsi) → jadwal staf
- * → hari-H (kehadiran & kuorum 3 dari 4 luring, audiens) → nilai rubrik → ketua mengunci hasil
+ * → hari-H (kehadiran & kuorum minimal luring dari pengaturan, audiens) → nilai rubrik → ketua mengunci hasil
  * → revisi disetujui PU, PP, dan 2 penguji → tahap skripsi berikutnya.
  */
 class LayananUjian
@@ -622,15 +622,15 @@ class LayananUjian
         }
 
         $u->load('dosen');
-        if ($u->jumlahLuring() >= 3) {
-            $u->update(['status' => StatusUjian::Berlangsung]);
+        if ($u->jumlahLuring() >= (int) pengaturan('ujian.kuorum_luring')) {
+            $u->update(['status' => StatusUjian::Berlangsung, 'rubrik' => $u->rubrik ?? ['utama' => $this->rubrik($u->jenis), 'artikel' => $this->rubrikArtikel($u)]]);
 
             return;
         }
 
         abort_if($u->status === StatusUjian::Berlangsung && $u->dosen->whereNotNull('dinilai_at')->isNotEmpty(), 422);
         $u->update(['status' => StatusUjian::BatalKuorum]);
-        $this->kabariMahasiswa($u, $u->jenis->singkat().' tidak dapat dilaksanakan', 'Dosen yang hadir luring kurang dari 3 dari 4. Silakan daftar ulang pada periode bulan berikutnya; berkas yang sudah valid tidak perlu diperiksa ulang.');
+        $this->kabariMahasiswa($u, $u->jenis->singkat().' tidak dapat dilaksanakan', 'Dosen yang hadir luring kurang dari '.pengaturan('ujian.kuorum_luring').' dari 4. Silakan daftar ulang pada periode bulan berikutnya; berkas yang sudah valid tidak perlu diperiksa ulang.');
     }
 
     public function tambahAudiens(Ujian $u, string $nim, User $oleh, string $metode = 'manual'): KehadiranAudiens
@@ -678,13 +678,23 @@ class LayananUjian
     /** @return list<array{kode: string, nama: string, bobot: int}> */
     public function rubrik(JenisUjian $jenis): array
     {
-        return config("simtama.rubrik.{$jenis->value}", []);
+        return array_values((array) (pengaturan('rubrik')[$jenis->value] ?? []));
+    }
+
+    /** Rubrik untuk satu ujian: salinan saat ujian dimulai (perubahan pengaturan tidak berlaku surut), selain itu pengaturan sekarang. */
+    public function rubrikUjian(Ujian $u): array
+    {
+        return $u->rubrik['utama'] ?? $this->rubrik($u->jenis);
     }
 
     /** Rubrik publikasi ilmiah (Lamp. 30), dinilai bersama rubrik sidang pada sidang jalur publikasi. */
     public function rubrikArtikel(Ujian $u): array
     {
-        return $u->jenis === JenisUjian::Sidang && $u->jalur === Jalur::Publikasi ? config('simtama.rubrik_artikel', []) : [];
+        if ($u->jenis !== JenisUjian::Sidang || $u->jalur !== Jalur::Publikasi) {
+            return [];
+        }
+
+        return $u->rubrik['artikel'] ?? array_values((array) (pengaturan('rubrik')['artikel'] ?? []));
     }
 
     /**
@@ -716,7 +726,7 @@ class LayananUjian
         abort_unless($u->status === StatusUjian::Berlangsung, 422);
         abort_if($d->kehadiran === 'tidak' || $d->kehadiran === null, 403);
 
-        [$bersih, $total] = $this->hitungRubrik($this->rubrik($u->jenis), $skor);
+        [$bersih, $total] = $this->hitungRubrik($this->rubrikUjian($u), $skor);
         $artikel = null;
         if ($ra = $this->rubrikArtikel($u)) {
             [$skorArtikel, $artikel] = $this->hitungRubrik($ra, $skor);

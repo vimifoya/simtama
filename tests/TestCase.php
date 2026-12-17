@@ -15,5 +15,7 @@ abstract class TestCase extends BaseTestCase
         config(['simtama.foto_wajib_mahasiswa' => false]);
         // Pengesahan data akademik oleh PA diuji khusus di DataAkademikTest.
         config(['simtama.akademik_wajib_sah' => false]);
+        // Pencatatan otomatis perubahan model ke Log sistem diuji khusus di LogSistemTest.
+        config(['simtama.log_model' => false]);
     }
 }

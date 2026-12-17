@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DicatatLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Berkas administrasi akhir per syarat (persyaratan.untuk = akhir). */
 class BerkasAkhir extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'kelulusan';
+
     protected $table = 'berkas_akhir';
 
     protected $guarded = ['id'];

@@ -6,7 +6,7 @@
 
         <form method="GET" class="flex flex-wrap gap-2 mt-4">
             <div class="field-cari flex-1 min-w-[200px]"><x-ikon n="search" size="15" /><input type="search" name="q" value="{{ $q }}" placeholder="Cari judul, abstrak, nama, pembimbing" class="field"></div>
-            <select name="kbk" class="field !w-auto" onchange="this.form.submit()"><option value="">Semua KBK</option>@foreach (config('simtama.kbk') as $k)<option @selected($kbk === $k)>{{ $k }}</option>@endforeach</select>
+            <select name="kbk" class="field !w-auto" onchange="this.form.submit()"><option value="">Semua KBK</option>@foreach (pengaturan('kbk.daftar') as $k)<option @selected($kbk === $k)>{{ $k }}</option>@endforeach</select>
             <select name="tahun" class="field !w-auto" onchange="this.form.submit()"><option value="">Semua tahun</option>@foreach ($tahunList as $t)<option value="{{ $t }}" @selected($tahun === $t)>{{ $t }}</option>@endforeach</select>
             <button class="btn"><x-ikon n="search" size="15" />Cari</button>
         </form>

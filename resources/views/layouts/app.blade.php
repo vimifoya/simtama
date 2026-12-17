@@ -100,6 +100,12 @@
     </aside>
 
     <div class="flex-1 min-w-0">
+        @if (pengaturan('pemeliharaan.aktif'))
+            <div class="bg-rose-600 text-white px-4 md:px-6 py-1.5 flex items-center gap-2 text-[12.5px] font-semibold">
+                <x-ikon n="lock" size="14" /><span class="flex-1 min-w-0">Mode pemeliharaan aktif. Hanya admin yang bisa memakai SIMTAMA.</span>
+                @can('kelola-pengaturan')<a href="{{ route('pengaturan.umum') }}" wire:navigate class="underline">Atur</a>@endcan
+            </div>
+        @endif
         @if (session('penyamar_id'))
             <div class="sticky top-0 z-30 bg-gold text-navy px-4 md:px-6 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-semibold shadow">
                 <x-ikon n="alert" size="16" />

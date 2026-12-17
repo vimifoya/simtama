@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DicatatLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** Pengajuan data akademik (SKS, IPK, D/E + transkrip) oleh mahasiswa reguler, disahkan Dosen PA. */
 class DataAkademik extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'akademik';
+
     public const STATUS = [
         'menunggu' => ['Menunggu pengesahan', 'chip-warn'],
         'sah' => ['Sah', 'chip-ok'],

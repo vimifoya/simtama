@@ -60,7 +60,7 @@
             <section class="card !p-0 overflow-hidden">
                 <div class="card-head px-4 pt-4 !mb-2">
                     <span class="card-ikon !bg-rose-50 !text-rose-600 !ring-rose-200"><x-ikon n="alert" size="16" /></span>
-                    <div class="flex-1"><div class="card-title">Perlu perhatian</div><div class="card-sub">Batas waktu lewat atau ≤ 30 hari, dan tanpa bimbingan > {{ \App\Services\LaporanProdi::HARI_TANPA_BIMBINGAN }} hari</div></div>
+                    <div class="flex-1"><div class="card-title">Perlu perhatian</div><div class="card-sub">Batas waktu lewat atau ≤ 30 hari, dan tanpa bimbingan > {{ pengaturan('laporan.hari_tanpa_bimbingan') }} hari</div></div>
                     <a href="{{ route('laporan.csv', ['jenis' => 'perhatian', 'tahun' => $tahun]) }}" class="btn btn-ghost btn-sm"><x-ikon n="download" size="14" />CSV</a>
                 </div>
                 <ul class="divide-y divide-slate-100">
@@ -159,7 +159,7 @@
         <section class="card !p-0 overflow-hidden">
             <div class="card-head px-4 pt-4 !mb-2">
                 <span class="card-ikon !bg-rose-50 !text-rose-600 !ring-rose-200"><x-ikon n="alert" size="16" /></span>
-                <div class="flex-1"><div class="card-title">Macet lebih dari {{ \App\Services\LaporanProdi::BULAN_MACET }} bulan</div><div class="card-sub">Tahap tidak maju sejak mulai skripsi, seminar/sidang, atau revisi terakhir</div></div>
+                <div class="flex-1"><div class="card-title">Macet lebih dari {{ pengaturan('laporan.bulan_macet') }} bulan</div><div class="card-sub">Tahap tidak maju sejak mulai skripsi, seminar/sidang, atau revisi terakhir</div></div>
                 <span class="chip {{ $stat['macet']->isEmpty() ? 'chip-ok' : 'chip-bad' }}">{{ $stat['macet']->count() }}</span>
                 <a href="{{ route('laporan.csv', ['jenis' => 'macet', 'tahun' => $tahun]) }}" class="btn btn-ghost btn-sm"><x-ikon n="download" size="14" />CSV</a>
             </div>
@@ -175,7 +175,7 @@
                         </div>
                     </li>
                 @empty
-                    <li><x-kosong ikon="check-circle" judul="Tidak ada yang macet" pesan="Semua skripsi berjalan maju dalam {{ \App\Services\LaporanProdi::BULAN_MACET }} bulan terakhir." class="!py-6" /></li>
+                    <li><x-kosong ikon="check-circle" judul="Tidak ada yang macet" pesan="Semua skripsi berjalan maju dalam {{ pengaturan('laporan.bulan_macet') }} bulan terakhir." class="!py-6" /></li>
                 @endforelse
             </ul>
         </section>
@@ -184,7 +184,7 @@
             <section class="card">
                 <div class="card-head !mb-3">
                     <span class="card-ikon"><x-ikon n="users" size="16" /></span>
-                    <div><div class="card-title">Beban bimbingan dosen</div><div class="card-sub">PU + PP berjalan · kuota homebase {{ $stat['kuota'] }} mahasiswa</div></div>
+                    <div><div class="card-title">Beban bimbingan dosen</div><div class="card-sub">PU + PP berjalan · {{ $stat['keterangan'] }}</div></div>
                 </div>
                 @php $maksD = max(1, $stat['kuota'], $stat['dosen']->max('jumlah')); @endphp
                 <ul class="space-y-2" role="list">
@@ -196,7 +196,7 @@
                                 @if ($d['jumlah'])<span class="block h-full rounded-r {{ $penuh ? 'bg-rose-500' : 'bg-navy' }}" style="width: {{ round($d['jumlah'] / $maksD * 100) }}%"></span>@endif
                                 @if ($d['kuota'])<span class="absolute inset-y-0 w-0.5 bg-gold-600" style="left: {{ round($d['kuota'] / $maksD * 100) }}%"></span>@endif
                             </span>
-                            <span class="text-[12.5px] font-bold tabular-nums text-right {{ $penuh ? 'text-rose-600' : 'text-slate-800' }}">{{ $d['jumlah'] }}{{ $d['kuota'] !== null ? '/'.$d['kuota'] : '' }}</span>
+                            <span class="text-[12.5px] font-bold tabular-nums text-right {{ $penuh ? 'text-rose-600' : 'text-slate-800' }}"><span title="{{ $d['teks'] }}">{{ $d['jumlah'] }}{{ $d['kuota'] !== null ? '/'.$d['kuota'] : '' }}</span></span>
                         </li>
                     @empty
                         <li><x-kosong ikon="users" judul="Belum ada data dosen" class="!py-5" /></li>

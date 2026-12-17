@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Peran;
+use App\Models\Concerns\DicatatLog;
 use App\Support\Tur;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -16,6 +17,10 @@ use Illuminate\Support\Str;
  */
 class Panduan extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'informasi';
+
     protected $table = 'panduan';
 
     protected $guarded = ['id'];

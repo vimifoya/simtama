@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ModePemeliharaan;
 use App\Http\Middleware\PastikanAkunAktif;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -15,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->appendToGroup('web', PastikanAkunAktif::class);
+        $middleware->appendToGroup('web', [PastikanAkunAktif::class, ModePemeliharaan::class]);
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,

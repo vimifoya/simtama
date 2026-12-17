@@ -133,7 +133,7 @@ class Kompre extends Component
         $this->validate([
             'lamaNim' => ['required', Rule::exists('mahasiswa', 'nim')],
             'lamaBulan' => ['required', 'date_format:Y-m'],
-            'lamaKbk' => ['required', Rule::in(config('simtama.kbk'))],
+            'lamaKbk' => ['required', Rule::in(pengaturan('kbk.daftar'))],
             'lamaNilai' => ['nullable', 'numeric', 'between:0,100'],
         ], [], ['lamaNim' => 'NIM', 'lamaBulan' => 'bulan', 'lamaKbk' => 'KBK', 'lamaNilai' => 'nilai akhir']);
 

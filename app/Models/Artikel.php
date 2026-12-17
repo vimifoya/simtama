@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DicatatLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,6 +10,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** Artikel jalur publikasi: satu baris per pengiriman ke satu jurnal/prosiding. */
 class Artikel extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'ujian';
+
     protected $table = 'artikel';
 
     protected $guarded = ['id'];
@@ -61,12 +66,12 @@ class Artikel extends Model
 
     public function peringkatLabel(): string
     {
-        return config("simtama.peringkat_publikasi.{$this->peringkat}.0", $this->peringkat);
+        return pengaturan('publikasi.peringkat')[$this->peringkat][0] ?? $this->peringkat;
     }
 
     /** Isian awal indikator peringkat Lamp. 30 (null = dinilai dosen). */
     public function skorPeringkat(): ?int
     {
-        return config("simtama.peringkat_publikasi.{$this->peringkat}.1");
+        return pengaturan('publikasi.peringkat')[$this->peringkat][1] ?? null;
     }
 }

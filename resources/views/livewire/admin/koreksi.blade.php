@@ -5,7 +5,7 @@
 <div class="flex flex-col gap-3">
     <div class="rounded-xl bg-amber-50 ring-1 ring-inset ring-amber-200 px-3 py-2.5 text-[13px] text-amber-900 flex gap-2">
         <x-ikon n="alert" size="16" class="mt-0.5 shrink-0" />
-        <span>Koreksi melewati alur normal (tanpa notifikasi dan tanpa syarat). Pakai hanya untuk membetulkan data yang salah. Setiap perubahan wajib beralasan dan tercatat di <a href="{{ route('admin.log') }}" wire:navigate class="underline font-semibold">log admin</a>.</span>
+        <span>Koreksi melewati alur normal (tanpa notifikasi dan tanpa syarat). Pakai hanya untuk membetulkan data yang salah. Setiap perubahan wajib beralasan dan tercatat di <a href="{{ route('admin.log-sistem', ['modul' => 'admin']) }}" wire:navigate class="underline font-semibold">log sistem</a>.</span>
     </div>
 
     <section class="card">

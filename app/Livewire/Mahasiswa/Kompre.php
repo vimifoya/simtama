@@ -78,7 +78,7 @@ class Kompre extends Component
 
         $maks = BatasUnggah::kb('transkrip_kompre');
         $d = $this->validate([
-            'kbk' => ['required', Rule::in(config('simtama.kbk'))],
+            'kbk' => ['required', Rule::in(pengaturan('kbk.daftar'))],
             'tema' => ['required', 'string', 'max:255'],
             'fokus' => ['nullable', 'string', 'max:1000'],
             'pernyataan' => ['accepted'],

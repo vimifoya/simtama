@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-3">
     <x-kepala sub="Judul yang ditawarkan dosen. Minat bisa dikirim setelah lulus Kompre, maksimal {{ $maks }} sekaligus.">
-        <select wire:model.live="kbk" class="field !w-auto"><option value="">Semua KBK</option>@foreach (config('simtama.kbk') as $k)<option>{{ $k }}</option>@endforeach</select>
+        <select wire:model.live="kbk" class="field !w-auto"><option value="">Semua KBK</option>@foreach (pengaturan('kbk.daftar') as $k)<option>{{ $k }}</option>@endforeach</select>
         <label class="field-cari w-full sm:w-56"><x-ikon n="search" size="15" /><input wire:model.live.debounce.300ms="cari" class="field" placeholder="Cari judul / dosen"></label>
     </x-kepala>
 

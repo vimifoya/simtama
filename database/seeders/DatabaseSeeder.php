@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\Peran;
+use App\Models\LogSistem;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
@@ -30,7 +31,8 @@ class DatabaseSeeder extends Seeder
         }
 
         if (app()->environment('local')) {
-            $this->call(DemoSeeder::class);
+            // Data contoh tidak perlu masuk Log sistem.
+            LogSistem::tanpa(fn () => $this->call(DemoSeeder::class));
         }
     }
 }

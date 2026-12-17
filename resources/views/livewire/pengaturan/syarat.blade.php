@@ -81,6 +81,9 @@
         <div class="grid gap-3 grid-cols-2 mt-3">
             <div><label class="label">Semhas maks. (bln setelah Sempro)</label><input wire:model="maksSemhas" type="number" class="field">@error('maksSemhas')<p class="err">{{ $message }}</p>@enderror</div>
             <div><label class="label">Sidang maks. (bln setelah Semhas)</label><input wire:model="maksSidang" type="number" class="field">@error('maksSidang')<p class="err">{{ $message }}</p>@enderror</div>
+            <div><label class="label">Sidang publikasi min. (bln setelah Sempro)</label><input wire:model="pubMin" type="number" class="field">@error('pubMin')<p class="err">{{ $message }}</p>@enderror</div>
+            <div><label class="label">Sidang publikasi maks. (bln setelah Sempro)</label><input wire:model="pubMaks" type="number" class="field">@error('pubMaks')<p class="err">{{ $message }}</p>@enderror</div>
+            <div><label class="label">Kuorum (dosen hadir luring dari 4)</label><input wire:model="kuorum" type="number" min="1" max="4" class="field">@error('kuorum')<p class="err">{{ $message }}</p>@enderror</div>
             <div><label class="label">TOEFL minimal</label><input wire:model="toefl" type="number" class="field">@error('toefl')<p class="err">{{ $message }}</p>@enderror</div>
             <div><label class="label">Turnitin maks. (%)</label><input wire:model="turnitin" type="number" step="0.1" class="field">@error('turnitin')<p class="err">{{ $message }}</p>@enderror</div>
             <div><label class="label">Minimal audiens</label><input wire:model="minAudiens" type="number" class="field">@error('minAudiens')<p class="err">{{ $message }}</p>@enderror</div>
@@ -92,7 +95,10 @@
             </div>
             <div class="col-span-2"><label class="label">Daftar ruang (satu per baris)</label><textarea wire:model="ruang" rows="4" class="field"></textarea>@error('ruang')<p class="err">{{ $message }}</p>@enderror</div>
         </div>
-        <div class="flex justify-end mt-3 pt-3 border-t border-slate-100"><button class="btn"><x-ikon n="check" size="16" />Simpan aturan</button></div>
+        <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-100">
+            <button type="button" wire:click="kembalikanAturan" wire:confirm="Kembalikan aturan seminar & sidang ke pengaturan bawaan?" class="btn btn-ghost btn-sm"><x-ikon n="refresh" size="14" />Kembalikan ke bawaan</button>
+            <button class="btn ml-auto"><x-ikon n="check" size="16" />Simpan aturan</button>
+        </div>
     </form>
 
     <livewire:pengaturan.batas-unggah />

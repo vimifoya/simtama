@@ -48,7 +48,7 @@
                                     @if ($daftar->isNotEmpty())
                                         <optgroup label="{{ $grup === 'sesuai' ? 'KBK '.$terpilih->kbk : 'KBK lain' }}">
                                             @foreach ($daftar as $d)
-                                                <option value="{{ $d['id'] }}" @disabled($d[$f])>{{ $d['nama'] }} · {{ $d['homebase'] ? $d['beban'].'/'.$kuota : 'luar, '.$d['beban'] }}{{ $d[$f] ? ' — '.$d[$f] : '' }}</option>
+                                                <option value="{{ $d['id'] }}" @disabled($d[$f])>{{ $d['nama'] }} · {{ $d['teks'] }}{{ $d[$f] ? ' — '.$d[$f] : '' }}</option>
                                             @endforeach
                                         </optgroup>
                                     @endif

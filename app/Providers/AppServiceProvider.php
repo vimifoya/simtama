@@ -4,10 +4,12 @@ namespace App\Providers;
 
 use App\Enums\Peran;
 use App\Http\Middleware\PastikanAkunAktif;
+use App\Listeners\CatatLogSistem;
 use App\Support\KalenderKerja;
 use App\Support\KunciPush;
 use App\Support\Pengaturan;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -30,6 +32,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Carbon::setLocale('id');
+
+        Event::subscribe(CatatLogSistem::class);
 
         // Kunci VAPID push: dari .env bila diisi, selain itu dibuat sekali & disimpan di pengaturan.
         $this->app->beforeResolving(WebPushChannel::class, fn () => app(KunciPush::class)->terapkan());

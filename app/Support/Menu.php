@@ -85,11 +85,14 @@ class Menu
             ]],
             ['grup' => 'Admin', 'item' => [
                 ['label' => 'Koreksi data', 'ikon' => 'pencil', 'route' => 'admin.koreksi', 'aktif' => 'admin.koreksi', 'izin' => fn (User $u) => $u->hasRole('admin')],
-                ['label' => 'Log admin', 'ikon' => 'clock', 'route' => 'admin.log', 'aktif' => 'admin.log', 'izin' => fn (User $u) => $u->hasRole('admin')],
+                ['label' => 'Log sistem', 'ikon' => 'clock', 'route' => 'admin.log-sistem', 'aktif' => 'admin.log-sistem', 'izin' => Izin::LihatLogSistem],
             ]],
             ['grup' => 'Pengaturan', 'item' => [
                 ['label' => 'Umum & kalender', 'ikon' => 'calendar', 'route' => 'pengaturan.umum', 'aktif' => 'pengaturan.umum', 'izin' => Izin::KelolaPengaturan],
+                ['label' => 'Akademik & KBK', 'ikon' => 'graduation', 'route' => 'pengaturan.akademik', 'aktif' => 'pengaturan.akademik', 'izin' => Izin::KelolaPengaturan],
+                ['label' => 'Judul & bimbingan', 'ikon' => 'send', 'route' => 'pengaturan.judul', 'aktif' => 'pengaturan.judul', 'izin' => Izin::KelolaPengaturan],
                 ['label' => 'Nilai & revisi', 'ikon' => 'award', 'route' => 'pengaturan.nilai', 'aktif' => 'pengaturan.nilai', 'izin' => Izin::KelolaPengaturan],
+                ['label' => 'Akun & login', 'ikon' => 'key', 'route' => 'pengaturan.akun', 'aktif' => 'pengaturan.akun', 'izin' => Izin::KelolaPengaturan],
                 ['label' => 'Penyimpanan', 'ikon' => 'cloud', 'route' => 'pengaturan.penyimpanan', 'aktif' => 'pengaturan.penyimpanan', 'izin' => Izin::KelolaPenyimpanan],
             ]],
         ];

@@ -52,7 +52,7 @@ class Tawaran extends Component
         $d = $this->validate([
             'tawaran.judul' => ['required', 'string', 'min:10', 'max:500'],
             'tawaran.deskripsi' => ['required', 'string', 'min:20', 'max:3000'],
-            'tawaran.kbk' => ['required', Rule::in(config('simtama.kbk'))],
+            'tawaran.kbk' => ['required', Rule::in(pengaturan('kbk.daftar'))],
             'tawaran.jalur' => ['required', Rule::enum(Jalur::class)],
             'tawaran.syarat' => ['nullable', 'string', 'max:1000'],
             'tawaran.kuota' => ['required', 'integer', 'between:1,10'],

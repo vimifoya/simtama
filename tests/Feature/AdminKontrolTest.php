@@ -6,7 +6,7 @@ use App\Enums\Peran;
 use App\Enums\StatusUjian;
 use App\Enums\TahapSkripsi;
 use App\Livewire\Admin\Koreksi;
-use App\Models\LogAdmin;
+use App\Models\LogSistem;
 use App\Models\Ujian;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -37,8 +37,8 @@ class AdminKontrolTest extends TestCase
 
         $this->post(route('masuk-sebagai.kembali'))->assertRedirect(route('akun.index'));
         $this->assertAuthenticatedAs($admin);
-        $this->assertSame(['masuk_sebagai', 'kembali'], LogAdmin::query()->orderBy('id')->pluck('aksi')->all());
-        $this->assertSame($admin->id, LogAdmin::query()->first()->user_id);
+        $this->assertSame(['masuk_sebagai', 'kembali'], LogSistem::query()->where('modul', 'admin')->orderBy('id')->pluck('aksi')->all());
+        $this->assertSame($admin->id, LogSistem::query()->where('modul', 'admin')->first()->user_id);
 
         // Admin lain tidak bisa dimasuki.
         $this->post(route('masuk-sebagai', $this->akun(Peran::Admin)))->assertForbidden();
@@ -49,7 +49,7 @@ class AdminKontrolTest extends TestCase
         $admin = $this->akun(Peran::Admin);
         $this->actingAs($this->staf)->get(route('admin.koreksi'))->assertForbidden();
         $this->actingAs($admin)->get(route('admin.koreksi'))->assertOk();
-        $this->get(route('admin.log'))->assertOk();
+        $this->get(route('admin.log-sistem'))->assertOk();
 
         $s = $this->s;
         $c = Livewire::test(Koreksi::class)->call('pilih', $s->mahasiswa_id)->assertSee($s->judul)
@@ -57,9 +57,9 @@ class AdminKontrolTest extends TestCase
             ->call('simpan')->assertHasErrors('alasan')
             ->set('alasan', 'Salah input tahap, sudah Sempro di kertas')->call('simpan')->assertHasNoErrors();
         $this->assertSame(TahapSkripsi::Penelitian, $s->fresh()->tahap);
-        $log = LogAdmin::query()->latest('id')->first();
+        $log = LogSistem::query()->where('modul', 'admin')->latest('id')->first();
         $this->assertSame('koreksi_skripsi', $log->aksi);
-        $this->assertSame(['tahap' => 'penelitian'], $log->data['sesudah']);
+        $this->assertSame(['tahap' => 'penelitian'], $log->sesudah);
 
         // Tanpa perubahan ditolak.
         $c->call('ubah', 'skripsi', $s->id)->set('alasan', 'Coba simpan tanpa perubahan')->call('simpan')->assertHasErrors('alasan');
@@ -70,6 +70,6 @@ class AdminKontrolTest extends TestCase
         $c->call('ubah', 'ujian', $u->id)->set('isian.status', StatusUjian::Diajukan->value)
             ->set('alasan', 'Gugur karena kesalahan sistem')->call('simpan')->assertHasNoErrors();
         $this->assertSame(StatusUjian::Diajukan, $u->fresh()->status);
-        $this->actingAs($admin)->get(route('admin.log'))->assertSee('Gugur karena kesalahan sistem');
+        $this->actingAs($admin)->get(route('admin.log-sistem'))->assertSee('Gugur karena kesalahan sistem');
     }
 }

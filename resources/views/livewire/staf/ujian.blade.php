@@ -108,7 +108,7 @@
                         @if (! $cek['bentrok'] && ! $cek['peringatan'])<p class="text-[12.5px] text-emerald-700 flex gap-1.5"><x-ikon n="check-circle" size="14" class="mt-0.5" />Keempat dosen dan ruang tersedia.</p>@endif
                     </div>
                 @endif
-                @error('peringatan')<p class="err mt-1">Ada peringatan di atas. Centang "tetap jadwalkan" bila minimal 3 dosen bisa hadir luring.</p>@enderror
+                @error('peringatan')<p class="err mt-1">Ada peringatan di atas. Centang "tetap jadwalkan" bila minimal {{ pengaturan('ujian.kuorum_luring') }} dosen bisa hadir luring.</p>@enderror
                 <div class="flex flex-wrap items-center gap-3 mt-3 pt-3 border-t border-slate-100">
                     @if ($cek && $cek['peringatan'])
                         <label class="flex items-center gap-2 text-[13px] text-slate-600"><input type="checkbox" wire:model="abaikan" class="cek">Tetap jadwalkan</label>

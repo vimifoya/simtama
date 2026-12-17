@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DicatatLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MinatTawaran extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'judul';
+
     protected $table = 'minat_tawaran';
 
     protected $guarded = ['id'];

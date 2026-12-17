@@ -130,4 +130,5 @@
             @endforelse
         </ul>
     </section>
+    <div class="xl:col-span-2"><livewire:pengaturan.aturan halaman="umum" /></div>
 </div>

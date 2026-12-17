@@ -14,7 +14,7 @@
                 <div class="grid gap-3 sm:grid-cols-2">
                     <div><label class="label">Dosen pengganti</label>
                         <select wire:model="dosenBaru" class="field"><option value="">Pilih dosen</option>
-                            @foreach ($pilihan as $d)<option value="{{ $d['id'] }}" @disabled($d['alasan'] || $d['id'] === $lama?->dosen_id)>{{ $d['nama'] }} · {{ $d['homebase'] ? $d['beban'].'/'.$ringkasan['kuota'] : 'luar' }}{{ $d['alasan'] ? ' — '.$d['alasan'] : '' }}</option>@endforeach
+                            @foreach ($pilihan as $d)<option value="{{ $d['id'] }}" @disabled($d['alasan'] || $d['id'] === $lama?->dosen_id)>{{ $d['nama'] }} · {{ $d['teks'] }}{{ $d['alasan'] ? ' — '.$d['alasan'] : '' }}</option>@endforeach
                         </select>@error('dosenBaru')<p class="err">{{ $message }}</p>@enderror</div>
                     <div><label class="label">Alasan</label><input wire:model="alasan" class="field" placeholder="mis. tugas belajar, permintaan dosen">@error('alasan')<p class="err">{{ $message }}</p>@enderror</div>
                 </div>

@@ -21,9 +21,9 @@ class Bimbingan extends Component
         return view('livewire.dosen.bimbingan', [
             'dosen' => $dosen,
             'rows' => $rows,
-            'kuota' => $beban->kuota(),
-            'jumlah' => $beban->jumlah($dosen),
-            'penuh' => $beban->penuh($dosen),
+            'teksKuota' => $beban->teks($dosen),
+            'dibatasi' => $beban->kuota($dosen, 'pu') !== null || $beban->kuota($dosen, 'pp') !== null,
+            'penuh' => $beban->penuh($dosen, 'pu') || $beban->penuh($dosen, 'pp'),
             'minLog' => (int) pengaturan('bimbingan.min_log'),
         ]);
     }

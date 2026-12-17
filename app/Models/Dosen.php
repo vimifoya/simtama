@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DicatatLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,6 +11,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Dosen extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'akun';
+
     use HasFactory;
 
     protected $table = 'dosen';
@@ -73,7 +78,7 @@ class Dosen extends Model
     }
 
     /**
-     * Syarat Panduan Skripsi 2026:
+     * Syarat PU/PP (pengaturan admin, bawaan Panduan Skripsi 2026):
      *  - PU: homebase Informatika, jabatan min. Lektor, atau Asisten Ahli dengan S3.
      *  - PP: jabatan akademik min. Asisten Ahli.
      * Mengembalikan alasan bila tidak memenuhi, null bila memenuhi. Kuota dicek terpisah.
@@ -83,15 +88,20 @@ class Dosen extends Model
         if (! $this->aktif) {
             return 'Dosen tidak aktif';
         }
-        if (! $this->jabatan) {
+        $urut = array_keys(config('simtama.jabatan'));
+        $nama = config('simtama.jabatan');
+        $min = (string) pengaturan($peran === 'pu' ? 'pembimbing.pu_jabatan_min' : 'pembimbing.pp_jabatan_min');
+        if ($min !== '' && ! $this->jabatan) {
             return 'Jabatan akademik belum diisi di data dosen';
         }
-        if ($peran === 'pu') {
-            if (! $this->homebase) {
-                return 'PU harus dosen homebase Informatika';
-            }
-            if ($this->jabatan === 'aa' && $this->pendidikan !== 's3') {
-                return 'PU minimal Lektor, atau Asisten Ahli bergelar S3';
+        $label = $peran === 'pu' ? 'PU' : 'PP';
+        if ($peran === 'pu' && pengaturan('pembimbing.pu_homebase') && ! $this->homebase) {
+            return 'PU harus dosen homebase Informatika';
+        }
+        if ($min !== '' && array_search($this->jabatan, $urut, true) < array_search($min, $urut, true)) {
+            $s3 = $peran === 'pu' && pengaturan('pembimbing.pu_aa_s3') && $this->pendidikan === 's3';
+            if (! $s3) {
+                return $label.' minimal '.($nama[$min] ?? $min).($peran === 'pu' && pengaturan('pembimbing.pu_aa_s3') ? ', atau bergelar S3' : '');
             }
         }
 

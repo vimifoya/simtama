@@ -30,7 +30,7 @@
         $a = $isi['artikel'] ?? [];
         $baris['Tahap terakhir']['Artikel'] = \App\Services\LayananTransisi::STATUS_ARTIKEL[$a['status'] ?? 'belum'] ?? '–';
         if (($a['status'] ?? 'belum') !== 'belum') {
-            $baris['Tahap terakhir']['Jurnal'] = ($a['venue'] ?? '–').' · '.(config('simtama.peringkat_publikasi.'.($a['peringkat'] ?? '').'.0') ?? '–');
+            $baris['Tahap terakhir']['Jurnal'] = ($a['venue'] ?? '–').' · '.((pengaturan('publikasi.peringkat')[$a['peringkat'] ?? ''][0] ?? null) ?? '–');
         }
     }
 @endphp

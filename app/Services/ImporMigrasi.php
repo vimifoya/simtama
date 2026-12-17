@@ -66,7 +66,7 @@ class ImporMigrasi
             $gagal('judul kosong atau terlalu pendek.');
         }
         $kbk = trim($r['kbk'] ?? '');
-        if (! in_array($kbk, config('simtama.kbk'), true)) {
+        if (! in_array($kbk, pengaturan('kbk.daftar'), true)) {
             $gagal("KBK \"{$kbk}\" tidak dikenal.");
         }
         $jalur = Jalur::tryFrom(strtolower(trim($r['jalur'] ?? 'reguler')) ?: 'reguler') ?? $gagal('jalur harus reguler atau publikasi.');

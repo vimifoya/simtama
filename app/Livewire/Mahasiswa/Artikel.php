@@ -79,7 +79,7 @@ class Artikel extends Component
             'judul' => ['required', 'string', 'max:500'],
             'venue' => ['required', 'string', 'max:255'],
             'jenis' => ['required', Rule::in(array_keys(ArtikelModel::JENIS))],
-            'peringkat' => ['required', Rule::in(array_keys(config('simtama.peringkat_publikasi')))],
+            'peringkat' => ['required', Rule::in(array_keys(pengaturan('publikasi.peringkat')))],
             'url' => ['nullable', 'url', 'max:500'],
             'tglSubmit' => ['required', 'date', 'before_or_equal:today'],
             'naskah' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:'.$maks],
@@ -129,7 +129,7 @@ class Artikel extends Component
             'hambatan' => $layanan->hambatanSubmit($s),
             'accArtikel' => $s->permohonanAcc()->where('jenis', 'acc_artikel')->latest('id')->first(),
             'loa' => $layanan->diterima($s),
-            'peringkatList' => config('simtama.peringkat_publikasi'),
+            'peringkatList' => pengaturan('publikasi.peringkat'),
             'maksMb' => BatasUnggah::mb('artikel_naskah'),
             'maksRiwayat' => BatasUnggah::mb('artikel_riwayat'),
         ]);

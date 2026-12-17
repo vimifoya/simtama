@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Berkas;
+use App\Models\LogSistem;
 use App\Models\Unduhan;
 use App\Services\PenyimpananBerkas;
 use Illuminate\Http\Request;
@@ -39,6 +40,9 @@ class BerkasController extends Controller
     public function show(Request $request, Berkas $berkas): StreamedResponse|View
     {
         abort_unless($berkas->bolehDilihat($request->user()), 403);
+        if (! $request->boolean('tampil')) {
+            LogSistem::catat('berkas', 'unduh', ($request->boolean('unduh') ? 'Mengunduh' : 'Membuka').' berkas '.$berkas->nama_asli, $berkas);
+        }
 
         return $this->buka($request, $berkas, fn (array $q) => route('berkas.show', [$berkas] + $q));
     }

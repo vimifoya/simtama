@@ -142,7 +142,7 @@ class Ujian extends Component
         return view('livewire.dosen.ujian', [
             'rows' => $rows,
             'terpilih' => $terpilih,
-            'rubrik' => $terpilih ? $layanan->rubrik($terpilih->ujian->jenis) : [],
+            'rubrik' => $terpilih ? $layanan->rubrikUjian($terpilih->ujian) : [],
             'rubrikArtikel' => $terpilih ? $layanan->rubrikArtikel($terpilih->ujian) : [],
             'artikel' => $terpilih && $layanan->rubrikArtikel($terpilih->ujian) ? app(LayananArtikel::class)->diterima($terpilih->ujian->skripsi)?->load('loa') : null,
             'hambatanKunci' => $terpilih && $this->aksi === 'kunci' ? $layanan->hambatanKunci($terpilih->ujian) : [],

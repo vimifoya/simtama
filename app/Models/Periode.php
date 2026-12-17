@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DicatatLog;
 use App\Support\PeriodePendaftaran;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -16,6 +17,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Periode extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'periode';
+
     protected $table = 'periode';
 
     protected $fillable = ['jenis', 'tahun', 'bulan', 'buka', 'tutup', 'batas_proses', 'darurat_sampai', 'darurat_alasan', 'darurat_oleh'];

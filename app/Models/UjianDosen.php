@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DicatatLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class UjianDosen extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'ujian';
+
     protected $table = 'ujian_dosen';
 
     protected $guarded = ['id'];

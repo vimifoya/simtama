@@ -9,6 +9,7 @@ use App\Enums\StatusUjian;
 use App\Enums\TahapSkripsi;
 use App\Models\KomprePendaftaran;
 use App\Models\LogAdmin;
+use App\Models\LogSistem;
 use App\Models\Mahasiswa;
 use App\Models\Skripsi;
 use App\Models\Ujian;
@@ -104,14 +105,14 @@ class Koreksi extends Component
 
             return;
         }
-        $model->save();
+        LogSistem::tanpa(fn () => $model->save()); // dicatat sekali sebagai koreksi admin
 
         LogAdmin::catat("koreksi_{$jenis}", $this->alasan, $model, [
             'sebelum' => array_intersect_key($sebelum, array_flip($beda)),
             'sesudah' => array_intersect_key($sesudah, array_flip($beda)),
         ]);
         $this->tutup();
-        session()->flash('status', 'Koreksi disimpan dan dicatat di log admin.');
+        session()->flash('status', 'Koreksi disimpan dan dicatat di log sistem.');
     }
 
     private function nilaiMentah(mixed $v): mixed
@@ -138,7 +139,7 @@ class Koreksi extends Component
         return view('livewire.admin.koreksi', [
             'hasil' => $hasil,
             'm' => $m,
-            'log' => $m ? LogAdmin::query()->with('pelaku:id,name')->where(fn ($q) => $q
+            'log' => $m ? LogSistem::query()->where('modul', 'admin')->where(fn ($q) => $q
                 ->where(fn ($w) => $w->where('subjek_type', (new Skripsi)->getMorphClass())->whereIn('subjek_id', $m->skripsi->pluck('id')))
                 ->orWhere(fn ($w) => $w->where('subjek_type', (new Ujian)->getMorphClass())->whereIn('subjek_id', $m->skripsi->flatMap->ujian->pluck('id')))
                 ->orWhere(fn ($w) => $w->where('subjek_type', (new KomprePendaftaran)->getMorphClass())->whereIn('subjek_id', $m->kompre->pluck('id'))))

@@ -4,12 +4,17 @@ namespace App\Models;
 
 use App\Enums\Jalur;
 use App\Enums\StatusJudul;
+use App\Models\Concerns\DicatatLog;
 use App\Models\Concerns\PunyaTokenJudul;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PengajuanJudul extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'judul';
+
     use PunyaTokenJudul;
 
     protected $table = 'pengajuan_judul';

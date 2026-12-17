@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\FaseBimbingan;
 use App\Enums\Jalur;
 use App\Enums\TahapSkripsi;
+use App\Models\Concerns\DicatatLog;
 use App\Models\Concerns\PunyaTokenJudul;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,6 +16,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Skripsi extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'judul';
+
     use PunyaTokenJudul;
 
     protected $table = 'skripsi';

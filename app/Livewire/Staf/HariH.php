@@ -164,7 +164,7 @@ class HariH extends Component
             'qr' => $this->dataQr(),
             'layanan' => $layanan,
             'terpilih' => $terpilih,
-            'rubrik' => $terpilih && $this->atasNamaAksi === 'nilai' ? $layanan->rubrik($this->ujian->jenis) : [],
+            'rubrik' => $terpilih && $this->atasNamaAksi === 'nilai' ? $layanan->rubrikUjian($this->ujian) : [],
             'rubrikArtikel' => $terpilih && $this->atasNamaAksi === 'nilai' ? $layanan->rubrikArtikel($this->ujian) : [],
         ]);
     }

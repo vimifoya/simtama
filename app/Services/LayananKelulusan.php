@@ -101,7 +101,7 @@ class LayananKelulusan
     /** Skor durasi dari lama (bulan) Seminar Proposal → Sidang. */
     public function skorDurasi(float $bulan): int
     {
-        foreach (config('simtama.nilai_akhir.durasi') as [$batas, $skor]) {
+        foreach (pengaturan('nilai_akhir.durasi') as [$batas, $skor]) {
             if ($batas === null || $bulan <= $batas) {
                 return $skor;
             }
@@ -117,7 +117,7 @@ class LayananKelulusan
      */
     public function rincian(Skripsi $s): array
     {
-        $bobot = config("simtama.nilai_akhir.bobot.{$s->jalur->value}", []);
+        $bobot = (array) (pengaturan('nilai_akhir.bobot')[$s->jalur->value] ?? []);
         $sempro = $this->ujian->lulus($s, JenisUjian::Sempro);
         $sidang = $this->ujian->lulus($s, JenisUjian::Sidang);
         $bulan = $sempro?->jadwal_mulai && $sidang?->jadwal_mulai

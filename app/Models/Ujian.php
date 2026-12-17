@@ -6,6 +6,7 @@ use App\Enums\HasilUjian;
 use App\Enums\Jalur;
 use App\Enums\JenisUjian;
 use App\Enums\StatusUjian;
+use App\Models\Concerns\DicatatLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +16,10 @@ use Illuminate\Support\Str;
 /** Satu seminar/sidang: Sempro, Semhas, atau Sidang (percobaan_ke untuk ujian ulang). */
 class Ujian extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'ujian';
+
     protected $table = 'ujian';
 
     protected $guarded = ['id'];
@@ -39,7 +44,7 @@ class Ujian extends Model
             'jenis' => JenisUjian::class, 'jalur' => Jalur::class, 'status' => StatusUjian::class, 'hasil' => HasilUjian::class,
             'jadwal_mulai' => 'datetime', 'jadwal_selesai' => 'datetime', 'naskah_diserahkan_at' => 'datetime',
             'batas_revisi' => 'date', 'diverifikasi_at' => 'datetime', 'dikunci_at' => 'datetime', 'revisi_selesai_at' => 'datetime',
-            'nilai' => 'decimal:2', 'nilai_artikel' => 'decimal:2', 'qr_aktif' => 'boolean', 'data_migrasi' => 'boolean',
+            'nilai' => 'decimal:2', 'nilai_artikel' => 'decimal:2', 'qr_aktif' => 'boolean', 'data_migrasi' => 'boolean', 'rubrik' => 'array',
         ];
     }
 

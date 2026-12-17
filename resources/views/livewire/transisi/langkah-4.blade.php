@@ -32,7 +32,7 @@
                     <div class="sm:col-span-2"><label class="label">Judul artikel</label><input wire:model="isi.artikel.judul" class="field">@error('isi.artikel.judul')<p class="err">{{ $message }}</p>@enderror</div>
                     <div><label class="label">Nama jurnal / prosiding</label><input wire:model="isi.artikel.venue" class="field">@error('isi.artikel.venue')<p class="err">{{ $message }}</p>@enderror</div>
                     <div><label class="label">Jenis</label><select wire:model="isi.artikel.jenis" class="field">@foreach (\App\Models\Artikel::JENIS as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select>@error('isi.artikel.jenis')<p class="err">{{ $message }}</p>@enderror</div>
-                    <div><label class="label">Peringkat</label><select wire:model="isi.artikel.peringkat" class="field"><option value="">Pilih…</option>@foreach (config('simtama.peringkat_publikasi') as $k => [$l])<option value="{{ $k }}">{{ $l }}</option>@endforeach</select>@error('isi.artikel.peringkat')<p class="err">{{ $message }}</p>@enderror</div>
+                    <div><label class="label">Peringkat</label><select wire:model="isi.artikel.peringkat" class="field"><option value="">Pilih…</option>@foreach (pengaturan('publikasi.peringkat') as $k => [$l])<option value="{{ $k }}">{{ $l }}</option>@endforeach</select>@error('isi.artikel.peringkat')<p class="err">{{ $message }}</p>@enderror</div>
                     <div><label class="label">Tanggal submit</label><input type="date" wire:model="isi.artikel.tgl_submit" class="field" max="{{ today()->toDateString() }}">@error('isi.artikel.tgl_submit')<p class="err">{{ $message }}</p>@enderror</div>
                 @endif
                 @if (in_array($sa, ['diterima', 'terbit'], true))

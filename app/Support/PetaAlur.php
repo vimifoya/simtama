@@ -12,7 +12,7 @@ class PetaAlur
     public static function tahap(): array
     {
         $p = fn (string $k) => pengaturan($k);
-        $bobot = config('simtama.nilai_akhir.bobot');
+        $bobot = pengaturan('nilai_akhir.bobot');
         $teksBobot = fn (array $b) => collect($b)->map(fn ($v, $k) => ucfirst($k).' '.$v.'%')->join(', ');
 
         return [
@@ -34,7 +34,7 @@ class PetaAlur
             ['kunci' => 'sempro', 'judul' => 'Seminar Proposal', 'ikon' => 'award', 'jalur' => 'semua',
                 'siapa' => 'Staf memeriksa berkas, Koordinator Skripsi menetapkan penguji, staf menjadwalkan; 2 pembimbing + 2 penguji.',
                 'waktu' => 'Pendaftaran '.$p('periode.ujian.hari_awal_bulan').' hari kerja pertama tiap bulan. Revisi Minor '.$p('revisi.minor_hari').' hari, Major '.$p('revisi.major_hari').' hari.',
-                'syarat' => ['Minimal '.$p('sempro.sks_min').' SKS lulus', 'ACC proposal lengkap', 'Minimal '.$p('ujian.min_audiens').' audiens; sah bila 3 dari 4 dosen hadir', 'Jalur publikasi: komitmen publikasi (Lamp. 20)'],
+                'syarat' => ['Minimal '.$p('sempro.sks_min').' SKS lulus', 'ACC proposal lengkap', 'Minimal '.$p('ujian.min_audiens').' audiens; sah bila '.$p('ujian.kuorum_luring').' dari 4 dosen hadir', 'Jalur publikasi: komitmen publikasi (Lamp. 20)'],
                 'panduan' => 'mendaftar-sempro-semhas-atau-sidang'],
             ['kunci' => 'penelitian', 'judul' => 'Penelitian', 'ikon' => 'search', 'jalur' => 'reguler',
                 'siapa' => 'Mahasiswa meneliti dan bimbingan hasil; PU dan PP memberi rekomendasi Seminar Hasil.',

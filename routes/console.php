@@ -24,3 +24,6 @@ Schedule::call(fn () => app(LayananAkademik::class)->ingatkanLewatBatas())->dail
 Schedule::call(fn () => app(LayananUjian::class)->gugurkan())->dailyAt('00:30')->name('ujian:gugurkan')->withoutOverlapping();
 Schedule::call(fn () => app(LayananPengingat::class)->kirim())->dailyAt('07:15')->name('pengingat:tenggat')->withoutOverlapping();
 Schedule::call(fn () => AsistenLog::query()->where('created_at', '<', now()->subYear())->delete())->dailyAt('01:10')->name('asisten:pangkas');
+
+// Log sistem: arsip tahunan ke berkas (baris di database tetap utuh).
+Schedule::command('simtama:arsip-log')->yearlyOn(1, 1, '02:00')->name('log:arsip');

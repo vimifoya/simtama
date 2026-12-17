@@ -31,7 +31,7 @@ class UjianController extends Controller
         return Pdf::loadView('pdf.berita-acara', [
             'u' => $ujian,
             's' => $ujian->skripsi,
-            'rubrik' => $layanan->rubrik($ujian->jenis),
+            'rubrik' => $layanan->rubrikUjian($ujian),
             'audiens' => $layanan->komposisiAudiens($ujian),
             'url' => $url,
             'qr' => KodeQr::dataUri($url),
@@ -48,7 +48,7 @@ class UjianController extends Controller
         return Pdf::loadView('pdf.ba-kosong', [
             'u' => $ujian,
             's' => $ujian->skripsi,
-            'rubrik' => $layanan->rubrik($ujian->jenis),
+            'rubrik' => $layanan->rubrikUjian($ujian),
             'rubrikArtikel' => $layanan->rubrikArtikel($ujian),
         ])->setPaper('a4')->stream('ba-'.$ujian->jenis->value.'-'.$ujian->skripsi->mahasiswa->nim.'.pdf');
     }

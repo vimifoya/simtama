@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DicatatLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,6 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 /** Pengumuman dosen untuk mahasiswa bimbingannya (penerima ditetapkan saat dibuat). */
 class PengumumanDosen extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'informasi';
+
     public const SASARAN = [
         'semua' => 'Semua mahasiswa bimbingan',
         'skripsi' => 'Bimbingan skripsi (PU/PP)',

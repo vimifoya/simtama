@@ -2,10 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DicatatLog;
 use Illuminate\Database\Eloquent\Model;
 
 class SkalaNilai extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'pengaturan';
+
     protected $table = 'skala_nilai';
 
     protected $fillable = ['huruf', 'nilai_min', 'bobot', 'lulus'];

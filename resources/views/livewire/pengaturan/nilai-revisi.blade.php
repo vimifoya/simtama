@@ -1,21 +1,4 @@
 <div class="grid gap-4 xl:grid-cols-2 items-start">
-    <form wire:submit="simpanSyarat" class="card xl:col-span-2">
-        <div class="card-head">
-            <span class="card-ikon"><x-ikon n="clipboard" size="16" /></span>
-            <div><div class="card-title">Syarat Kompre, judul & bimbingan</div><div class="card-sub">Panduan Skripsi 2026: 120 SKS, IPK 2,75, lulus bila nilai akhir ≥ 70 (50% Klaster 1 + 50% Klaster 2)</div></div>
-        </div>
-        <div class="grid gap-3 grid-cols-2 sm:grid-cols-4 lg:grid-cols-7">
-            @foreach ([['kompreSks', 'SKS minimum', '1'], ['kompreIpk', 'IPK minimum', '0.01'], ['kompreLulus', 'Nilai lulus Kompre', '0.01'], ['minLog', 'Log bimbingan/fase', '1'], ['batasPa', 'Batas sah PA (hari kerja)', '1'], ['miripAmbang', 'Judul mirip mulai (%)', '1'], ['miripMerah', 'Sangat mirip mulai (%)', '1']] as [$prop, $label, $step])
-                <div><label class="label">{{ $label }}</label><input wire:model="{{ $prop }}" type="number" step="{{ $step }}" class="field !h-10 text-lg font-bold text-navy text-center">@error($prop)<p class="err">{{ $message }}</p>@enderror</div>
-            @endforeach
-        </div>
-        <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-100">
-            <label class="pilihan"><input type="checkbox" wire:model="wajibKompre" class="cek">Pengajuan judul wajib sudah lulus Kompre</label>
-            <label class="pilihan !h-auto py-1.5 flex-wrap"><span>Mahasiswa transisi: skripsi dimulai sebelum</span><input wire:model="transisiSebelum" type="date" class="field !h-8 !w-auto"><span class="text-[11.5px] text-slate-500 basis-full">Kompre cukup lulus sebelum daftar Sidang. Kosongkan bila tidak ada.</span></label>
-            @error('transisiSebelum')<p class="err basis-full">{{ $message }}</p>@enderror
-            <button class="btn ml-auto"><x-ikon n="check" size="16" />Simpan</button>
-        </div>
-    </form>
     <form wire:submit="simpanRevisi" class="card">
         <div class="card-head">
             <span class="card-ikon"><x-ikon n="clock" size="16" /></span>
@@ -46,7 +29,10 @@
             <p class="text-[11.5px] text-slate-500 mt-1">Batas revisi dan batas Semhas/Sidang. Dikirim ke mahasiswa, PU, dan PP. Kosongkan untuk mematikan.</p>
             @error('pengingat')<p class="err">{{ $message }}</p>@enderror
         </div>
-        <div class="flex justify-end mt-4 pt-3 border-t border-slate-100"><button class="btn"><x-ikon n="check" size="16" />Simpan</button></div>
+        <div class="flex flex-wrap items-center gap-2 mt-4 pt-3 border-t border-slate-100">
+            <button type="button" wire:click="kembalikanRevisi" wire:confirm="Kembalikan batas revisi ke pengaturan bawaan?" class="btn btn-ghost btn-sm"><x-ikon n="refresh" size="14" />Kembalikan ke bawaan</button>
+            <button class="btn ml-auto"><x-ikon n="check" size="16" />Simpan</button>
+        </div>
     </form>
 
     <section class="card">
@@ -88,4 +74,5 @@
             @endif
         </div>
     </section>
+    <div class="xl:col-span-2"><livewire:pengaturan.aturan halaman="nilai" /></div>
 </div>

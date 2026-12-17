@@ -16,16 +16,29 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
 - Dua kalender kerja (staf & dosen) + hari libur: `App\Support\KalenderKerja`. Periode daftar: `App\Support\PeriodePendaftaran`.
 - Berkas: selalu lewat `App\Services\PenyimpananBerkas`. Tiap baris `berkas` menyimpan `disk`; disk aktif untuk unggahan baru dipilih admin. Daftar disk di `config/simtama.php`.
   Kredensial cloud diisi admin di Pengaturan → Penyimpanan (`App\Support\KredensialPenyimpanan`, terenkripsi APP_KEY di `settings`), menimpa `.env` saat runtime lewat `terapkan()`. Disk cloud baru wajib lolos "Uji koneksi" (`penyimpanan.uji_ok.{disk}`) sebelum dijadikan aktif.
-- Kuota bimbingan dosen homebase 50% mahasiswa aktif adalah aturan prodi (`config/simtama.php`), bukan pengaturan admin.
-  Hitungannya di `App\Services\BebanBimbingan` (mahasiswa aktif = status aktif + punya pengajuan judul selain ditolak; kuota = ceil(50% × aktif)).
-- Syarat PU/PP (Panduan 2026) di `Dosen::alasanTidakMemenuhi()`: PU homebase & min. Lektor atau AA+S3; PP min. AA. Kolom `dosen.jabatan`/`pendidikan`.
+- Aturan prodi = pengaturan admin, bukan config/kode (prinsip Agung 2026-12-17): nilai awal di `Pengaturan::DEFAULTS` (KBK `kbk.daftar`, rubrik `rubrik.*`, `publikasi.peringkat`,
+  `nilai_akhir.bobot/durasi`, kuota, syarat pembimbing `pembimbing.*`, kuorum `ujian.kuorum_luring`, bobot Kompre, `tawaran.maks_minat`, login, laporan). Halaman pengaturan dibentuk dari
+  `App\Support\SkemaPengaturan::HALAMAN` (halaman → kartu → isian bertipe) oleh `Livewire\Pengaturan\Aturan` (simpan per kartu, "Kembalikan ke bawaan" = `Pengaturan::kembalikan`),
+  dipakai halaman Akademik & KBK / Judul & bimbingan / Akun & login dan disisipkan di Umum & Nilai. Aturan baru: tambahkan kunci di DEFAULTS + isian di skema, baca dengan `pengaturan()`.
+  Tidak berlaku surut: rubrik disalin ke `ujian.rubrik` saat kuorum terpenuhi (`LayananUjian::rubrikUjian`), nilai akhir disimpan di `skripsi.rincian_nilai` saat disahkan.
+  Yang tetap di config/.env hanya infrastruktur/rahasia + taksonomi jabatan.
+- Kuota bimbingan: `App\Services\BebanBimbingan` (pengaturan `kuota.mode` jumlah|persen dibulatkan ke bawah, `kuota.pu`/`kuota.pp` terpisah, `kuota.berlaku` homebase|semua,
+  `kuota.pengecualian` per dosen). `kuota(dosen, peran)` null = tanpa batas; penuh PU tidak menutup PP. Hanya bimbingan aktif yang dihitung.
+- Log sistem (khusus admin, izin `lihat-log-sistem`): `App\Models\LogSistem::catat(modul, aksi, keterangan, subjek, sebelum, sesudah, data)`, tabel `log_sistem` tanpa FK,
+  tidak bisa diubah/dihapus (model melempar exception), rantai hash `hash_sebelum`/`hash` + `cekKeutuhan()`, kunci rahasia disamarkan (`LogSistem::RAHASIA`).
+  Sumber: trait `App\Models\Concerns\DicatatLog` di model penting (buat/ubah/hapus, `$modulLog`), `App\Listeners\CatatLogSistem` (login/gagal/keluar/reset, email/push, tugas terjadwal & antrean gagal,
+  waktu cron terakhir di cache), `Pengaturan::set/kembalikan`, unduh berkas, `LogAdmin::catat` (kini menulis ke log_sistem modul admin; tabel log_admin = arsip lama).
+  `LogSistem::tanpa(fn)` mematikan pencatatan model (DemoSeeder, koreksi admin). Tes mematikan pencatatan model (`simtama.log_model`) kecuali `LogSistemTest`.
+  Halaman `/admin/log-sistem` (cari, filter, detail sebelum→sesudah, CSV, cek keutuhan), arsip tahunan `simtama:arsip-log` → storage/app/arsip-log.
+- Mode pemeliharaan: pengaturan `pemeliharaan.*` (kartu di Umum), middleware `ModePemeliharaan` (hanya admin + halaman masuk; lainnya view `pemeliharaan` 503), login non-admin ditolak.
+- Syarat PU/PP di `Dosen::alasanTidakMemenuhi()` dari pengaturan `pembimbing.*` (bawaan Panduan 2026: PU homebase & min. Lektor atau AA+S3; PP min. AA). Kolom `dosen.jabatan`/`pendidikan`.
 - Periode bulanan disimpan di tabel `periode` saat pertama dibutuhkan (`Periode::untuk()`), dihitung dari `PeriodePendaftaran`.
 - Kompre: `App\Services\LayananKompre` (daftar → Dosen PA → verifikasi staf → penguji/jadwal → nilai 50/50, lulus ≥ pengaturan). Status di enum `StatusKompre`.
 - Judul & pembimbing: `App\Services\LayananJudul` (ajukan/revisi/tolak/setujui + tetapkan PU/PP, ganti pembimbing). Tabel `pengajuan_judul`, `skripsi` (enum `TahapSkripsi`), `pembimbing` (riwayat, `aktif`).
 - Bimbingan & ACC: `App\Services\LayananBimbingan`. Log per fase (enum `FaseBimbingan`, `Skripsi::faseBimbingan()`), disetujui dosen yang dicatat; ACC butuh log disetujui ≥ `bimbingan.min_log` (gabungan PU+PP).
   ACC berjenjang di `permohonan_acc` + `persetujuan` (peran pu, pp, koord): PU & PP dulu, lalu Koordinator Skripsi. Tolak wajib catatan.
 - Seminar/sidang: `App\Services\LayananUjian`, tabel generik `ujian` (jenis sempro|semhas|sidang, `percobaan_ke`), `ujian_dosen` (pu, pp, ketua, anggota + kehadiran, skor rubrik, status revisi), `ujian_berkas`, `kehadiran_audiens`, `revisi_ujian`, `dosen_tidak_tersedia`. Status di enum `StatusUjian`, hasil `HasilUjian`.
-  Alur: daftar di periode `ujian` (awal bulan) → staf verifikasi per berkas → Koord. Skripsi tetapkan ketua (syarat PU) & anggota (syarat PP) → staf jadwal (bentrok dosen/ruang ditolak, tanggal tidak tersedia = peringatan) → hari-H kuorum ≥3 luring → staf mengisi nilai rubrik tiap dosen (`config('simtama.rubrik')`) → staf mengunci Minor/Major/Ulang + scan BA → revisi disetujui PU & PP → tahap berikutnya. Batal kuorum: daftar ulang memakai berkas valid & penguji lama. Belum valid saat periode tutup → gugur (scheduler harian).
+  Alur: daftar di periode `ujian` (awal bulan) → staf verifikasi per berkas → Koord. Skripsi tetapkan ketua (syarat PU) & anggota (syarat PP) → staf jadwal (bentrok dosen/ruang ditolak, tanggal tidak tersedia = peringatan) → hari-H kuorum ≥ `ujian.kuorum_luring` luring → staf mengisi nilai rubrik tiap dosen (pengaturan `rubrik`, salinan per ujian) → staf mengunci Minor/Major/Ulang + scan BA → revisi disetujui PU & PP → tahap berikutnya. Batal kuorum: daftar ulang memakai berkas valid & penguji lama. Belum valid saat periode tutup → gugur (scheduler harian).
   Syarat berkas = tabel `persyaratan` (diatur di Pengaturan → Syarat, izin `kelola-ujian`), default dari `PersyaratanAwalSeeder`.
   Syarat ber-`kunci` sama ("Cukup unggah sekali", default laporan & sistem PPL/KP) memakai berkas valid terakhir mahasiswa itu (`LayananUjian::berkasTersimpan`):
   saat daftar baris `ujian_berkas` dibuat dengan `berkas_id` yang sama + status valid; tombol unggah mahasiswa nonaktif kecuali staf menolaknya. Satu `berkas` bisa dirujuk banyak ujian, jangan dihapus per ujian.
@@ -37,7 +50,7 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
 - Fase 5 (jalur publikasi): Sempro ok → tahap Artikel. Permohonan `acc_artikel` (PU+PP, log fase artikel) → mahasiswa mencatat pengiriman di `/mahasiswa/artikel`
   (`App\Services\LayananArtikel`, tabel `artikel` + `artikel_riwayat`; peringkat di `config('simtama.peringkat_publikasi')`). Status diterima wajib LoA → tahap Sidang.
   Sidang publikasi: ≥ `sidang.publikasi_min_bulan` (3) setelah Sempro, lewat `sidang.publikasi_maks_bulan` (6) → syarat lewat_batas; rekomendasi sidang memakai log fase artikel.
-  Dosen menilai rubrik sidang + `config('simtama.rubrik_artikel')` (Lamp. 30, kode `a_*`) → `ujian.nilai_artikel` = komponen "artikel" nilai akhir (20/25/25/30).
+  Dosen menilai rubrik sidang + `rubrik.artikel` (Lamp. 30, kode `a_*`) → `ujian.nilai_artikel` = komponen "artikel" nilai akhir (20/25/25/30).
 - Perubahan judul (Lamp. 24) & pindah jalur: `App\Services\LayananPerubahan`, permohonan `ganti_judul`/`pindah_jalur` (`PermohonanAcc::PERUBAHAN`, isi di `permohonan_acc.data`,
   tanpa syarat log) PU & PP → Koordinator Skripsi (halaman `koord.acc`), diterapkan di `LayananBimbingan::putuskanAcc` saat disetujui lengkap.
   Ganti judul: skripsi lama `aktif=false, berakhir=ganti_judul`, skripsi baru (`skripsi_asal_id`, PU/PP sama, tahap Proposal) → ACC proposal, Sempro diulang.

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\LogSistem;
 use App\Models\Setting;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -59,6 +60,13 @@ class Pengaturan
         'kontak.templat_wa' => "Assalamu'alaikum / Selamat pagi, {dosen}. Saya {nama} (NPM {npm})[, mahasiswa bimbingan dengan judul \"{judul}\"]. ",
         'kontak.templat_email' => '[Bimbingan] {npm} - {nama}',
 
+        // Kuota bimbingan per dosen: mode jumlah (angka) | persen (dari mahasiswa aktif, dibulatkan ke bawah).
+        'kuota.mode' => 'jumlah',
+        'kuota.pu' => 30,
+        'kuota.pp' => 30,
+        'kuota.berlaku' => 'homebase', // homebase | semua
+        'kuota.pengecualian' => [], // dosen_id => ['pu' => n|null, 'pp' => n|null]
+
         // Bimbingan: jumlah log disetujui minimal per fase (pengganti 10 ttd kartu bimbingan).
         'bimbingan.min_log' => 10,
 
@@ -89,6 +97,91 @@ class Pengaturan
         'sidang.toefl_min' => 430,
         'sidang.turnitin_maks' => 20,
 
+        // Kelompok Bidang Keahlian (Panduan Skripsi 2026, Bab 2).
+        'kbk.daftar' => [
+            'Komputasi Cerdas dan Data Science',
+            'Keamanan Siber dan Jaringan',
+            'Rekayasa Perangkat Lunak',
+            'Pengolahan Citra Digital',
+        ],
+
+        // Syarat pembimbing (Panduan 2026): PU homebase & min. Lektor (atau AA bergelar S3), PP min. AA. Kosong = tanpa syarat jabatan.
+        'pembimbing.pu_homebase' => true,
+        'pembimbing.pu_jabatan_min' => 'lektor',
+        'pembimbing.pu_aa_s3' => true,
+        'pembimbing.pp_jabatan_min' => 'aa',
+        // Mahasiswa boleh menyatakan minat ke n tawaran judul sekaligus.
+        'tawaran.maks_minat' => 3,
+        // Kompre: bobot Klaster 1 (persen), Klaster 2 = sisanya.
+        'kompre.bobot_klaster1' => 50,
+        // Seminar sah bila minimal n dari 4 dosen hadir luring.
+        'ujian.kuorum_luring' => 3,
+
+        // Rubrik penilaian (Panduan 2026, Lamp. 25–27 & 30). Bobot dinormalisasi terhadap jumlahnya. Ujian yang sudah dimulai memakai salinan rubrik saat itu.
+        'rubrik' => [
+            'sempro' => [
+                ['kode' => 'sistematika', 'nama' => 'Kualitas dan sistematika proposal', 'bobot' => 15],
+                ['kode' => 'materi', 'nama' => 'Penguasaan materi dan landasan teori', 'bobot' => 20],
+                ['kode' => 'metodologi', 'nama' => 'Ketepatan metodologi penelitian', 'bobot' => 25],
+                ['kode' => 'penyampaian', 'nama' => 'Kejelasan penyampaian proposal', 'bobot' => 15],
+                ['kode' => 'menjawab', 'nama' => 'Kemampuan menjawab pertanyaan', 'bobot' => 15],
+                ['kode' => 'etika', 'nama' => 'Sikap dan etika akademik', 'bobot' => 10],
+            ],
+            'semhas' => [
+                ['kode' => 'sistematika', 'nama' => 'Kualitas dan sistematika laporan hasil', 'bobot' => 10],
+                ['kode' => 'metodologi', 'nama' => 'Penguasaan materi dan metodologi', 'bobot' => 20],
+                ['kode' => 'hasil', 'nama' => 'Hasil penelitian dan pembahasan', 'bobot' => 25],
+                ['kode' => 'penyampaian', 'nama' => 'Kejelasan penyampaian hasil', 'bobot' => 15],
+                ['kode' => 'menjawab', 'nama' => 'Kemampuan menjawab dan mempertahankan hasil', 'bobot' => 15],
+                ['kode' => 'etika', 'nama' => 'Sikap dan etika akademik', 'bobot' => 10],
+            ],
+            'sidang' => [
+                ['kode' => 'naskah', 'nama' => 'Kualitas naskah skripsi', 'bobot' => 10],
+                ['kode' => 'metodologi', 'nama' => 'Penguasaan materi dan metodologi', 'bobot' => 20],
+                ['kode' => 'implementasi', 'nama' => 'Kualitas coding / implementasi sistem', 'bobot' => 25],
+                ['kode' => 'tanggung_jawab', 'nama' => 'Kemampuan mempertanggungjawabkan hasil', 'bobot' => 15],
+                ['kode' => 'presentasi', 'nama' => 'Presentasi dan kemampuan menjawab', 'bobot' => 15],
+                ['kode' => 'etika', 'nama' => 'Sikap dan etika akademik', 'bobot' => 10],
+            ],
+            // Lamp. 30 (sidang jalur publikasi). Kode berawalan "a_" agar tidak bentrok dengan rubrik sidang.
+            'artikel' => [
+                ['kode' => 'a_kualitas', 'nama' => 'Kualitas dan kesesuaian artikel ilmiah', 'bobot' => 15],
+                ['kode' => 'a_hasil', 'nama' => 'Kesesuaian artikel dengan hasil penelitian', 'bobot' => 20],
+                ['kode' => 'a_metodologi', 'nama' => 'Kualitas metodologi dan pembahasan dalam artikel', 'bobot' => 15],
+                ['kode' => 'a_template', 'nama' => 'Kesesuaian dengan templat & ketentuan jurnal/prosiding', 'bobot' => 10],
+                ['kode' => 'a_korespondensi', 'nama' => 'Kelengkapan proses dan korespondensi publikasi', 'bobot' => 15],
+                ['kode' => 'a_status', 'nama' => 'Status publikasi/LoA atau bukti penerbitan', 'bobot' => 10],
+                ['kode' => 'a_peringkat', 'nama' => 'Peringkat jurnal / prosiding internasional', 'bobot' => 15],
+            ],
+        ],
+
+        // Peringkat venue publikasi: [label, skor awal indikator peringkat Lamp. 30 (null = dosen menilai sendiri)].
+        'publikasi.peringkat' => [
+            'sinta1' => ['Sinta 1', 100], 'sinta2' => ['Sinta 2', 100], 'sinta3' => ['Sinta 3', 74],
+            'sinta4' => ['Sinta 4', null],
+            'scopus' => ['Prosiding internasional terindeks Scopus', 100], 'non_scopus' => ['Prosiding internasional non-Scopus', 74],
+        ],
+
+        // Nilai akhir skripsi (Panduan 2026 §2.7): bobot per jalur + skor durasi Sempro → Sidang ([batas bulan, skor], null = selebihnya).
+        'nilai_akhir.bobot' => [
+            'reguler' => ['sempro' => 20, 'semhas' => 20, 'sidang' => 30, 'durasi' => 30],
+            'publikasi' => ['sempro' => 20, 'artikel' => 25, 'sidang' => 25, 'durasi' => 30],
+        ],
+        'nilai_akhir.durasi' => [[6, 100], [12, 74], [18, 59], [null, 40]],
+
+        // Rekap: tanda "perlu perhatian" & "macet".
+        'laporan.hari_tanpa_bimbingan' => 60,
+        'laporan.bulan_macet' => 6,
+
+        // Login: salah sandi n kali per akun → dikunci m menit.
+        'akun.login_maks_salah' => 5,
+        'akun.login_kunci_menit' => 15,
+
+        // Mode pemeliharaan: hanya admin yang bisa masuk; pengunjung melihat pesan + perkiraan selesai.
+        'pemeliharaan.aktif' => false,
+        'pemeliharaan.pesan' => 'SIMTAMA sedang dalam pemeliharaan. Silakan coba lagi beberapa saat lagi.',
+        'pemeliharaan.sampai' => null,
+
         // Penyimpanan berkas.
         'penyimpanan.disk_aktif' => null, // null = pakai env BERKAS_DISK
         'penyimpanan.maks_mb' => 20,
@@ -116,10 +209,39 @@ class Pengaturan
     /** @param array<string, mixed> $values */
     public function set(array $values): void
     {
+        $lama = $this->all();
+        $sebelum = $sesudah = [];
+        foreach ($values as $key => $value) {
+            if (($lama[$key] ?? null) != $value) {
+                $sebelum[$key] = $lama[$key] ?? null;
+                $sesudah[$key] = $value;
+            }
+        }
         foreach ($values as $key => $value) {
             Setting::query()->updateOrCreate(['key' => $key], ['value' => $value]);
         }
         $this->flush();
+        if ($sesudah !== []) {
+            LogSistem::catat('pengaturan', 'ubah', 'Mengubah pengaturan: '.implode(', ', array_keys($sesudah)), null, $sebelum, $sesudah);
+        }
+    }
+
+    /** Kembalikan kunci ke nilai bawaan (baris settings dihapus). @param list<string> $kunci */
+    public function kembalikan(array $kunci): void
+    {
+        $lama = $this->all();
+        $sebelum = $sesudah = [];
+        foreach ($kunci as $k) {
+            if (Setting::query()->where('key', $k)->exists()) {
+                $sebelum[$k] = $lama[$k] ?? null;
+                $sesudah[$k] = self::DEFAULTS[$k] ?? null;
+                Setting::query()->where('key', $k)->delete();
+            }
+        }
+        $this->flush();
+        if ($sesudah !== []) {
+            LogSistem::catat('pengaturan', 'ubah', 'Mengembalikan pengaturan ke bawaan: '.implode(', ', array_keys($sesudah)), null, $sebelum, $sesudah);
+        }
     }
 
     public function flush(): void

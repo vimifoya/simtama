@@ -14,13 +14,11 @@ use Illuminate\Validation\ValidationException;
 /**
  * Judul tawaran dosen. Tawaran langsung tampil (tanpa persetujuan Koordinator Skripsi); yang boleh menawarkan
  * hanya dosen yang memenuhi syarat PU dan kuota bimbingannya masih ada. Semua mahasiswa bisa melihat; yang
- * bisa menyatakan minat hanya yang sudah lulus Kompre, maksimal MAKS_MINAT minat aktif. Tawaran penuh tetap
+ * bisa menyatakan minat hanya yang sudah lulus Kompre, maksimal pengaturan tawaran.maks_minat minat aktif. Tawaran penuh tetap
  * tampil, tombol "Berminat" nonaktif. Mahasiswa terpilih mengajukan judul biasa (usulan PU = dosen penawar).
  */
 class LayananTawaran
 {
-    public const MAKS_MINAT = 3;
-
     public function __construct(protected BebanBimbingan $beban, protected LayananJudul $judul) {}
 
     /** Alasan dosen belum boleh membuat tawaran baru, null bila boleh. */
@@ -79,8 +77,8 @@ class LayananTawaran
         }
         if ($m->minatTawaran()->where('tawaran_judul_id', $t->id)->exists()) {
             $alasan[] = 'Anda sudah menyatakan minat pada tawaran ini.';
-        } elseif ($m->minatTawaran()->where('status', 'menunggu')->count() >= self::MAKS_MINAT) {
-            $alasan[] = 'Maksimal '.self::MAKS_MINAT.' minat yang menunggu sekaligus. Batalkan salah satu dulu.';
+        } elseif ($m->minatTawaran()->where('status', 'menunggu')->count() >= (int) pengaturan('tawaran.maks_minat')) {
+            $alasan[] = 'Maksimal '.pengaturan('tawaran.maks_minat').' minat yang menunggu sekaligus. Batalkan salah satu dulu.';
         }
 
         return $alasan;

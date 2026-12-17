@@ -3,12 +3,17 @@
 namespace App\Models;
 
 use App\Enums\StatusKompre;
+use App\Models\Concerns\DicatatLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class KomprePendaftaran extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'kompre';
+
     protected $table = 'kompre_pendaftaran';
 
     protected $guarded = ['id'];
@@ -63,6 +68,8 @@ class KomprePendaftaran extends Model
     /** Nilai akhir = 50% Klaster 1 + 50% Klaster 2. */
     public static function hitungAkhir(float $k1, float $k2): float
     {
-        return round(0.5 * $k1 + 0.5 * $k2, 2);
+        $b = max(0, min(100, (float) pengaturan('kompre.bobot_klaster1'))) / 100;
+
+        return round($b * $k1 + (1 - $b) * $k2, 2);
     }
 }

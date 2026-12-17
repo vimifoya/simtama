@@ -4,7 +4,7 @@
     <div class="sm:col-span-2">
         <span class="label">KBK</span>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-            @foreach (config('simtama.kbk') as $k)<label class="pilihan !rounded-lg"><input type="radio" wire:model="isi.kbk" value="{{ $k }}" class="text-navy focus:ring-navy-600">{{ $k }}</label>@endforeach
+            @foreach (pengaturan('kbk.daftar') as $k)<label class="pilihan !rounded-lg"><input type="radio" wire:model="isi.kbk" value="{{ $k }}" class="text-navy focus:ring-navy-600">{{ $k }}</label>@endforeach
         </div>
         @error('isi.kbk')<p class="err">{{ $message }}</p>@enderror
     </div>
