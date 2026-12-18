@@ -41,6 +41,10 @@ Cron (satu-satunya proses latar):
 * * * * * cd /path/ke/simtama && php artisan schedule:run >> /dev/null 2>&1
 ```
 
+**Hosting cPanel dengan update otomatis dari GitHub** (tanpa Node/Composer di hosting): lihat
+[deploy/PANDUAN-HOSTING.md](deploy/PANDUAN-HOSTING.md). GitHub Actions membangun branch `rilis`, hosting menariknya lewat cron (`deploy/tarik.sh`).
+Data contoh di hosting uji coba: `SIMTAMA_DATA_CONTOH=true`.
+
 Untuk mencoba di lokal dengan data contoh: `APP_ENV=local`, `DB_CONNECTION=sqlite`, `BERKAS_DISK=berkas_lokal`,
 lalu `php artisan migrate:fresh --seed && php artisan serve`. Semua akun contoh bersandi `password`
 (admin: `admin`, staf: `staf`, mahasiswa: `G1A021001` dst).

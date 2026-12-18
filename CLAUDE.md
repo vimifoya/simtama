@@ -182,6 +182,11 @@ Hosting harus portabel: **tanpa Redis/daemon**. Queue & cache = database, satu c
 - Templat pesan notifikasi: `App\Support\TemplatPesan::DAFTAR` (kode → judul/isi bawaan + variabel `{nama}` `{prodi}` …), diubah admin di Pengaturan → Notifikasi (`Pengaturan\Notifikasi`, pratinjau, kembalikan),
   disimpan di pengaturan `templat.{kode}`; salam/penutup/kaki email `templat.email.*`. Kirim dengan `Pemberitahuan::dari(kode, data, url, ikon)`; pesan baru: tambahkan kode di DAFTAR, jangan menulis teks di layanan.
 
+## Hosting
+- Rilis: `.github/workflows/rilis-hosting.yml` (push ke branch `vars.CABANG_HOSTING`, bawaan `claude/project-thread-ccn3en`): tes PHP `vars.PHP_HOSTING` (8.5) → composer --no-dev + `npm run build` → satu commit force-push ke branch `rilis` (berisi vendor + public/build, tanpa tests). Opsional SSH ke hosting (`vars.SSH_OTOMATIS=ya` + secret `HOSTING_SSH_*`).
+- Hosting: `deploy/pasang.sh` (pemasangan pertama), `deploy/tarik.sh` (cron 5 menit: fetch `rilis` → down → reset → migrate → optimize → up, gagal = kembali ke commit lama, log `storage/logs/deploy.log`). Panduan `deploy/PANDUAN-HOSTING.md`.
+- Data contoh di luar lokal: `SIMTAMA_DATA_CONTOH=true` (`config('simtama.data_contoh')`). DemoSeeder menghapus antrean email yang dibuatnya (alamat contoh palsu). DemoSeeder berjalan di produksi tanpa paket dev: jangan pakai Faker di sana.
+
 ## Perintah
 - `composer install && npm install && npm run build`
 - `php artisan migrate --seed` (lokal: `APP_ENV=local` ikut membuat data contoh, sandi `password`)

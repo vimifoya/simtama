@@ -30,7 +30,7 @@ class DatabaseSeeder extends Seeder
             $this->command?->warn("Akun admin: {$username} / {$sandi}  (ganti sandi setelah masuk)");
         }
 
-        if (app()->environment('local')) {
+        if (app()->environment('local') || config('simtama.data_contoh')) {
             // Data contoh tidak perlu masuk Log sistem.
             LogSistem::tanpa(fn () => $this->call(DemoSeeder::class));
         }

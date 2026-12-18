@@ -36,6 +36,9 @@ return [
 
     'disk_default' => env('BERKAS_DISK', 'berkas_lokal'),
 
+    // Data contoh (DemoSeeder, sandi "password") ikut dibuat saat seed di luar lokal, mis. hosting uji coba. Jangan di produksi.
+    'data_contoh' => (bool) env('SIMTAMA_DATA_CONTOH', false),
+
     // Syarat KBK (MK pilihan) & periode pengajuan judul; dimatikan di tes kecuali tes khususnya.
     'syarat_kbk' => true,
     'periode_judul' => true,
