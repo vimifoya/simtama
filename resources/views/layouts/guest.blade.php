@@ -19,7 +19,7 @@
     <div class="bd-cahaya w-[420px] h-[420px] bottom-0 -right-32 bg-gold/[.12]"></div>
     <div class="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent opacity-80"></div>
 
-    <div class="relative min-h-screen max-w-6xl mx-auto px-4 md:px-6 py-6 lg:py-10 flex flex-col">
+    <div class="relative min-h-screen max-w-6xl mx-auto px-4 md:px-6 py-6 lg:py-10 flex flex-col pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] lg:pt-10 lg:pb-10 px-aman-isi">
         <header class="flex items-center gap-3">
             <a href="{{ route('beranda') }}"><x-logo /></a>
             <a href="{{ route('beranda') }}" class="ml-auto inline-flex items-center gap-1.5 text-[13px] font-semibold text-navy-100/75 hover:text-white"><x-ikon n="arrow-left" size="14" /><span class="hidden sm:inline">Kembali ke </span>beranda</a>

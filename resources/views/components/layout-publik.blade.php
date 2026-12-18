@@ -3,7 +3,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <x-meta-pwa />
     <title>{{ $title ? $title.' · ' : '' }}SIMTAMA · {{ pengaturan('prodi.nama') }} {{ pengaturan('prodi.universitas') }}</title>
     <meta name="description" content="Sistem Informasi Tugas Akhir Mahasiswa Program Studi {{ pengaturan('prodi.nama') }}, {{ pengaturan('prodi.fakultas') }}, {{ pengaturan('prodi.universitas') }}.">
@@ -12,10 +12,10 @@
     @vite(['resources/css/app.css', 'resources/js/pasang.js'])
     @livewireStyles
 </head>
-<body @class(['font-sans', 'bd-body' => $gelap])>
+<body @class(['font-sans px-aman', 'bd-body' => $gelap])>
 <div class="min-h-screen flex flex-col">
     <header @class([
-        'text-navy-100 sticky top-0 z-30',
+        'text-navy-100 sticky top-0 z-30 pt-aman',
         'bg-navy/95 backdrop-blur border-t-[4px] border-gold shadow-lg shadow-navy/10' => ! $gelap,
         'bd-kepala' => $gelap,
     ])>

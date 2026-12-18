@@ -1,5 +1,5 @@
 {{-- Tombol Asisten minggir sendiri: memudar saat menggulir, saat mengetik, dan saat jendela/modal terbuka; bisa disembunyikan jadi tab tipis di tepi kanan. --}}
-<div class="fixed z-50 right-3 bottom-3 sm:right-5 sm:bottom-5 print:hidden"
+<div class="fixed z-50 kanan-aman bawah-aman sm:kanan-aman sm:bawah-aman print:hidden"
      x-data="{
         gulirkan: false, ketik: false, modal: false, sembunyi: localStorage.getItem('asisten.sembunyi') === '1', t: null,
         get minggir() { return this.gulirkan || this.ketik || this.modal },
@@ -74,6 +74,6 @@
             </button>
         </div>
         <button type="button" x-show="sembunyi" x-cloak @click="atur(false)" title="Tampilkan Asisten SIMTAMA" aria-label="Tampilkan tombol asisten"
-                @class(['fixed right-0 bottom-24 w-2.5 h-14 rounded-l-md bg-navy ring-1 ring-gold/70 hover:w-4 transition-all', 'hidden lg:block' => $aplikasi])></button>
+                @class(['fixed right-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] w-2.5 h-14 rounded-l-md bg-navy ring-1 ring-gold/70 hover:w-4 transition-all', 'hidden lg:block' => $aplikasi])></button>
     @endif
 </div>

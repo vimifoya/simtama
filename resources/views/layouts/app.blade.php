@@ -23,7 +23,7 @@
 <div x-data="{ laci: false }" @keydown.escape.window="laci = false" @buka-laci.window="laci = true" @tutup-laci.window="laci = false" class="min-h-screen lg:flex">
 
     {{-- Bar atas di HP --}}
-    <div class="lg:hidden sticky top-0 z-30 bg-navy border-t-[3px] border-gold flex items-center gap-2 h-14 px-3 shadow-lg shadow-navy/20">
+    <div class="lg:hidden sticky top-0 z-30 bg-navy border-t-[3px] border-gold flex items-center gap-2 bar-aman px-3 shadow-lg shadow-navy/20" style="padding-left: max(0.75rem, env(safe-area-inset-left)); padding-right: max(0.75rem, env(safe-area-inset-right));">
         <button type="button" @click="laci = true" class="btn btn-line btn-icon !h-9 !w-9" aria-label="Buka menu"><x-ikon n="menu" /></button>
         <a href="{{ route('dashboard') }}"><x-logo /></a>
         <span class="ml-auto"></span>
@@ -42,7 +42,7 @@
     {{-- Sidebar / laci --}}
     <aside :class="laci ? 'translate-x-0' : '-translate-x-full'"
            class="fixed lg:sticky top-0 left-0 z-50 h-screen w-[264px] lg:w-60 shrink-0 -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out
-                  bg-gradient-to-b from-navy via-navy to-navy-900 text-navy-100 flex flex-col border-t-[3px] border-gold overflow-hidden">
+                  bg-gradient-to-b from-navy via-navy to-navy-900 text-navy-100 flex flex-col border-t-[3px] border-gold overflow-hidden pt-aman pb-aman">
         <svg aria-hidden="true" viewBox="-160 -160 320 320" class="absolute -right-24 -bottom-24 w-72 h-72 opacity-[.06] pointer-events-none">
             <x-ornamen-kode :skala="1.6" tebal="12" />
         </svg>
@@ -131,13 +131,13 @@
             </div>
         @endif
         @if (session('penyamar_id'))
-            <div class="sticky top-0 z-30 bg-gold text-navy px-4 md:px-6 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-semibold shadow">
+            <div class="sticky top-bar-aman lg:top-0 z-30 bg-gold text-navy px-4 md:px-6 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-semibold shadow">
                 <x-ikon n="alert" size="16" />
                 <span class="flex-1 min-w-0">Admin sedang masuk sebagai <b>{{ $user->name }}</b> ({{ $peranAktif?->label() }}). Semua tindakan tercatat atas nama akun ini.</span>
                 <form method="POST" action="{{ route('masuk-sebagai.kembali') }}">@csrf<button class="btn btn-sm !bg-navy !text-white">Kembali ke admin</button></form>
             </div>
         @endif
-        <header class="px-4 md:px-6 pt-4 lg:pt-6 pb-1 flex items-start gap-3">
+        <header class="px-aman-isi pt-4 lg:pt-6 pb-1 flex items-start gap-3">
             @if ($nav['kembali'])
                 <a href="{{ $nav['kembali']['url'] }}" wire:navigate data-kembali data-tur="kembali"
                    class="shrink-0 mt-0.5 w-10 h-10 rounded-full bg-white ring-1 ring-slate-200 shadow-sm text-navy flex items-center justify-center hover:bg-navy hover:text-white hover:ring-navy transition"
@@ -166,7 +166,7 @@
                 @if ($belumDibaca)<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-navy text-[10.5px] font-extrabold flex items-center justify-center ring-2 ring-white">{{ $belumDibaca > 9 ? '9+' : $belumDibaca }}</span>@endif
             </a>
         </header>
-        <main class="px-4 md:px-6 py-3 pb-10 lg:pb-24">
+        <main class="py-3 pb-[calc(2.5rem+env(safe-area-inset-bottom))] lg:pb-24 px-aman-isi">
             {{ $slot }}
         </main>
     </div>
@@ -177,7 +177,7 @@
 {{-- Perbesar foto: elemen apa pun memanggil $dispatch('lihat-foto', { src, nama }). --}}
 <div x-data="{ src: null, nama: '' }" @lihat-foto.window="src = $event.detail.src; nama = $event.detail.nama" @keydown.escape.window="src = null"
      x-show="src" x-transition.opacity x-cloak @click="src = null"
-     class="fixed inset-0 z-[60] bg-navy-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 cursor-zoom-out">
+     class="fixed inset-0 z-[60] bg-navy-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 pt-aman pb-aman cursor-zoom-out">
     <img :src="src" :alt="'Foto ' + nama" class="w-[min(78vh,92vw)] aspect-square object-cover rounded-2xl ring-4 ring-white/90 shadow-2xl">
     <p class="mt-3 text-white font-bold text-lg text-center" x-text="nama"></p>
 </div>

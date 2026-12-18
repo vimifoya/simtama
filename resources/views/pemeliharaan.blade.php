@@ -11,7 +11,7 @@
     @vite(['resources/css/app.css'])
 </head>
 <body class="font-sans bd-body">
-<div class="relative min-h-screen overflow-hidden flex items-center justify-center px-4">
+<div class="relative min-h-screen overflow-hidden flex items-center justify-center px-4 pt-aman pb-aman">
     <div class="absolute inset-0 bd-kisi pointer-events-none"></div>
     <div class="bd-cahaya w-[520px] h-[520px] -top-40 -left-40 bg-navy-600/50"></div>
     <div class="bd-cahaya w-[420px] h-[420px] bottom-0 -right-32 bg-gold/[.12]"></div>
