@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Livewire\Dosen;
+
+use App\Enums\HasilUjian;
+use App\Enums\StatusUjian;
+use App\Models\Dosen;
+use App\Models\UjianDosen;
+use App\Services\LayananArtikel;
+use App\Services\LayananUjian;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+
+/** Dosen (PU/PP/penguji): jadwal, konfirmasi naskah, revisi (PU/PP), ketersediaan. Nilai & kunci hasil diisi staf. */
+#[Title('Seminar & ujian')]
+class Ujian extends Component
+{
+    #[Url]
+    public string $tab = 'aktif';
+
+    public ?string $aksi = null; // nilai | kunci | revisi
+
+    public ?int $pilihId = null; // ujian_dosen.id
+
+    /** @var array<string, mixed> */
+    public array $skor = [];
+
+    public string $catatan = '';
+
+    public string $hasil = '';
+
+    protected function dosen(): Dosen
+    {
+        return auth()->user()->dosen ?? abort(403, 'Akun ini tidak terhubung ke data dosen.');
+    }
+
+    public function mount(): void
+    {
+        $this->dosen();
+    }
+
+    protected function milikSaya(int $id): UjianDosen
+    {
+        return UjianDosen::query()->where('dosen_id', $this->dosen()->id)->with(['ujian.dosen.dosen', 'ujian.skripsi.mahasiswa', 'dosen'])->findOrFail($id);
+    }
+
+    public function buka(string $aksi, int $id): void
+    {
+        $ud = $this->milikSaya($id);
+        $this->resetValidation();
+        $this->aksi = $aksi;
+        $this->pilihId = $id;
+        $this->skor = (array) ($ud->skor ?? []);
+        // Sidang publikasi: indikator peringkat jurnal (Lamp. 30) diisi awal dari peringkat artikel yang diterima.
+        if ($aksi === 'nilai' && ! isset($this->skor['a_peringkat']) && app(LayananUjian::class)->rubrikArtikel($ud->ujian)) {
+            $skor = app(LayananArtikel::class)->diterima($ud->ujian->skripsi)?->skorPeringkat();
+            if ($skor !== null) {
+                $this->skor['a_peringkat'] = $skor;
+            }
+        }
+        $this->catatan = $aksi === 'nilai' ? (string) $ud->catatan : ($aksi === 'kunci' ? (string) $ud->ujian->catatan : '');
+        $this->hasil = '';
+    }
+
+    public function tutup(): void
+    {
+        $this->reset('aksi', 'pilihId', 'skor', 'catatan', 'hasil');
+    }
+
+    public function naskah(int $id, LayananUjian $layanan): void
+    {
+        $layanan->konfirmasiNaskah($this->milikSaya($id));
+    }
+
+    /** Nilai & keputusan kini diisi staf (lembar penilaian + berita acara bertanda tangan). */
+    public function simpanNilai(): void
+    {
+        abort(403, 'Nilai diisi oleh staf prodi.');
+    }
+
+    public function kunci(): void
+    {
+        abort(403, 'Hasil dikunci oleh staf prodi setelah berita acara diunggah.');
+    }
+
+    public function putuskanRevisi(bool $setuju, LayananUjian $layanan): void
+    {
+        $this->resetErrorBag();
+        try {
+            $layanan->putuskanRevisi($this->milikSaya($this->pilihId), $setuju, $this->catatan);
+        } catch (ValidationException $e) {
+            $this->addError('catatan', $e->validator->errors()->first());
+
+            return;
+        }
+        $this->tutup();
+        session()->flash('status', $setuju ? 'Revisi disetujui.' : 'Catatan revisi dikirim ke mahasiswa.');
+    }
+
+    public function render(LayananUjian $layanan)
+    {
+        $d = $this->dosen();
+        $aktif = [StatusUjian::Terverifikasi, StatusUjian::PengujiDitetapkan, StatusUjian::Dijadwalkan, StatusUjian::Berlangsung, StatusUjian::Selesai];
+        $rows = UjianDosen::query()->where('dosen_id', $d->id)
+            ->whereHas('ujian', fn ($q) => $this->tab === 'aktif'
+                ? $q->whereIn('status', $aktif)->where(fn ($w) => $w->where('status', '!=', StatusUjian::Selesai->value)->orWhere('hasil', '!=', HasilUjian::Ulang->value))
+                : $q->where(fn ($g) => $g->whereNotIn('status', $aktif)->orWhere(fn ($w) => $w->where('status', StatusUjian::Selesai->value)->where('hasil', HasilUjian::Ulang->value))))
+            ->with(['ujian.skripsi.mahasiswa', 'ujian.dosen.dosen', 'ujian.revisi.berkas', 'ujian.periode'])
+            ->get()->sortBy(fn ($ud) => $ud->ujian->jadwal_mulai?->timestamp ?? PHP_INT_MAX)->values();
+
+        $terpilih = $this->pilihId ? $this->milikSaya($this->pilihId) : null;
+
+        return view('livewire.dosen.ujian', [
+            'rows' => $rows,
+            'terpilih' => $terpilih,
+            'rubrik' => $terpilih ? $layanan->rubrikUjian($terpilih->ujian) : [],
+            'rubrikArtikel' => $terpilih ? $layanan->rubrikArtikel($terpilih->ujian) : [],
+            'artikel' => $terpilih && $layanan->rubrikArtikel($terpilih->ujian) ? app(LayananArtikel::class)->diterima($terpilih->ujian->skripsi)?->load('loa') : null,
+            'hambatanKunci' => $terpilih && $this->aksi === 'kunci' ? $layanan->hambatanKunci($terpilih->ujian) : [],
+            'layanan' => $layanan,
+        ]);
+    }
+}

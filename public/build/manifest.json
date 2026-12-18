@@ -1,0 +1,29 @@
+{
+  "resources/css/app.css": {
+    "file": "assets/app-BeRfD8d-.css",
+    "name": "app",
+    "names": [
+      "app.css"
+    ],
+    "src": "resources/css/app.css",
+    "isEntry": true
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-DMXSrXHY.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true,
+    "imports": [
+      "resources/js/pasang.js"
+    ],
+    "css": [
+      "assets/app-_JJVhMU7.css"
+    ]
+  },
+  "resources/js/pasang.js": {
+    "file": "assets/pasang-CjHTNRr1.js",
+    "name": "pasang",
+    "src": "resources/js/pasang.js",
+    "isEntry": true
+  }
+}
