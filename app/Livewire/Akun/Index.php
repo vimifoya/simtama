@@ -4,11 +4,18 @@ namespace App\Livewire\Akun;
 
 use App\Enums\Izin;
 use App\Enums\Peran;
+use App\Models\Dosen;
+use App\Models\LogSistem;
+use App\Models\Mahasiswa;
 use App\Models\User;
 use App\Services\AkunOtomatis;
+use App\Support\AkunTerdata;
+use App\Support\FormatData;
 use App\Support\KartuAkun;
 use App\Support\SandiReset;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -24,6 +31,10 @@ class Index extends Component
 
     #[Url]
     public string $peran = '';
+
+    /** Saring akun berperan Mahasiswa/Dosen yang belum punya data master. */
+    #[Url(as: 'terdata')]
+    public bool $belumTerdata = false;
 
     public ?int $editId = null;
 
@@ -42,6 +53,30 @@ class Index extends Component
     /** @var list<string> */
     public array $roles = [];
 
+    // Data master mahasiswa (peran Mahasiswa): NPM = username.
+    public ?int $mAngkatan = null;
+
+    public ?int $mPa = null;
+
+    public string $mLahir = '';
+
+    // Data master dosen (peran Dosen).
+    public string $dNip = '';
+
+    public string $dNidn = '';
+
+    public string $dGelarDepan = '';
+
+    public string $dGelarBelakang = '';
+
+    public bool $dHomebase = true;
+
+    public string $dInstansi = '';
+
+    public string $dJabatan = '';
+
+    public string $dPendidikan = '';
+
     /** Sandi sementara yang baru dibuat; tampil sekali. */
     public ?string $sandiBaru = null;
 
@@ -49,7 +84,7 @@ class Index extends Component
 
     public function updating($field): void
     {
-        if (in_array($field, ['cari', 'peran'], true)) {
+        if (in_array($field, ['cari', 'peran', 'belumTerdata'], true)) {
             $this->resetPage();
         }
     }
@@ -70,11 +105,36 @@ class Index extends Component
         return $opsi;
     }
 
+    public const ISIAN_MASTER = ['mAngkatan', 'mPa', 'mLahir', 'dNip', 'dNidn', 'dGelarDepan', 'dGelarBelakang', 'dHomebase', 'dInstansi', 'dJabatan', 'dPendidikan'];
+
     public function baru(): void
     {
-        $this->reset(['editId', 'name', 'username', 'email', 'phone', 'roles', 'sandiBaru']);
+        $this->reset(['editId', 'name', 'username', 'email', 'phone', 'roles', 'sandiBaru', ...self::ISIAN_MASTER]);
+        $this->resetValidation();
         $this->is_active = true;
         $this->form = true;
+    }
+
+    /** Angkatan (dari NPM) dan NIP (dari username angka) terisi otomatis selama belum diisi. */
+    public function updatedUsername(): void
+    {
+        if (in_array(Peran::Mahasiswa->value, $this->roles, true) && ! $this->mAngkatan) {
+            $this->mAngkatan = FormatData::angkatan(FormatData::npm($this->username));
+        }
+        if (in_array(Peran::Dosen->value, $this->roles, true) && $this->dNip === '' && $this->dNidn === '' && ctype_digit($this->username)) {
+            $this->dNip = $this->username;
+        }
+    }
+
+    public function updatedRoles(): void
+    {
+        $this->updatedUsername();
+    }
+
+    /** Dosen aktif homebase untuk pilihan Dosen PA. */
+    public function dosenPa()
+    {
+        return Dosen::query()->aktif()->homebase()->orderBy('nama')->get(['id', 'nama', 'gelar_depan', 'gelar_belakang']);
     }
 
     public function edit(int $id): void
@@ -89,11 +149,44 @@ class Index extends Component
         $this->is_active = $u->is_active;
         $this->roles = $u->getRoleNames()->all();
         $this->sandiBaru = null;
+        $this->reset(self::ISIAN_MASTER);
+        $this->resetValidation();
+        if ($m = $u->mahasiswa) {
+            $this->name = $m->nama;
+            $this->mAngkatan = $m->angkatan;
+            $this->mPa = $m->dosen_pa_id;
+            $this->mLahir = (string) $m->tgl_lahir?->format('Y-m-d');
+        }
+        if ($d = $u->dosen) {
+            $this->name = $d->nama;
+            $this->dNip = (string) $d->nip;
+            $this->dNidn = (string) $d->nidn;
+            $this->dGelarDepan = (string) $d->gelar_depan;
+            $this->dGelarBelakang = (string) $d->gelar_belakang;
+            $this->dHomebase = (bool) $d->homebase;
+            $this->dInstansi = (string) $d->instansi;
+            $this->dJabatan = (string) $d->jabatan;
+            $this->dPendidikan = (string) $d->pendidikan;
+        }
+        $this->updatedRoles();
         $this->form = true;
+    }
+
+    /** Buka formulir akun belum terdata langsung di bagian data master. */
+    public function lengkapi(int $id): void
+    {
+        $this->edit($id);
+        $this->js("setTimeout(() => document.getElementById('data-master')?.scrollIntoView({behavior: 'smooth', block: 'center'}), 80)");
     }
 
     public function simpan(): void
     {
+        $mhs = in_array(Peran::Mahasiswa->value, $this->roles, true);
+        $dsn = in_array(Peran::Dosen->value, $this->roles, true);
+        if ($mhs) {
+            $this->username = FormatData::npm($this->username);
+        }
+
         $data = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('users')->ignore($this->editId)],
@@ -102,40 +195,144 @@ class Index extends Component
             'is_active' => ['boolean'],
             'roles' => ['required', 'array', 'min:1'],
             'roles.*' => [Rule::in(array_keys($this->peranTersedia()))],
-        ], [], ['username' => 'NIM/NIP', 'roles' => 'peran']);
+        ] + ($mhs ? [
+            'username' => ['required', 'string', 'max:20', 'regex:/^[A-Za-z0-9]+$/', Rule::unique('users')->ignore($this->editId)],
+            'mAngkatan' => ['required', 'integer', 'between:2000,2100'],
+            'mPa' => ['nullable', 'exists:dosen,id'],
+            'mLahir' => ['nullable', 'date', 'before:today'],
+        ] : []) + ($dsn ? [
+            'dNip' => ['nullable', 'string', 'max:30', 'regex:/^[0-9A-Za-z]+$/', Rule::requiredIf($this->dHomebase || $this->dNidn === '')],
+            'dNidn' => ['nullable', 'string', 'max:20'],
+            'dGelarDepan' => ['nullable', 'string', 'max:30'],
+            'dGelarBelakang' => ['nullable', 'string', 'max:60'],
+            'dHomebase' => ['boolean'],
+            'dInstansi' => ['nullable', 'string', 'max:255', Rule::requiredIf(! $this->dHomebase)],
+            'dJabatan' => ['nullable', Rule::in(array_keys(config('simtama.jabatan')))],
+            'dPendidikan' => ['nullable', Rule::in(array_keys(config('simtama.pendidikan')))],
+        ] : []), [], [
+            'username' => $mhs ? 'NPM' : 'NIM/NIP', 'roles' => 'peran', 'mAngkatan' => 'angkatan', 'mPa' => 'dosen PA', 'mLahir' => 'tanggal lahir',
+            'dNip' => 'NIP', 'dNidn' => 'NIDN', 'dInstansi' => 'instansi', 'dJabatan' => 'jabatan', 'dPendidikan' => 'pendidikan',
+        ]);
+        $akun = collect($data)->only(['name', 'username', 'email', 'phone', 'is_active'])->all();
+        $akun['email'] = $akun['email'] ?: null;
 
-        if ($this->editId) {
-            $u = User::query()->findOrFail($this->editId);
+        $u = $this->editId ? User::query()->findOrFail($this->editId) : null;
+        if ($u) {
             $this->pastikanBolehUbah($u);
             if ($u->id === auth()->id() && ! $data['is_active']) {
                 $this->addError('is_active', 'Anda tidak bisa menonaktifkan akun sendiri.');
 
                 return;
             }
-            $u->update(collect($data)->except('roles')->all() + ['email' => $data['email'] ?: null]);
-            // Pertahankan peran admin bila pengubah bukan admin.
-            $roles = $data['roles'];
-            if (! $this->bolehKelolaAdmin() && $u->hasRole(Peran::Admin->value)) {
-                $roles[] = Peran::Admin->value;
+        }
+
+        // Cari baris master yang akan dipakai: milik akun ini, atau baris tanpa akun dengan NPM/NIP sama.
+        $barisMhs = $mhs ? $this->barisMahasiswa($u, $data['username']) : null;
+        $barisDosen = $dsn ? $this->barisDosen($u) : null;
+
+        $sandi = null;
+        DB::transaction(function () use (&$u, &$sandi, $data, $akun, $mhs, $dsn, $barisMhs, $barisDosen) {
+            if ($u) {
+                $u->update($akun);
+                // Pertahankan peran admin bila pengubah bukan admin.
+                $roles = $data['roles'];
+                if (! $this->bolehKelolaAdmin() && $u->hasRole(Peran::Admin->value)) {
+                    $roles[] = Peran::Admin->value;
+                }
+                $u->syncRoles($roles);
+            } else {
+                $sandi = $this->sandiAcak();
+                $u = User::query()->create($akun + ['password' => $sandi, 'must_change_password' => true]);
+                $u->syncRoles($data['roles']);
             }
-            $u->syncRoles($roles);
-            session()->flash('status', "Akun {$u->name} diperbarui.");
-        } else {
-            $sandi = $this->sandiAcak();
-            $data['email'] = $data['email'] ?: null;
-            $u = User::query()->create(collect($data)->except('roles')->all() + [
-                'password' => $sandi,
-                'must_change_password' => true,
-            ]);
-            $u->syncRoles($data['roles']);
+
+            if ($mhs) {
+                $baru = ! $barisMhs || ! $barisMhs->user_id;
+                $m = $barisMhs ?? new Mahasiswa(['status' => 'aktif', 'sks_lulus' => 0]);
+                $m->fill([
+                    'user_id' => $u->id, 'nim' => $data['username'], 'nama' => FormatData::nama($data['name']), 'angkatan' => $data['mAngkatan'],
+                    'dosen_pa_id' => $data['mPa'] ?: null, 'tgl_lahir' => $data['mLahir'] ?: null,
+                    'email' => $akun['email'] ?? $m->email, 'phone' => $akun['phone'] ?: $m->phone,
+                ])->save();
+                $u->update(['name' => $m->nama]);
+                if ($baru) {
+                    LogSistem::catat('akun', 'tautkan_master', "Akun {$u->username} ditautkan ke data mahasiswa {$m->nim}", $u, [], ['mahasiswa_id' => $m->id]);
+                }
+            }
+            if ($dsn) {
+                $baru = ! $barisDosen || ! $barisDosen->user_id;
+                $d = $barisDosen ?? new Dosen(['aktif' => true]);
+                $d->fill([
+                    'user_id' => $u->id, 'nama' => $data['name'], 'nip' => $data['dNip'] ?: null, 'nidn' => $data['dNidn'] ?: null,
+                    'gelar_depan' => $data['dGelarDepan'] ?: null, 'gelar_belakang' => $data['dGelarBelakang'] ?: null,
+                    'homebase' => $data['dHomebase'], 'instansi' => $data['dHomebase'] ? null : ($data['dInstansi'] ?: null),
+                    'jabatan' => $data['dJabatan'] ?: null, 'pendidikan' => $data['dPendidikan'] ?: null,
+                    'email' => $akun['email'] ?? $d->email, 'phone' => $akun['phone'] ?: $d->phone,
+                ])->save();
+                $u->update(['name' => $d->nama_lengkap]);
+                if ($baru) {
+                    LogSistem::catat('akun', 'tautkan_master', "Akun {$u->username} ditautkan ke data dosen {$d->nama_lengkap}", $u, [], ['dosen_id' => $d->id]);
+                }
+            }
+        });
+
+        if ($sandi) {
             app(AkunOtomatis::class)->antrekanUndangan($u);
             $this->sandiBaru = $sandi;
             $this->sandiUntuk = $u->username;
             KartuAkun::tambah($u->username, $sandi, $u->name, $u->getRoleNames()->map(fn ($r) => Peran::from($r)->label())->join(', '));
             session()->flash('status', "Akun {$u->name} dibuat.");
+        } else {
+            session()->flash('status', "Akun {$u->name} diperbarui.");
         }
 
         $this->form = false;
+    }
+
+    /** Baris mahasiswa untuk akun ini; NPM yang sudah tertaut ke akun lain ditolak. */
+    protected function barisMahasiswa(?User $u, string $npm): ?Mahasiswa
+    {
+        $milik = $u?->mahasiswa;
+        $sama = Mahasiswa::query()->where('nim', $npm)->first();
+        if ($sama && $sama->id !== $milik?->id) {
+            if ($sama->user_id && $sama->user_id !== $u?->id) {
+                throw ValidationException::withMessages(['username' => "NPM {$npm} sudah dipakai akun ".($sama->user?->name ?? 'lain').'.']);
+            }
+            if ($milik) {
+                throw ValidationException::withMessages(['username' => "NPM {$npm} sudah ada di data mahasiswa lain ({$sama->nama})."]);
+            }
+
+            return $sama; // data master tanpa akun → ditautkan
+        }
+
+        return $milik;
+    }
+
+    /** Baris dosen untuk akun ini; NIP/NIDN yang sudah tertaut ke akun lain ditolak. */
+    protected function barisDosen(?User $u): ?Dosen
+    {
+        $milik = $u?->dosen;
+        foreach (['nip' => $this->dNip, 'nidn' => $this->dNidn] as $kolom => $nilai) {
+            if ($nilai === '') {
+                continue;
+            }
+            $sama = Dosen::query()->where($kolom, $nilai)->first();
+            if (! $sama || $sama->id === $milik?->id) {
+                continue;
+            }
+            $isian = $kolom === 'nip' ? 'dNip' : 'dNidn';
+            $label = strtoupper($kolom);
+            if ($sama->user_id && $sama->user_id !== $u?->id) {
+                throw ValidationException::withMessages([$isian => "{$label} {$nilai} sudah dipakai akun ".($sama->user?->name ?? 'lain').'.']);
+            }
+            if ($milik) {
+                throw ValidationException::withMessages([$isian => "{$label} {$nilai} sudah ada di data dosen lain ({$sama->nama_lengkap})."]);
+            }
+
+            return $sama;
+        }
+
+        return $milik;
     }
 
     public function resetSandi(int $id): void
@@ -209,11 +406,13 @@ class Index extends Component
                 ->orWhere('username', 'like', "%{$this->cari}%")
                 ->orWhere('email', 'like', "%{$this->cari}%")))
             ->when($this->peran, fn ($q) => $q->role($this->peran))
+            ->when($this->belumTerdata, fn ($q) => AkunTerdata::saring($q))
+            ->withExists(['mahasiswa', 'dosen'])
             ->orderBy('name')->paginate(25);
 
         $belum = AkunOtomatis::belumAktif()->whereDoesntHave('roles', fn ($r) => $r->where('name', Peran::Admin->value));
 
-        return view('livewire.akun.index', ['users' => $users, 'aktivasi' => [
+        return view('livewire.akun.index', ['users' => $users, 'jumlahBelumTerdata' => AkunTerdata::jumlah(), 'aktivasi' => [
             'belum' => (clone $belum)->count(),
             'email' => (clone $belum)->whereNotNull('email')->where('email', '!=', '')->whereNull('undangan_antri_at')->count(),
             'tanpaEmail' => (clone $belum)->where(fn ($w) => $w->whereNull('email')->orWhere('email', ''))->when($this->peran, fn ($w) => $w->role($this->peran))->count(),

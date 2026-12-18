@@ -10,6 +10,9 @@
                 <option value="">Semua peran</option>
                 @foreach (\App\Enums\Peran::options() as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach
             </select>
+            @if ($jumlahBelumTerdata || $belumTerdata)
+                <button wire:click="$toggle('belumTerdata')" @class(['btn btn-sm self-center', 'btn-gold' => $belumTerdata, 'btn-soft' => ! $belumTerdata])><x-ikon n="alert" size="14" />Belum terdata ({{ $jumlahBelumTerdata }})</button>
+            @endif
             <button wire:click="baru" class="btn"><x-ikon n="plus" size="16" />Akun baru</button>
         </div>
     </x-kepala>
@@ -40,7 +43,7 @@
         <x-form-panel wire:submit="simpan" :judul="$editId ? 'Ubah akun' : 'Akun baru'" :ikon="$editId ? 'pencil' : 'plus'">
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div class="sm:col-span-2"><label class="label">Nama lengkap</label><input wire:model="name" class="field">@error('name')<p class="err">{{ $message }}</p>@enderror</div>
-                <div><label class="label">NIM / NIP / username</label><input wire:model="username" class="field">@error('username')<p class="err">{{ $message }}</p>@enderror</div>
+                <div><label class="label">{{ in_array('mahasiswa', $roles, true) ? 'NPM' : 'NIM / NIP / username' }}</label><input wire:model.blur="username" class="field">@error('username')<p class="err">{{ $message }}</p>@enderror</div>
                 <div><label class="label">Nomor HP</label><input wire:model="phone" class="field"></div>
                 <div class="sm:col-span-2"><label class="label">Email</label><input wire:model="email" type="email" class="field">@error('email')<p class="err">{{ $message }}</p>@enderror</div>
                 <div class="sm:col-span-2 flex items-end"><label class="pilihan"><input type="checkbox" wire:model="is_active" class="cek"> Akun aktif</label>@error('is_active')<p class="err ml-2">{{ $message }}</p>@enderror</div>
@@ -48,12 +51,51 @@
                     <span class="label">Peran</span>
                     <div class="flex flex-wrap gap-1.5">
                         @foreach ($this->peranTersedia() as $k => $v)
-                            <label class="pilihan"><input type="checkbox" wire:model="roles" value="{{ $k }}" class="cek"> {{ $v }}</label>
+                            <label class="pilihan"><input type="checkbox" wire:model.live="roles" value="{{ $k }}" class="cek"> {{ $v }}</label>
                         @endforeach
                     </div>
                     @error('roles')<p class="err">{{ $message }}</p>@enderror
                 </div>
             </div>
+            @php
+                $isiMhs = in_array('mahasiswa', $roles, true);
+                $isiDsn = in_array('dosen', $roles, true);
+            @endphp
+            @if ($isiMhs || $isiDsn)
+                <div id="data-master" class="mt-4 pt-3 border-t border-slate-100 flex flex-col gap-4">
+                    @if ($isiMhs)
+                        <div>
+                            <div class="text-[13px] font-bold text-navy mb-2 flex items-center gap-1.5"><x-ikon n="graduation" size="15" />Data mahasiswa</div>
+                            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                                <div><label class="label">Angkatan</label><input wire:model="mAngkatan" type="number" min="2000" max="2100" class="field">@error('mAngkatan')<p class="err">{{ $message }}</p>@enderror</div>
+                                <div class="sm:col-span-2"><label class="label">Dosen PA</label>
+                                    <select wire:model="mPa" class="field"><option value="">Belum ditentukan</option>@foreach ($this->dosenPa() as $d)<option value="{{ $d->id }}">{{ $d->nama_lengkap }}</option>@endforeach</select>
+                                    @error('mPa')<p class="err">{{ $message }}</p>@enderror</div>
+                                <div><label class="label">Tanggal lahir</label><input wire:model="mLahir" type="date" class="field">@error('mLahir')<p class="err">{{ $message }}</p>@enderror</div>
+                            </div>
+                        </div>
+                    @endif
+                    @if ($isiDsn)
+                        <div>
+                            <div class="text-[13px] font-bold text-navy mb-2 flex items-center gap-1.5"><x-ikon n="briefcase" size="15" />Data dosen</div>
+                            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                                <div><label class="label">NIP</label><input wire:model="dNip" class="field">@error('dNip')<p class="err">{{ $message }}</p>@enderror</div>
+                                <div><label class="label">NIDN</label><input wire:model="dNidn" class="field">@error('dNidn')<p class="err">{{ $message }}</p>@enderror</div>
+                                <div><label class="label">Gelar depan</label><input wire:model="dGelarDepan" class="field" placeholder="Dr."></div>
+                                <div><label class="label">Gelar belakang</label><input wire:model="dGelarBelakang" class="field" placeholder="S.Kom., M.Kom."></div>
+                                <div><label class="label">Jabatan akademik</label>
+                                    <select wire:model="dJabatan" class="field"><option value="">Belum ada</option>@foreach (config('simtama.jabatan') as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></div>
+                                <div><label class="label">Pendidikan</label>
+                                    <select wire:model="dPendidikan" class="field"><option value="">–</option>@foreach (config('simtama.pendidikan') as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></div>
+                                <div class="flex items-end"><label class="pilihan"><input type="checkbox" wire:model.live="dHomebase" class="cek"> Dosen homebase</label></div>
+                                @unless ($dHomebase)
+                                    <div><label class="label">Instansi</label><input wire:model="dInstansi" class="field">@error('dInstansi')<p class="err">{{ $message }}</p>@enderror</div>
+                                @endunless
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            @endif
             <div class="flex flex-wrap items-center gap-2 mt-4 pt-3 border-t border-slate-100">
                 <button class="btn"><x-ikon n="check" size="16" />Simpan</button>
                 <button type="button" wire:click="$set('form', false)" class="btn btn-ghost">Batal</button>
@@ -80,11 +122,17 @@
                         <div class="flex flex-wrap gap-1 justify-start">
                             <span class="chip {{ $u->is_active ? 'chip-ok' : 'chip-bad' }}"><span class="dot"></span>{{ $u->is_active ? 'Aktif' : 'Nonaktif' }}</span>
                             @if ($u->must_change_password)<span class="chip chip-warn">Sandi awal</span>@endif
+                            @if (($u->roles->contains('name', 'mahasiswa') && ! $u->mahasiswa_exists) || ($u->roles->contains('name', 'dosen') && ! $u->dosen_exists))
+                                <span class="chip chip-bad">Belum terdata</span>
+                            @endif
                         </div>
                     </td>
                     <td data-label="Terakhir masuk" class="hp-sembunyi whitespace-nowrap text-slate-500 text-[12.5px]">{{ $u->last_login_at?->diffForHumans() ?? 'belum pernah' }}</td>
                     <td class="td-aksi">
                         <div class="aksi">
+                            @if (($u->roles->contains('name', 'mahasiswa') && ! $u->mahasiswa_exists) || ($u->roles->contains('name', 'dosen') && ! $u->dosen_exists))
+                                <button wire:click="lengkapi({{ $u->id }})" class="btn btn-gold btn-sm" title="Lengkapi data"><x-ikon n="user-check" size="14" /><span>Lengkapi</span></button>
+                            @endif
                             <button wire:click="edit({{ $u->id }})" class="btn btn-ghost btn-sm" title="Ubah"><x-ikon n="pencil" size="14" /><span class="hidden xl:inline">Ubah</span></button>
                             <button wire:click="resetSandi({{ $u->id }})" wire:confirm="Reset sandi {{ $u->name }} ke tanggal lahir (ddmmyyyy)?" class="btn btn-ghost btn-sm" title="Reset sandi"><x-ikon n="refresh" size="14" /><span class="hidden xl:inline">Reset sandi</span></button>
                             @if (auth()->user()->hasRole('admin') && ! session('penyamar_id') && $u->id !== auth()->id() && $u->is_active && ! $u->hasRole('admin'))

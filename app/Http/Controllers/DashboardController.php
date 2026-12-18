@@ -18,6 +18,7 @@ use App\Services\BebanBimbingan;
 use App\Services\LangkahBerikutnya;
 use App\Services\LaporanProdi;
 use App\Services\LayananKontakDosen;
+use App\Support\AkunTerdata;
 use App\Support\PeriodePendaftaran;
 use App\Support\Tugas;
 use Illuminate\Http\RedirectResponse;
@@ -54,6 +55,7 @@ class DashboardController extends Controller
             'dariPembimbing' => $mhs ? app(LayananKontakDosen::class)->pengumumanUntuk($mhs, 3) : collect(),
             'riwayatSaya' => $mhs?->riwayatTransisi()->belumSah()->first(),
             'tugas' => Tugas::untuk($user),
+            'belumTerdata' => AkunTerdata::kurang($user),
             'beban' => $beban->ringkasan(),
             'jadwal' => Ujian::query()->with('skripsi.mahasiswa.user.foto')
                 ->whereIn('status', [StatusUjian::Dijadwalkan, StatusUjian::Berlangsung])

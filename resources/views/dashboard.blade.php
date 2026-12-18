@@ -30,6 +30,9 @@
     <div class="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start">
         <div class="flex flex-col gap-4 min-w-0">
             <x-tombol-pasang jenis="banner" />
+            @if ($belumTerdata)
+                <x-belum-terdata />
+            @endif
             @if ($langkah)
                 <x-langkah-berikutnya :langkah="$langkah" />
             @endif

@@ -18,6 +18,7 @@ use App\Models\TanyaTakTerjawab;
 use App\Models\TawaranJudul;
 use App\Models\Ujian;
 use App\Models\User;
+use App\Support\AkunTerdata;
 use App\Support\KontakProdi;
 use App\Support\RapikanTanya;
 use App\Support\TeksIndonesia;
@@ -193,7 +194,7 @@ class AsistenSimtama
         $dasar = TeksIndonesia::token($rapi);
         $semua = array_values(array_unique(array_merge($kata, $dasar)));
 
-        foreach (['terkunci', 'tunjukkanHalaman', 'kelayakan', 'kontakProdi', 'kontak', 'ideJudul', 'peranLain', 'cariMahasiswa'] as $aturan) {
+        foreach (['belumTerdata', 'terkunci', 'tunjukkanHalaman', 'kelayakan', 'kontakProdi', 'kontak', 'ideJudul', 'peranLain', 'cariMahasiswa'] as $aturan) {
             if ($j = $this->{$aturan}($rapi, $semua, $user)) {
                 return $j + ['jenis' => 'status', 'saran' => []];
             }
@@ -816,6 +817,25 @@ class AsistenSimtama
      * @param  list<string>  $k
      * @return array{teks: string, tautan: list<array{0: string, 1: string}>}|null
      */
+    /** Akun berperan Mahasiswa/Dosen tanpa data master: menu belum lengkap, arahkan ke staf prodi. */
+    protected function belumTerdata(string $rapi, array $k, ?User $user): ?array
+    {
+        if (! $user || ! AkunTerdata::belum($user)) {
+            return null;
+        }
+        $soalMenu = $this->ada($k, 'menu', 'kosong', 'sedikit', 'hilang', 'muncul', 'tampil', 'lengkap', 'data', 'terdata', 'fitur', 'halaman');
+        $pribadi = $this->ada($k, 'saya', 'aku') && $this->ada($k, 'skripsi', 'judul', 'kompre', 'sempro', 'semhas', 'sidang', 'bimbing', 'bimbingan', 'pembimbing', 'tahap', 'akademik', 'jadwal', 'nilai', 'status');
+        if (! $soalMenu && ! $pribadi) {
+            return null;
+        }
+        $kontak = array_values(array_filter([
+            ($wa = KontakProdi::wa()) ? ['WhatsApp prodi', 'https://wa.me/'.$wa] : null,
+            ($email = pengaturan('prodi.email')) ? ['Email prodi', 'mailto:'.$email] : null,
+        ]));
+
+        return ['teks' => 'Data kamu belum lengkap di sistem, jadi menu kamu belum muncul semua. Hubungi staf prodi agar datamu dilengkapi; setelah itu menunya langsung tampil.', 'tautan' => $kontak];
+    }
+
     protected function peranLain(string $rapi, array $k, ?User $user): ?array
     {
         if (! $user || $user->mahasiswa) {

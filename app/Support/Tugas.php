@@ -83,6 +83,9 @@ class Tugas
         if ($user->can(Izin::KelolaMaster->value)) {
             $t[] = ['user-check', 'Pendaftar akun (QR) perlu ditinjau', Mahasiswa::query()->whereNotNull('daftar_mandiri_at')->whereNull('ditinjau_at')->count(), route('kelola.aktivasi')];
         }
+        if ($user->can(Izin::KelolaAkun->value)) {
+            $t[] = ['alert', 'Akun belum terdata', AkunTerdata::jumlah(), route('akun.index', ['terdata' => 1])];
+        }
         if ($user->can(Izin::KelolaKompre->value)) {
             $t[] = ['clipboard', 'Berkas Kompre perlu diverifikasi', KomprePendaftaran::where('status', StatusKompre::DisetujuiPa)->count(), route('kelola.kompre', ['status' => 'disetujui_pa', 'periode' => 0])];
             $t[] = ['calendar', 'Peserta Kompre belum dijadwalkan', KomprePendaftaran::where('status', StatusKompre::Peserta)->whereNull('jadwal')->count(), route('kelola.kompre', ['status' => 'peserta', 'periode' => 0])];
