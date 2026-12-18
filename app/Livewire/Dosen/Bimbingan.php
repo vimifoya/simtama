@@ -21,9 +21,15 @@ class Bimbingan extends Component
         return view('livewire.dosen.bimbingan', [
             'dosen' => $dosen,
             'rows' => $rows,
-            'teksKuota' => $beban->teks($dosen),
-            'dibatasi' => $beban->kuota($dosen, 'pu') !== null || $beban->kuota($dosen, 'pp') !== null,
-            'penuh' => $beban->penuh($dosen, 'pu') || $beban->penuh($dosen, 'pp'),
+            'kartuPeran' => collect(['pu' => 'bg-navy text-gold', 'pp' => 'bg-gold-50 text-gold-700'])->map(fn ($warna, $peran) => [
+                'label' => 'Sebagai '.strtoupper($peran),
+                'jumlah' => $rows->where('peran', $peran)->count(),
+                'warna' => $warna,
+                'kuota' => $beban->kuota($dosen, $peran),
+                'terpakai' => $beban->jumlahPeran($dosen, $peran) + $beban->dipesan($dosen, $peran),
+                'direview' => $beban->dipesan($dosen, $peran),
+                'penuh' => $beban->penuh($dosen, $peran),
+            ]),
             'minLog' => (int) pengaturan('bimbingan.min_log'),
         ]);
     }
