@@ -29,6 +29,10 @@ class Penjadwalan extends Component
 
     public ?int $pilih = null; // kartu terpilih
 
+    public string $ruangTampil = ''; // '' = semua ruang (preferensi akun)
+
+    public ?string $sel = null; // "Y-m-d H:i" sel yang sedang dipilihkan ruangnya (mode semua ruang)
+
     public array $terbit = [];
 
     // Panel ubah jadwal
@@ -58,6 +62,8 @@ class Penjadwalan extends Component
 
             return;
         }
+        $r = (string) $u->preferensi('jadwal_ruang', '');
+        $this->ruangTampil = in_array($r, $l->ruang(), true) ? $r : '';
         $p = $this->periode ? Periode::query()->find($this->periode) : ($l->periodeAktif() ?? Periode::ujianBerikutnya());
         $this->periode = $p?->id;
         if (! $this->mulai && $p) {
@@ -89,7 +95,21 @@ class Penjadwalan extends Component
     public function pilihKartu(int $id): void
     {
         $this->pilih = $this->pilih === $id ? null : $id;
+        $this->sel = null;
         $this->resetErrorBag();
+    }
+
+    public function pilihRuang(string $ruang, LayananJadwal $l): void
+    {
+        $this->ruangTampil = in_array($ruang, $l->ruang(), true) ? $ruang : '';
+        $this->sel = null;
+        auth()->user()->aturPreferensi('jadwal_ruang', $this->ruangTampil);
+    }
+
+    /** Mode semua ruang: buka pilihan ruang untuk satu sel jam×hari. */
+    public function bukaSel(string $tanggal, string $jam): void
+    {
+        $this->sel = $this->pilih ? CarbonImmutable::parse("$tanggal $jam")->format('Y-m-d H:i') : null;
     }
 
     public function tempatkan(string $tanggal, string $jam, string $ruang, LayananJadwal $l): void
@@ -106,6 +126,7 @@ class Penjadwalan extends Component
         }
         $this->terbit[] = $this->pilih;
         $this->pilih = null;
+        $this->sel = null;
         if ($n['warna'] === 'kuning') {
             session()->flash('status', 'Ditempatkan (kuning): '.implode('; ', $n['alasan']).'.');
         }
@@ -239,17 +260,43 @@ class Penjadwalan extends Component
             $isi[$u->draf_mulai->toDateString()][$u->draf_mulai->format('H:i')][$u->draf_ruang] = ['u' => $u, 'draf' => true];
         }
 
-        $warna = [];
-        $terpilih = $this->pilih ? $siap->firstWhere('id', $this->pilih) : null;
-        if ($terpilih) {
-            foreach ($hari as $h) {
-                foreach ($slot as $j) {
-                    foreach ($ruang as $r) {
-                        $warna[$h->toDateString()][$j][$r] = $l->nilaiSel($terpilih, $h->setTimeFromTimeString($j), $r);
-                    }
+        // Jumlah terpakai per ruang pada rentang yang ditampilkan (untuk tab ruang).
+        $pakai = array_fill_keys($ruang, 0);
+        foreach ($isi as $perJam) {
+            foreach ($perJam as $perRuang) {
+                foreach (array_keys($perRuang) as $r) {
+                    $pakai[$r] = ($pakai[$r] ?? 0) + 1;
                 }
             }
         }
+
+        // Warna sel untuk kartu terpilih + ringkasan per jam×hari (mode semua ruang: warna terbaik di antara ruang kosong).
+        $warna = [];
+        $ringkas = [];
+        $urut = ['hijau' => 0, 'kuning' => 1, 'merah' => 2, 'abu' => 3];
+        $terpilih = $this->pilih ? $siap->firstWhere('id', $this->pilih) : null;
+        if ($terpilih) {
+            foreach ($hari as $h) {
+                $tg = $h->toDateString();
+                foreach ($slot as $j) {
+                    $terbaik = null;
+                    $bisa = 0;
+                    foreach ($ruang as $r) {
+                        $w = $warna[$tg][$j][$r] = $l->nilaiSel($terpilih, $h->setTimeFromTimeString($j), $r);
+                        if (isset($isi[$tg][$j][$r])) {
+                            continue;
+                        }
+                        $bisa += in_array($w['warna'], ['hijau', 'kuning'], true) ? 1 : 0;
+                        if (! $terbaik || $urut[$w['warna']] < $urut[$terbaik['warna']]) {
+                            $terbaik = $w;
+                        }
+                    }
+                    $ringkas[$tg][$j] = ['warna' => $terbaik['warna'] ?? 'merah', 'alasan' => $terbaik['alasan'] ?? ['Semua ruang terpakai'], 'bisa' => $bisa];
+                }
+            }
+        }
+        $ruangTampil = in_array($this->ruangTampil, $ruang, true) ? $this->ruangTampil : '';
+        $selWaktu = $terpilih && $this->sel ? CarbonImmutable::parse($this->sel) : null;
 
         $diubah = $this->ubah ? $this->ujian($this->ubah)->load('riwayatJadwal.pengubah') : null;
 
@@ -263,6 +310,10 @@ class Penjadwalan extends Component
             'ruang' => $ruang,
             'isi' => $isi,
             'warna' => $warna,
+            'ringkas' => $ringkas,
+            'pakai' => $pakai,
+            'ruangTampil' => $ruangTampil,
+            'selWaktu' => $selWaktu,
             'terpilih' => $terpilih,
             'jumlahDraf' => $siap->whereNotNull('draf_mulai')->count(),
             'diubah' => $diubah,

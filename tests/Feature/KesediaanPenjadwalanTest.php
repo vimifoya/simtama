@@ -188,6 +188,40 @@ class KesediaanPenjadwalanTest extends TestCase
         $this->get(route('kelola.kesediaan.dosen', $this->ketua))->assertOk();
     }
 
+    public function test_papan_pilihan_ruang_dan_pilih_ruang_per_sel(): void
+    {
+        $u1 = $this->siapJadwal('G1A022011');
+        $u2 = $this->siapJadwal('G1A022012');
+        $h = $this->hariPertama();
+        $ruang = $this->jadwal()->ruang();
+
+        $this->actingAs($this->staf);
+        // Semua ruang (bawaan): ketuk sel → pilih ruang → tempatkan.
+        $lc = Livewire::test(Penjadwalan::class, ['periode' => $this->periode->id])->assertSet('ruangTampil', '');
+        $lc->call('bukaSel', $h->toDateString(), '08:00')->assertSet('sel', null); // tanpa kartu terpilih tidak terbuka
+        $lc->call('pilihKartu', $u1->id)->call('bukaSel', $h->toDateString(), '08:00')
+            ->assertSet('sel', $h->toDateString().' 08:00')->assertSee('Pilih ruang')->assertSee('Disarankan')
+            ->call('tempatkan', $h->toDateString(), '08:00', $ruang[0])->assertHasNoErrors()->assertSet('sel', null);
+        $this->assertSame($ruang[0], $u1->fresh()->draf_ruang);
+        $lc->assertSee(Str::limit($u1->skripsi->mahasiswa->nama, 16));
+
+        // Bentrok dosen tetap ditolak walau ruang lain.
+        $lc->call('pilihKartu', $u2->id)->call('bukaSel', $h->toDateString(), '08:00')
+            ->call('tempatkan', $h->toDateString(), '08:00', $ruang[1])->assertHasErrors('papan');
+        $this->assertNull($u2->fresh()->draf_mulai);
+
+        // Per ruang: pilihan disimpan di preferensi akun dan dipakai lagi.
+        $lc->call('pilihRuang', $ruang[1])->assertSet('ruangTampil', $ruang[1]);
+        $this->assertSame($ruang[1], $this->staf->fresh()->preferensi('jadwal_ruang'));
+        $lc->call('tempatkan', $h->toDateString(), '10:00', $ruang[1])->assertHasNoErrors();
+        $this->assertSame($ruang[1], $u2->fresh()->draf_ruang);
+        Livewire::test(Penjadwalan::class, ['periode' => $this->periode->id])->assertSet('ruangTampil', $ruang[1]);
+
+        // Ruang tak dikenal → kembali ke semua ruang.
+        $lc->call('pilihRuang', 'Ruang Antah')->assertSet('ruangTampil', '');
+        $this->assertSame('', $this->staf->fresh()->preferensi('jadwal_ruang'));
+    }
+
     public function test_ubah_jadwal_mendadak(): void
     {
         $u = $this->siapJadwal('G1A022001');
