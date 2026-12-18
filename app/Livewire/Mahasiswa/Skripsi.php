@@ -7,6 +7,7 @@ use App\Enums\StatusJudul;
 use App\Models\Dosen;
 use App\Models\Mahasiswa;
 use App\Models\PermohonanAcc;
+use App\Models\ReviewJudul;
 use App\Models\TawaranJudul;
 use App\Services\BebanBimbingan;
 use App\Services\KemiripanJudul;
@@ -125,7 +126,7 @@ class Skripsi extends Component
             'usul_pu_id' => ['nullable', 'integer', 'exists:dosen,id'],
             'usul_pp_id' => ['nullable', 'integer', 'exists:dosen,id', 'different:usul_pu_id'],
             'alasan_usulan' => ['nullable', 'string', 'max:500'],
-            'proposal' => ['nullable', 'file', 'mimes:pdf', 'max:'.$maks],
+            'proposal' => [$this->drafWajib($revisi) ? 'required' : 'nullable', 'file', 'mimes:pdf', 'max:'.$maks],
         ], ['usul_pp_id.different' => 'PU dan PP harus dosen yang berbeda.'], [
             'kbk' => 'KBK', 'usul_pu_id' => 'usulan PU', 'usul_pp_id' => 'usulan PP', 'alasan_usulan' => 'alasan usulan', 'proposal' => 'draf proposal',
         ]);
@@ -143,6 +144,12 @@ class Skripsi extends Component
         $this->form = false;
         $this->reset('proposal', 'dariTawaran');
         session()->flash('status', 'Pengajuan judul terkirim ke Koordinator Skripsi.');
+    }
+
+    /** Draf proposal wajib (pengaturan) kecuali kiriman ulang yang sudah punya draf. */
+    protected function drafWajib($revisi = null): bool
+    {
+        return config('simtama.draf_proposal_wajib', true) && pengaturan('judul.wajib_draf_proposal') && ! $revisi?->proposal_id;
     }
 
     public function bukaUbah(string $jenis): void
@@ -241,6 +248,11 @@ class Skripsi extends Component
             'minLog' => app(LayananBimbingan::class)->minLog(),
             'accStatus' => $skripsi ? (PermohonanAcc::STATUS[$skripsi->permohonanAcc()->whereNotIn('jenis', PermohonanAcc::PERUBAHAN)->latest()->value('status')][0] ?? null) : null,
             'maksMb' => BatasUnggah::mb('proposal_judul'),
+            'drafWajib' => $this->drafWajib($terakhir?->status === StatusJudul::Revisi ? $terakhir : null),
+            'berkasReview' => $terakhir?->status === StatusJudul::Revisi
+                ? ReviewJudul::query()->where('pengajuan_judul_id', $terakhir->id)->where('putaran', ReviewJudul::query()->where('pengajuan_judul_id', $terakhir->id)->max('putaran'))
+                    ->whereNotNull('berkas_id')->with('berkas')->get()->pluck('berkas')->filter()
+                : collect(),
             'maksUbah' => BatasUnggah::mb('perubahan'),
             'perubahan' => $perubahan,
             'mirip' => $this->mirip($m),

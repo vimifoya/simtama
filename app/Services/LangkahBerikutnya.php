@@ -116,6 +116,9 @@ class LangkahBerikutnya
     protected function tahapJudul(Mahasiswa $m): array
     {
         $p = $m->pengajuanJudul()->latest('id')->first();
+        if (in_array($p?->status, [StatusJudul::Direview, StatusJudul::HasilReview], true)) {
+            return $this->hasil('judul', 'tunggu', 'Judul sedang direview calon pembimbing', 'Hasilnya disampaikan Koordinator Skripsi setelah review selesai.', ['Lihat pengajuan', route('mahasiswa.skripsi')]);
+        }
         if ($p?->status === StatusJudul::Diajukan) {
             return $this->hasil('judul', 'tunggu', 'Judul sedang diperiksa Koordinator Skripsi', 'Kamu akan diberi tahu saat judul disetujui dan PU/PP ditetapkan.', ['Lihat pengajuan', route('mahasiswa.skripsi')]);
         }

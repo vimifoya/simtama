@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Izin;
+use App\Enums\StatusJudul;
 use App\Models\Concerns\DicatatLog;
 use App\Services\LayananTransisi;
 use App\Support\KredensialPenyimpanan;
@@ -77,11 +78,15 @@ class Berkas extends Model
                 || $user->can(Izin::PutuskanJudul->value) || $user->can(Izin::SetujuiSidang->value) || $user->can(Izin::KelolaKelulusan->value),
             $p instanceof Mahasiswa => $p->user_id === $user->id
                 || ($dosen && $p->dosen_pa_id === $dosen->id)
+                || ($dosen && ReviewJudul::query()->where('dosen_id', $dosen->id)->whereHas('pengajuan', fn ($q) => $q->where('mahasiswa_id', $p->id))->exists())
                 || ($dosen && $p->skripsiAktif?->peranDosen($dosen) !== null)
                 || $user->can(Izin::PutuskanJudul->value) || $user->can(Izin::KelolaKompre->value) || $user->can(Izin::SetujuiSidang->value),
             $p instanceof RiwayatTransisi => $p->mahasiswa->user_id === $user->id
                 || app(LayananTransisi::class)->bolehVerifikasi($user, $p)
                 || ($dosen && $p->skripsi?->peranDosen($dosen) !== null),
+            // Berkas coretan reviewer: reviewer itu & Koordinator Skripsi; mahasiswa setelah hasil diteruskan (bukan lagi direview).
+            $p instanceof ReviewJudul => $dosen?->id === $p->dosen_id || $user->can(Izin::PutuskanJudul->value)
+                || ($p->pengajuan->mahasiswa->user_id === $user->id && ! in_array($p->pengajuan->status, StatusJudul::berjalan(), true)),
             $p instanceof Dosen => $dosen?->id === $p->id
                 || ($user->mahasiswa && PengumumanDosen::query()->where('lampiran_id', $this->id)->whereHas('penerima', fn ($q) => $q->whereKey($user->mahasiswa->id))->exists()),
             default => false,

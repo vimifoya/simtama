@@ -136,13 +136,19 @@
                         <div class="card-title">{{ $terakhir ? 'Pengajuan judul terakhir' : 'Ajukan judul skripsi' }}</div>
                         <div class="card-sub">{{ $terakhir ? $terakhir->created_at->translatedFormat('j M Y') : 'Diperiksa Koordinator Skripsi, yang lalu menetapkan PU dan PP.' }}</div>
                     </div>
-                    @if ($terakhir)<x-status-chip :status="$terakhir->status" />@endif
+                    @if ($terakhir)<x-status-chip :status="$terakhir->status->untukMahasiswa()" />@endif
                 </div>
                 @if ($terakhir)
                     <p class="mt-3 font-semibold text-slate-800 leading-snug">{{ $terakhir->judul }}</p>
-                    @if ($terakhir->catatan && $terakhir->status !== J::Diajukan)
+                    @if (in_array($terakhir->status, [J::Direview, J::HasilReview], true))
+                        <div class="mt-3 rounded-lg ring-1 ring-inset ring-navy-100 bg-navy-50/60 px-3 py-2.5 text-[13px] text-navy flex gap-2"><x-ikon n="users" size="16" class="mt-0.5" /><div>Judulmu sedang direview calon pembimbing. Hasilnya disampaikan Koordinator Skripsi.</div></div>
+                    @endif
+                    @if ($terakhir->catatan && ! in_array($terakhir->status, J::berjalan(), true))
                         <div @class(['mt-3 rounded-lg ring-1 ring-inset px-3 py-2.5 text-[13px] flex gap-2', 'bg-sky-50 ring-sky-200 text-sky-900' => $terakhir->status === J::Revisi, 'bg-rose-50 ring-rose-200 text-rose-800' => $terakhir->status === J::Ditolak])>
-                            <x-ikon n="info" size="16" class="mt-0.5" /><div><strong>Catatan Koordinator Skripsi:</strong> {{ $terakhir->catatan }}</div>
+                            <x-ikon n="info" size="16" class="mt-0.5" /><div><strong>Catatan Koordinator Skripsi:</strong> <span class="whitespace-pre-line">{{ $terakhir->catatan }}</span>
+                                @if ($terakhir->status === J::Revisi && $berkasReview->isNotEmpty())
+                                    <div class="flex flex-wrap gap-1.5 mt-1.5">@foreach ($berkasReview as $b)<a href="{{ route('berkas.show', $b) }}" target="_blank" class="btn btn-ghost btn-sm"><x-ikon n="file" size="13" />Berkas coretan reviewer</a>@endforeach</div>
+                                @endif</div>
                         </div>
                     @endif
                 @endif
@@ -151,7 +157,7 @@
                         <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
                             @if ($periodeJudul && ! $bolehRevisi)<span class="chip chip-ok"><x-ikon n="calendar" size="12" />Pengajuan dibuka sampai {{ $periodeJudul->akhirDaftar()->translatedFormat('j F Y') }}</span>@endif
                             <button wire:click="buka" class="btn btn-gold ml-auto"><x-ikon n="{{ $bolehRevisi ? 'pencil' : 'plus' }}" size="16" />{{ $bolehRevisi ? 'Perbaiki & kirim ulang' : 'Ajukan judul' }}</button></div>
-                    @elseif ($terakhir?->status !== J::Diajukan)
+                    @elseif (! in_array($terakhir?->status, J::berjalan(), true))
                         <ul class="mt-4 pt-3 border-t border-slate-100 space-y-1">
                             @foreach ($hambatan as $h)<li class="text-[12.5px] text-slate-600 flex gap-1.5"><x-ikon n="info" size="14" class="text-navy-300 mt-0.5" />{{ $h }}</li>@endforeach
                         </ul>
@@ -189,7 +195,7 @@
                         </div>
 
                         <div class="sm:col-span-2">
-                            <span class="label">Draf proposal (PDF, opsional)</span>
+                            <span class="label">Draf proposal (PDF{{ $drafWajib ? '' : ', opsional' }})</span>
                             <label class="flex items-center gap-3 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-3 py-3 cursor-pointer hover:border-navy-300 hover:bg-navy-50/40">
                                 <span class="w-9 h-9 rounded-lg bg-white ring-1 ring-slate-200 text-navy-300 flex items-center justify-center"><x-ikon n="upload" size="17" /></span>
                                 <span class="min-w-0"><span class="block text-[13px] font-semibold text-navy truncate">{{ $proposal ? $proposal->getClientOriginalName() : 'Pilih berkas PDF' }}</span><span class="block text-[11.5px] text-slate-400">maks {{ $maksMb }} MB</span></span>
@@ -213,8 +219,8 @@
             <ol class="relative border-l-2 border-slate-100 ml-2 mt-2 space-y-3">
                 @forelse ($pengajuan as $p)
                     <li class="pl-4 relative" wire:key="pj{{ $p->id }}">
-                        <span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full ring-2 ring-white {{ ['diajukan' => 'bg-amber-400', 'revisi' => 'bg-sky-500', 'ditolak' => 'bg-rose-500', 'disetujui' => 'bg-emerald-500'][$p->status->value] }}"></span>
-                        <div class="text-[11.5px] text-slate-400">{{ $p->created_at->translatedFormat('j M Y') }} · {{ $p->jenis === 'ganti' ? 'Perubahan judul disetujui' : $p->status->label() }}</div>
+                        <span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full ring-2 ring-white {{ ['diajukan' => 'bg-amber-400', 'direview' => 'bg-navy-400', 'hasil_review' => 'bg-navy-400', 'revisi' => 'bg-sky-500', 'ditolak' => 'bg-rose-500', 'disetujui' => 'bg-emerald-500'][$p->status->value] }}"></span>
+                        <div class="text-[11.5px] text-slate-400">{{ $p->created_at->translatedFormat('j M Y') }} · {{ $p->jenis === 'ganti' ? 'Perubahan judul disetujui' : $p->status->untukMahasiswa()->label() }}</div>
                         <div class="text-[13px] font-semibold text-slate-800 leading-snug">{{ $p->judul }}</div>
                         @if ($p->usulPu || $p->usulPp)<div class="text-[11.5px] text-slate-500 mt-0.5">Usulan: {{ collect([$p->usulPu?->nama, $p->usulPp?->nama])->filter()->join(', ') }}</div>@endif
                     </li>

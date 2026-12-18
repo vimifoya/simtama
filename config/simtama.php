@@ -31,6 +31,9 @@ return [
     // Foto profil wajib untuk akun mahasiswa (aturan prodi). Peran lain opsional.
     'foto_wajib_mahasiswa' => true,
 
+    // Draf proposal wajib saat mengajukan judul (bila pengaturan judul.wajib_draf_proposal aktif). Dimatikan di Tests\TestCase.
+    'draf_proposal_wajib' => true,
+
     // Data akademik mahasiswa reguler (SKS, IPK, D/E) diisi mahasiswa + transkrip, wajib disahkan Dosen PA sebelum daftar ujian.
     'akademik_wajib_sah' => true,
 

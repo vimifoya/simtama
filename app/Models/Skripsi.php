@@ -45,6 +45,12 @@ class Skripsi extends Model
         return $this->belongsTo(self::class, 'skripsi_asal_id');
     }
 
+    /** Pengajuan judul asal (draf proposal awal = berkas pertama riwayat bimbingan). */
+    public function pengajuanJudul(): HasOne
+    {
+        return $this->hasOne(PengajuanJudul::class)->latestOfMany();
+    }
+
     public function pembimbing(): HasMany
     {
         return $this->hasMany(Pembimbing::class);

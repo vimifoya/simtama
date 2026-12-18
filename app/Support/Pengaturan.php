@@ -115,6 +115,12 @@ class Pengaturan
         // Syarat tombol "Ajukan judul" (selain lulus Kompre): data akademik sah, SKS minimal (0 = tanpa syarat).
         'judul.wajib_akademik_sah' => true,
         'judul.sks_min' => 0,
+        'judul.wajib_draf_proposal' => true,
+        'judul.reviewer.aktif' => true,
+        'judul.reviewer.acc_otomatis' => false,
+        'judul.reviewer.jumlah' => 2,
+        'judul.reviewer.tenggat_hari' => 3,
+        'judul.reviewer.maks_revisi' => 0,
         // Periode pengajuan judul: n hari kerja staf pertama tiap bulan (mati = selalu dibuka).
         'periode.judul.aktif' => true,
         'periode.judul.hari_awal_bulan' => 5,

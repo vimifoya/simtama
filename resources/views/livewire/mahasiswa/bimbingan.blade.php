@@ -23,6 +23,9 @@
                         @foreach ($s->pembimbingAktif as $pb)
                             <span class="chip {{ $pb->peran === 'pu' ? 'chip-navy' : 'chip-neutral' }}">{{ strtoupper($pb->peran) }} · {{ $pb->dosen->nama }} · {{ $perDosen[$pb->dosen_id] ?? 0 }}</span>
                         @endforeach
+                        @if ($faseLihat === F::Proposal && ($draf = $s->pengajuanJudul?->proposal))
+                            <a href="{{ route('berkas.show', $draf) }}" target="_blank" class="chip chip-info hover:ring-sky-300"><x-ikon n="file" size="12" />Draf proposal awal</a>
+                        @endif
                     </div>
                 </div>
                 @if ($faseLihat === $faseAktif && ! $form)

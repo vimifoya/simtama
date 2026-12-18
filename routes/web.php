@@ -113,6 +113,7 @@ Route::middleware('auth')->group(function () {
         Route::livewire('/persetujuan', Livewire\Dosen\Persetujuan::class)->name('persetujuan');
         Route::livewire('/ujian', Livewire\Dosen\Ujian::class)->name('ujian');
         Route::livewire('/tawaran', Livewire\Dosen\Tawaran::class)->name('tawaran');
+        Route::livewire('/review-judul', Livewire\Dosen\ReviewJudul::class)->name('review');
         Route::livewire('/jadwal', Livewire\Dosen\JadwalKontak::class)->name('jadwal');
         Route::livewire('/kesediaan', Livewire\Dosen\Kesediaan::class)->name('kesediaan');
     });

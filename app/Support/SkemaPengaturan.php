@@ -62,6 +62,18 @@ class SkemaPengaturan
                 ],
             ],
             [
+                'kunci' => 'reviewer', 'judul' => 'Dosen reviewer judul', 'ikon' => 'users',
+                'sub' => 'Koordinator Skripsi menyerahkan judul + draf proposal ke calon PU/PP. Hasil review kembali ke Koordinator Skripsi sebelum diteruskan ke mahasiswa.',
+                'isian' => [
+                    ['judul.reviewer.aktif', 'Pengajuan judul direview calon pembimbing', 'ya_tidak', 'bantuan' => 'Mati = Koordinator Skripsi langsung menetapkan PU/PP.'],
+                    ['judul.wajib_draf_proposal', 'Draf proposal wajib diunggah saat mengajukan judul', 'ya_tidak'],
+                    ['judul.reviewer.jumlah', 'Jumlah reviewer maksimal', 'angka', 'min' => 1, 'max' => 2],
+                    ['judul.reviewer.tenggat_hari', 'Tenggat review (hari kerja dosen)', 'angka', 'min' => 1, 'max' => 30],
+                    ['judul.reviewer.maks_revisi', 'Batas revisi judul', 'angka', 'min' => 0, 'max' => 20, 'bantuan' => 'Isi 0 bila tanpa batas.'],
+                    ['judul.reviewer.acc_otomatis', 'Langsung disetujui bila semua reviewer ACC', 'ya_tidak', 'bantuan' => 'Reviewer langsung menjadi PU/PP tanpa menunggu Koordinator Skripsi.'],
+                ],
+            ],
+            [
                 'kunci' => 'periode_judul', 'judul' => 'Periode pengajuan judul', 'ikon' => 'calendar',
                 'sub' => 'Pengajuan judul baru hanya diterima saat periode dibuka. Perbaikan judul yang diminta Koordinator Skripsi tetap bisa dikirim kapan saja.',
                 'isian' => [

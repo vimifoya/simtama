@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\Izin;
+use App\Models\ReviewJudul;
 use App\Models\User;
 use App\Services\LayananAkademik;
 use App\Services\LayananTransisi;
@@ -53,6 +54,7 @@ class Menu
             ['grup' => 'Bimbingan', 'item' => [
                 ['label' => 'Mahasiswa bimbingan', 'ikon' => 'users', 'route' => 'dosen.bimbingan', 'aktif' => 'dosen.bimbingan', 'izin' => $dsn],
                 ['label' => 'Jadwal & pengumuman', 'ikon' => 'calendar', 'route' => 'dosen.jadwal', 'aktif' => 'dosen.jadwal', 'izin' => $dsn],
+                ['label' => 'Review judul', 'ikon' => 'clipboard', 'route' => 'dosen.review', 'aktif' => 'dosen.review', 'izin' => fn (User $u) => $u->dosen && ReviewJudul::query()->where('dosen_id', $u->dosen->id)->exists()],
                 ['label' => 'Tawaran judul saya', 'ikon' => 'sparkles', 'route' => 'dosen.tawaran', 'aktif' => 'dosen.tawaran', 'izin' => $dsn],
                 ['label' => 'Direktori dosen', 'ikon' => 'phone', 'route' => 'dosen.direktori', 'aktif' => 'dosen.direktori', 'izin' => $dsn],
             ]],

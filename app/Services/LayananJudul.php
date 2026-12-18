@@ -47,8 +47,8 @@ class LayananJudul
         if ($m->menungguRiwayat()) {
             $alasan[] = 'Anda terdaftar sebagai mahasiswa transisi. Lengkapi riwayat skripsi dan tunggu verifikasinya.';
         }
-        if ($m->pengajuanJudul()->where('status', StatusJudul::Diajukan->value)->exists()) {
-            $alasan[] = 'Pengajuan judul Anda sedang diperiksa Koordinator Skripsi.';
+        if ($m->pengajuanJudul()->whereIn('status', StatusJudul::berjalan())->exists()) {
+            $alasan[] = 'Pengajuan judul Anda sedang diproses.';
         }
         $akademik = app(LayananAkademik::class);
         if ($this->pengaturan->get('judul.wajib_akademik_sah') && $akademik->berlaku($m) && ! $akademik->terakhirSah($m)) {
@@ -108,7 +108,7 @@ class LayananJudul
             $akademik = app(LayananAkademik::class);
             Mahasiswa::query()->where('status', 'aktif')->whereHas('kompre', fn ($q) => $q->where('status', 'lulus'))
                 ->whereDoesntHave('skripsi', fn ($q) => $q->where('aktif', true))->whereDoesntHave('riwayatTransisi')
-                ->whereDoesntHave('pengajuanJudul', fn ($q) => $q->whereIn('status', [StatusJudul::Diajukan->value, StatusJudul::Revisi->value]))
+                ->whereDoesntHave('pengajuanJudul', fn ($q) => $q->whereIn('status', [...StatusJudul::berjalan(), StatusJudul::Revisi]))
                 ->with('user')->get()
                 ->reject(fn (Mahasiswa $m) => $akademik->transisi($m))
                 ->each(function (Mahasiswa $m) use ($p, &$n) {
@@ -161,8 +161,9 @@ class LayananJudul
     /** Setujui judul dan tetapkan PU & PP sekaligus. */
     public function setujui(PengajuanJudul $p, Dosen $pu, Dosen $pp, User $koord, ?string $catatan = null): Skripsi
     {
-        abort_unless($p->status === StatusJudul::Diajukan, 422);
-        $this->cekPasangan($pu, $pp);
+        abort_unless(in_array($p->status, StatusJudul::berjalan(), true), 422);
+        $this->cekPasangan($pu, $pp, $p->id);
+        app(LayananReviewJudul::class)->tutup($p);
 
         $skripsi = DB::transaction(function () use ($p, $pu, $pp, $koord, $catatan) {
             $s = Skripsi::query()->create([
@@ -190,11 +191,24 @@ class LayananJudul
 
     public function putuskan(PengajuanJudul $p, StatusJudul $status, string $catatan, User $koord): void
     {
-        abort_unless($p->status === StatusJudul::Diajukan && in_array($status, [StatusJudul::Revisi, StatusJudul::Ditolak], true), 422);
-        $p->update(['status' => $status, 'catatan' => $catatan, 'diputuskan_oleh' => $koord->id, 'diputuskan_at' => now()]);
+        abort_unless(in_array($p->status, StatusJudul::berjalan(), true) && in_array($status, [StatusJudul::Revisi, StatusJudul::Ditolak], true), 422);
+        if ($status === StatusJudul::Revisi && ($h = $this->hambatanRevisi($p))) {
+            throw ValidationException::withMessages(['catatan' => $h]);
+        }
+        app(LayananReviewJudul::class)->tutup($p);
+        $p->update(['status' => $status, 'catatan' => $catatan, 'diputuskan_oleh' => $koord->id, 'diputuskan_at' => now(),
+            'jumlah_revisi' => $p->jumlah_revisi + ($status === StatusJudul::Revisi ? 1 : 0)]);
         $p->mahasiswa->user?->notify(Pemberitahuan::dari('judul_kembali', [
             'status' => $status === StatusJudul::Revisi ? 'Judul perlu revisi' : 'Judul ditolak', 'catatan' => $catatan,
         ], route('mahasiswa.skripsi'), 'send'));
+    }
+
+    /** Batas revisi judul (pengaturan judul.reviewer.maks_revisi, 0 = tanpa batas). */
+    public function hambatanRevisi(PengajuanJudul $p): ?string
+    {
+        $maks = (int) $this->pengaturan->get('judul.reviewer.maks_revisi');
+
+        return $maks > 0 && $p->jumlah_revisi >= $maks ? "Batas revisi ({$maks} kali) sudah tercapai. Setujui atau tolak judul ini." : null;
     }
 
     /** Ganti PU atau PP pada skripsi aktif (riwayat lama tetap tersimpan). */
@@ -224,13 +238,13 @@ class LayananJudul
         $baru->user?->notify(new Pemberitahuan('Mahasiswa bimbingan baru', "Anda ditetapkan sebagai {$label} untuk {$mhs->nama} ({$mhs->nim}).", route('dosen.bimbingan'), 'users'));
     }
 
-    protected function cekPasangan(Dosen $pu, Dosen $pp): void
+    protected function cekPasangan(Dosen $pu, Dosen $pp, ?int $pengajuanId = null): void
     {
         if ($pu->id === $pp->id) {
             throw ValidationException::withMessages(['pp' => 'PU dan PP harus dosen yang berbeda.']);
         }
         foreach (['pu' => $pu, 'pp' => $pp] as $peran => $d) {
-            if ($a = $this->beban->alasanTidakBisa($d, $peran)) {
+            if ($a = $this->beban->alasanTidakBisa($d, $peran, $pengajuanId)) {
                 throw ValidationException::withMessages([$peran => $a]);
             }
         }

@@ -3,7 +3,7 @@
 <section {{ $attributes->merge(['class' => 'card']) }} x-data="{ semua: false }">
     <div class="card-head !mb-2.5">
         <span class="card-ikon"><x-ikon n="gauge" size="16" /></span>
-        <div class="min-w-0"><div class="card-title">Beban bimbingan dosen</div><div class="card-sub">{{ $data['keterangan'] }}</div></div>
+        <div class="min-w-0"><div class="card-title">Beban bimbingan dosen</div><div class="card-sub">{{ $data['keterangan'] }}@if ($data['homebase']->concat($data['luar'])->contains(fn ($d) => $d['review_pu'] || $d['review_pp'])) · <span class="text-amber-600">+n</span> = sedang mereview judul @endif</div></div>
     </div>
     <div class="grid grid-cols-3 gap-1.5 mb-3">
         @foreach ([['Mhs aktif', $data['aktif'], 'text-navy'], ['Kuota PU · PP', $data['kuota_pu'].' · '.$data['kuota_pp'], 'text-navy'], ['Dosen penuh', $data['penuh'], $data['penuh'] ? 'text-rose-600' : 'text-emerald-600']] as [$l, $v, $w])
@@ -25,9 +25,9 @@
                     <div class="flex items-baseline gap-2">
                         <span class="flex-1 min-w-0 truncate text-[13px] font-semibold text-slate-800 {{ $klik ? 'group-hover:text-navy-600' : '' }}">{{ $d['nama'] }}</span>
                         <span class="text-[12px] font-bold tabular-nums whitespace-nowrap">
-                            <span class="{{ $d['penuh_pu'] ? 'text-rose-600' : 'text-navy' }}">PU {{ $d['pu'] }}<span class="text-slate-400 font-medium">{{ $d['kuota_pu'] !== null ? '/'.$d['kuota_pu'] : '' }}</span></span>
+                            <span class="{{ $d['penuh_pu'] ? 'text-rose-600' : 'text-navy' }}">PU {{ $d['pu'] }}@if ($d['review_pu'])<span class="text-amber-600" title="Sedang mereview judul">+{{ $d['review_pu'] }}</span>@endif<span class="text-slate-400 font-medium">{{ $d['kuota_pu'] !== null ? '/'.$d['kuota_pu'] : '' }}</span></span>
                             <span class="text-slate-300 font-normal">·</span>
-                            <span class="{{ $d['penuh_pp'] ? 'text-rose-600' : 'text-navy' }}">PP {{ $d['pp'] }}<span class="text-slate-400 font-medium">{{ $d['kuota_pp'] !== null ? '/'.$d['kuota_pp'] : '' }}</span></span>
+                            <span class="{{ $d['penuh_pp'] ? 'text-rose-600' : 'text-navy' }}">PP {{ $d['pp'] }}@if ($d['review_pp'])<span class="text-amber-600" title="Sedang mereview judul">+{{ $d['review_pp'] }}</span>@endif<span class="text-slate-400 font-medium">{{ $d['kuota_pp'] !== null ? '/'.$d['kuota_pp'] : '' }}</span></span>
                         </span>
                     </div>
                     <div class="mt-1 h-1.5 rounded-full bg-slate-100 overflow-hidden" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $d['isi'] }}" aria-label="Beban {{ $d['nama'] }}">

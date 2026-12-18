@@ -8,6 +8,7 @@ use App\Models\Concerns\DicatatLog;
 use App\Models\Concerns\PunyaTokenJudul;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PengajuanJudul extends Model
 {
@@ -59,5 +60,18 @@ class PengajuanJudul extends Model
     public function pemutus(): BelongsTo
     {
         return $this->belongsTo(User::class, 'diputuskan_oleh');
+    }
+
+    public function review(): HasMany
+    {
+        return $this->hasMany(ReviewJudul::class, 'pengajuan_judul_id')->orderBy('putaran')->orderByRaw("case when peran_calon = 'pu' then 0 else 1 end")->orderBy('id');
+    }
+
+    /** Review putaran terakhir yang masih berlaku (tidak diganti). */
+    public function reviewAktif(): HasMany
+    {
+        return $this->hasMany(ReviewJudul::class, 'pengajuan_judul_id')->where('aktif', true)
+            ->where('putaran', fn ($q) => $q->selectRaw('max(putaran)')->from('review_judul as r2')->whereColumn('r2.pengajuan_judul_id', 'review_judul.pengajuan_judul_id'))
+            ->orderByRaw("case when peran_calon = 'pu' then 0 else 1 end");
     }
 }

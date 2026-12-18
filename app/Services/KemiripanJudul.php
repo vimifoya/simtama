@@ -54,7 +54,7 @@ class KemiripanJudul
                 'status' => $s->tahap === TahapSkripsi::Lulus ? 'Sudah lulus' : 'Sedang berjalan',
             ]);
 
-        $pengajuan = PengajuanJudul::query()->with('mahasiswa:id,nama')->whereIn('status', ['diajukan', 'revisi'])
+        $pengajuan = PengajuanJudul::query()->with('mahasiswa:id,nama')->whereIn('status', ['diajukan', 'direview', 'hasil_review', 'revisi'])
             ->get(['id', 'mahasiswa_id', 'judul', 'token', 'created_at'])
             ->map(fn (PengajuanJudul $p) => [
                 'judul' => $p->judul, 'token' => $tok($p), 'sumber' => 'pengajuan', 'mahasiswa_id' => $p->mahasiswa_id, 'pengajuan_id' => $p->id,

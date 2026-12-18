@@ -18,6 +18,8 @@ abstract class TestCase extends BaseTestCase
         // Pencatatan otomatis perubahan model ke Log sistem diuji khusus di LogSistemTest.
         config(['simtama.log_model' => false]);
         // Syarat KBK & periode pengajuan judul diuji khusus di KbkPeriodeJudulTest.
+        // Draf proposal wajib & alur reviewer judul diuji khusus di ReviewJudulTest.
+        config(['simtama.draf_proposal_wajib' => false]);
         config(['simtama.syarat_kbk' => false, 'simtama.periode_judul' => false, 'simtama.privasi' => false]);
     }
 }
