@@ -1,0 +1,1 @@
+@include('errors.tampil', ['kode' => '500', 'judul' => 'Terjadi kesalahan', 'pesan' => 'Maaf, ada yang tidak beres di sistem. Kejadian ini sudah tercatat. Coba lagi beberapa saat, atau laporkan bila terus terjadi.'])
