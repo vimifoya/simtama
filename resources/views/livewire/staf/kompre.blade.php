@@ -56,7 +56,7 @@
 
             @if ($aksi === 'periksa')
                 <ul class="grid sm:grid-cols-2 gap-1.5 mb-3 text-[13px]">
-                    @foreach ([['SKS ≥ '.pengaturan('kompre.sks_min'), $terpilih->sks_saat_daftar >= (int) pengaturan('kompre.sks_min')], ['Pernyataan tanpa nilai D/E', $terpilih->pernyataan_tanpa_de], ['Disetujui Dosen PA', (bool) $terpilih->pa_at || ! $terpilih->pa_id], ['Transkrip/KHS terlampir', (bool) $terpilih->transkrip]] as [$l, $ok])
+                    @foreach ([['SKS ≥ '.($sksMin = \App\Support\SyaratAlur::nilai('sks', 'kompre', \App\Support\SyaratAlur::kelompok($terpilih->mahasiswa))), $terpilih->sks_saat_daftar >= $sksMin], ['Pernyataan tanpa nilai D/E', $terpilih->pernyataan_tanpa_de], ['Disetujui Dosen PA', (bool) $terpilih->pa_at || ! $terpilih->pa_id], ['Transkrip/KHS terlampir', (bool) $terpilih->transkrip]] as [$l, $ok])
                         <li class="flex items-center gap-2 rounded-lg ring-1 ring-inset {{ $ok ? 'ring-emerald-200 bg-emerald-50/50' : 'ring-rose-200 bg-rose-50/50' }} px-2.5 py-1.5"><x-ikon :n="$ok ? 'check-circle' : 'x-circle'" size="15" class="{{ $ok ? 'text-emerald-600' : 'text-rose-600' }}" />{{ $l }}</li>
                     @endforeach
                 </ul>

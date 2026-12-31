@@ -301,7 +301,7 @@ class Penjadwalan extends Component
         $diubah = $this->ubah ? $this->ujian($this->ubah)->load('riwayatJadwal.pengubah') : null;
 
         return view('livewire.staf.penjadwalan', [
-            'daftarPeriode' => Periode::query()->where('jenis', 'ujian')->orderByDesc('tahun')->orderByDesc('bulan')->limit(12)->get(),
+            'daftarPeriode' => Periode::query()->terjadwal()->where('jenis', 'ujian')->orderByDesc('buka')->limit(12)->get(),
             'p' => $p,
             'masa' => $p ? $l->rentangMasa($p) : null,
             'siap' => $siap,

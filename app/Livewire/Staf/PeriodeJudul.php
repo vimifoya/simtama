@@ -7,7 +7,7 @@ use App\Support\PeriodePendaftaran;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-/** Periode pengajuan judul (awal bulan, diatur admin) + buka darurat. */
+/** Periode pengajuan judul (tanggalnya diisi di kalender pendaftaran) + buka darurat. */
 #[Title('Periode judul')]
 class PeriodeJudul extends Component
 {
@@ -15,8 +15,8 @@ class PeriodeJudul extends Component
     {
         $aktif = $hitung->judulBerperiode();
         $t = today();
-        $ini = $aktif ? Periode::untuk('judul', $t->year, $t->month) : null;
-        $riwayat = $aktif ? Periode::query()->where('jenis', 'judul')->withCount('pengajuanJudul')->orderByDesc('tahun')->orderByDesc('bulan')->limit(12)->get() : collect();
+        $ini = $aktif ? (Periode::dibukaUntuk('judul') ?? Periode::untuk('judul', $t->year, $t->month)) : null;
+        $riwayat = $aktif ? Periode::query()->terjadwal()->where('jenis', 'judul')->withCount('pengajuanJudul')->orderByDesc('buka')->limit(12)->get() : collect();
 
         return view('livewire.staf.periode-judul', [
             'aktif' => $aktif,
@@ -25,7 +25,6 @@ class PeriodeJudul extends Component
             'berikutnya' => $aktif ? Periode::berikutnyaUntuk('judul') : null,
             'riwayat' => $riwayat,
             'pengajuan' => $ini ? $ini->pengajuanJudul()->with('mahasiswa')->latest()->limit(50)->get() : collect(),
-            'hari' => (int) pengaturan('periode.judul.hari_awal_bulan'),
         ]);
     }
 }

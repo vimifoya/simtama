@@ -4,6 +4,7 @@ namespace App\Livewire\Dosen;
 
 use App\Models\Pembimbing;
 use App\Services\BebanBimbingan;
+use App\Services\LayananBimbingan;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -30,7 +31,7 @@ class Bimbingan extends Component
                 'direview' => $beban->dipesan($dosen, $peran),
                 'penuh' => $beban->penuh($dosen, $peran),
             ]),
-            'minLog' => (int) pengaturan('bimbingan.min_log'),
+            'minLogUntuk' => fn ($s) => app(LayananBimbingan::class)->minLog($s),
         ]);
     }
 }

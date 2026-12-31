@@ -19,6 +19,7 @@ use App\Services\PenyimpananBerkas;
 use App\Services\RekomendasiDosen;
 use App\Services\SyaratKbk;
 use App\Support\BatasUnggah;
+use App\Support\RantaiPersetujuan;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
@@ -192,7 +193,7 @@ class Skripsi extends Component
             : $layanan->ajukanJalur($s, Jalur::from($this->jalurBaru), $this->alasanUbah, $berkasId);
 
         $this->reset('ubah', 'judulBaru', 'alasanUbah', 'berkasUbah');
-        session()->flash('status', 'Permohonan '.($judul ? 'perubahan judul' : 'pindah jalur').' terkirim ke PU dan PP, lalu Koordinator Skripsi.');
+        session()->flash('status', 'Permohonan '.($judul ? 'perubahan judul' : 'pindah jalur').' terkirim. Disetujui '.RantaiPersetujuan::teks($judul ? 'ganti_judul' : 'pindah_jalur').'.');
     }
 
     /** Pakai dosen yang disarankan sebagai usulan PU/PP. */
@@ -245,7 +246,7 @@ class Skripsi extends Component
             'bolehRevisi' => $terakhir?->status === StatusJudul::Revisi,
             'pilihanDosen' => $pilihanDosen,
             'logDisetujui' => $skripsi ? app(LayananBimbingan::class)->jumlahDisetujui($skripsi) : 0,
-            'minLog' => app(LayananBimbingan::class)->minLog(),
+            'minLog' => $skripsi ? app(LayananBimbingan::class)->minLog($skripsi) : 0,
             'accStatus' => $skripsi ? (PermohonanAcc::STATUS[$skripsi->permohonanAcc()->whereNotIn('jenis', PermohonanAcc::PERUBAHAN)->latest()->value('status')][0] ?? null) : null,
             'maksMb' => BatasUnggah::mb('proposal_judul'),
             'drafWajib' => $this->drafWajib($terakhir?->status === StatusJudul::Revisi ? $terakhir : null),

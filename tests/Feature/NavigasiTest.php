@@ -25,7 +25,7 @@ class NavigasiTest extends TestCase
     {
         $mhs = $this->s->mahasiswa->user;
         $this->actingAs($mhs)->get(route('mahasiswa.bimbingan'))->assertOk()
-            ->assertDontSee('data-kembali', false)->assertSee('Jejak halaman', false)->assertSee('Judul &amp; bimbingan', false);
+            ->assertDontSee('data-kembali', false)->assertSee('Jejak halaman', false)->assertSee('Pengajuan judul &amp; bimbingan', false);
         $this->get(route('dashboard'))->assertOk()->assertDontSee('data-kembali', false)->assertDontSee('Jejak halaman', false);
     }
 

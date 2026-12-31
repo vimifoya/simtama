@@ -12,13 +12,13 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * Pemutus akhir persetujuan berjenjang setelah PU dan PP menyetujui.
- * Koordinator Skripsi: ACC proposal, perubahan judul (Lamp. 24), pindah jalur. Subkelas KoordinatorProdi\RekomendasiSidang: rekomendasi sidang.
+ * Persetujuan yang menunggu Koordinator Skripsi (jenisnya mengikuti RantaiPersetujuan saat permohonan dibuat).
+ * Subkelas KoordinatorProdi\RekomendasiSidang: halaman yang sama untuk Koordinator Prodi.
  */
 #[Title('ACC & perubahan')]
 class Acc extends Component
 {
-    /** Peran pemutus akhir yang dilayani halaman ini. */
+    /** Peran pemutus yang dilayani halaman ini. */
     protected string $peranAkhir = 'koord';
 
     #[Url]
@@ -37,8 +37,10 @@ class Acc extends Component
         $p = $ps->permohonan->refresh();
         $pesan = match (true) {
             ! $setuju => 'Permohonan dikembalikan.',
+            $p->status !== 'disetujui' => 'Disetujui. Diteruskan ke '.Persetujuan::PERAN[$p->persetujuan()->where('status', 'menunggu')->first()->peran].'.',
             $p->jenis === 'ganti_judul' => 'Disetujui. Judul baru berlaku; mahasiswa mulai lagi dari bimbingan proposal.',
             $p->jenis === 'pindah_jalur' => 'Disetujui. Jalur skripsi sudah dipindah.',
+            $p->aturan()['ujian'] === null => 'Disetujui.',
             default => 'Disetujui. Mahasiswa bisa mendaftar '.JenisUjian::from($p->aturan()['ujian'])->label().'.',
         };
         session()->flash('status', $pesan);
@@ -52,20 +54,20 @@ class Acc extends Component
 
     public function render()
     {
-        $jenis = PermohonanAcc::jenisUntukAkhir($this->peranAkhir);
-        $dasar = PermohonanAcc::query()->with(['skripsi.mahasiswa', 'skripsi.pembimbingAktif.dosen', 'persetujuan.dosen', 'persetujuan.pemutus', 'berkas'])->whereIn('jenis', $jenis);
-        $siap = fn ($q) => $q->where('status', 'menunggu')->whereDoesntHave('persetujuan', fn ($p) => $p->whereIn('peran', ['pu', 'pp'])->where('status', '!=', 'setuju'));
+        $dasar = PermohonanAcc::query()->with(['skripsi.mahasiswa', 'skripsi.pembimbingAktif.dosen', 'persetujuan.dosen', 'persetujuan.pemutus', 'berkas']);
 
         $rows = match ($this->tab) {
-            'proses' => (clone $dasar)->where('status', 'menunggu')->whereHas('persetujuan', fn ($p) => $p->whereIn('peran', ['pu', 'pp'])->where('status', 'menunggu'))->oldest()->get(),
-            'selesai' => (clone $dasar)->where('status', '!=', 'menunggu')->latest('selesai_at')->limit(100)->get(),
-            default => $siap(clone $dasar)->oldest()->get(),
+            'proses' => $dasar->belumGiliran($this->peranAkhir)->oldest()->get(),
+            'selesai' => $dasar->whereHas('persetujuan', fn ($q) => $q->where('peran', $this->peranAkhir))
+                ->where(fn ($q) => $q->where('status', '!=', 'menunggu')->orWhereHas('persetujuan', fn ($x) => $x->where('peran', $this->peranAkhir)->where('status', '!=', 'menunggu')))
+                ->latest('selesai_at')->latest('id')->limit(100)->get(),
+            default => $dasar->giliran($this->peranAkhir)->oldest()->get(),
         };
 
         return view('livewire.koordinator.acc', [
             'rows' => $rows,
             'peranAkhir' => $this->peranAkhir,
-            'jumlahSiap' => $siap(PermohonanAcc::query()->whereIn('jenis', $jenis))->count(),
+            'jumlahSiap' => PermohonanAcc::query()->giliran($this->peranAkhir)->count(),
         ]);
     }
 }

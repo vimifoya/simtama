@@ -38,11 +38,18 @@ class BukaDarurat extends Component
         abort_unless(collect($izin)->contains(fn ($i) => auth()->user()->can($i->value)), 403);
     }
 
-    protected function periode(): Periode
+    /** Periode yang sedang dibuka, atau yang bulan ini, atau yang terakhir ditutup. Null bila kalender masih kosong. */
+    protected function cari(): ?Periode
     {
         $t = today();
 
-        return Periode::untuk($this->jenis, $t->year, $t->month) ?? abort(404);
+        return Periode::dibukaUntuk($this->jenis) ?? Periode::untuk($this->jenis, $t->year, $t->month)
+            ?? Periode::query()->terjadwal()->where('jenis', $this->jenis)->whereDate('buka', '<=', $t->toDateString())->orderByDesc('buka')->first();
+    }
+
+    protected function periode(): Periode
+    {
+        return $this->cari() ?? abort(404);
     }
 
     public function bukaForm(): void
@@ -79,13 +86,13 @@ class BukaDarurat extends Component
         $this->izinkan();
         $this->periode()->update(['darurat_sampai' => null, 'darurat_alasan' => null, 'darurat_oleh' => null]);
         $this->form = false;
-        session()->flash('status', 'Buka darurat dihentikan. Pendaftaran kembali mengikuti jadwal normal.');
+        session()->flash('status', 'Buka darurat dihentikan. Pendaftaran kembali mengikuti kalender.');
     }
 
     public function render()
     {
-        $p = $this->periode()->load('daruratOleh:id,name');
+        $p = $this->cari()?->load('daruratOleh:id,name');
 
-        return view('livewire.staf.buka-darurat', ['p' => $p, 'aktif' => $p->daruratAktif(), 'normal' => today()->betweenIncluded($p->buka, $p->tutup)]);
+        return view('livewire.staf.buka-darurat', ['p' => $p, 'aktif' => (bool) $p?->daruratAktif(), 'normal' => $p && today()->betweenIncluded($p->buka, $p->tutup)]);
     }
 }

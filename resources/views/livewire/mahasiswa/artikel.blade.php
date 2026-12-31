@@ -3,7 +3,7 @@
     $adaSubmit = $daftar->isNotEmpty();
     $k = fn (bool $selesai, bool $aktif) => $selesai ? 'selesai' : ($aktif ? 'aktif' : 'nanti');
     $langkah = [
-        ['Persetujuan PU & PP', $k($acc, true), $accArtikel?->selesai_at?->translatedFormat('j M')],
+        ['Persetujuan '.\App\Support\RantaiPersetujuan::teks('acc_artikel'), $k($acc, true), $accArtikel?->selesai_at?->translatedFormat('j M')],
         ['Submit', $k($adaSubmit, $acc), $daftar->last()?->tgl_submit?->translatedFormat('j M')],
         ['Review', $k((bool) $loa, $adaSubmit), null],
         ['LoA', $k((bool) $loa, false), $loa?->tgl_diterima?->translatedFormat('j M')],
@@ -26,7 +26,7 @@
             @if (! $acc)
                 <div class="mt-4 rounded-lg bg-gold-50 ring-1 ring-inset ring-gold/30 px-3 py-2.5 text-[13px] text-navy flex flex-wrap items-center gap-2">
                     <x-ikon n="info" size="15" class="shrink-0" />
-                    <span class="flex-1 min-w-[200px]">{{ $accArtikel?->status === 'menunggu' ? 'Persetujuan submit artikel sedang diproses PU dan PP.' : 'Sebelum submit, artikel harus disetujui PU dan PP (min. '.pengaturan('bimbingan.min_log').' log bimbingan artikel).' }}</span>
+                    <span class="flex-1 min-w-[200px]">{{ $accArtikel?->status === 'menunggu' ? 'Persetujuan submit artikel sedang diproses '.\App\Support\RantaiPersetujuan::teks('acc_artikel').'.' : 'Sebelum submit, artikel harus disetujui '.\App\Support\RantaiPersetujuan::teks('acc_artikel').' (min. '.app(\App\Services\LayananBimbingan::class)->minLog($s, 'acc_artikel').' log bimbingan artikel).' }}</span>
                     <a href="{{ route('mahasiswa.bimbingan') }}" wire:navigate class="btn btn-gold btn-sm">Ke Bimbingan</a>
                 </div>
             @elseif (! $hambatan && ! $form)
@@ -133,7 +133,7 @@
                 <li class="flex gap-2"><x-ikon n="check" size="14" class="text-navy-300 mt-0.5 shrink-0" />Jurnal terakreditasi Sinta 1–4 atau prosiding konferensi internasional.</li>
                 <li class="flex gap-2"><x-ikon n="check" size="14" class="text-navy-300 mt-0.5 shrink-0" />Penulis pertama mahasiswa, pembimbing penulis kedua & korespondensi. Penulis lain perlu pernyataan kontribusi.</li>
                 <li class="flex gap-2"><x-ikon n="check" size="14" class="text-navy-300 mt-0.5 shrink-0" />Simpan korespondensi dan bukti bayar: keduanya syarat sidang.</li>
-                <li class="flex gap-2"><x-ikon n="check" size="14" class="text-navy-300 mt-0.5 shrink-0" />Sidang paling cepat {{ pengaturan('sidang.publikasi_min_bulan') }} bulan dan paling lambat {{ pengaturan('sidang.publikasi_maks_bulan') }} bulan setelah Sempro (lewat → surat keterangan PU & PP).</li>
+                <li class="flex gap-2"><x-ikon n="check" size="14" class="text-navy-300 mt-0.5 shrink-0" />{{ $batasSidang }}</li>
             </ul>
         </section>
         @if ($loa)

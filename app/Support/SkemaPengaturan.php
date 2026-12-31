@@ -31,11 +31,9 @@ class SkemaPengaturan
                 ],
             ],
             [
-                'kunci' => 'kompre', 'judul' => 'Syarat & nilai Kompre', 'ikon' => 'clipboard',
-                'sub' => 'Panduan Skripsi 2026: 120 SKS, IPK 2,75, lulus bila nilai akhir ≥ 70 (50% Klaster 1 + 50% Klaster 2).',
+                'kunci' => 'kompre', 'judul' => 'Nilai Kompre', 'ikon' => 'clipboard',
+                'sub' => 'Panduan Skripsi 2026: lulus bila nilai akhir ≥ 70 (50% Klaster 1 + 50% Klaster 2). Syarat mendaftar ada di menu Alur skripsi.',
                 'isian' => [
-                    ['kompre.sks_min', 'SKS minimum', 'angka', 'min' => 0, 'max' => 200],
-                    ['kompre.ipk_min', 'IPK minimum', 'desimal', 'min' => 0, 'max' => 4],
                     ['kompre.nilai_lulus', 'Nilai lulus', 'desimal', 'min' => 0, 'max' => 100],
                     ['kompre.bobot_klaster1', 'Bobot Klaster 1 (%)', 'angka', 'min' => 0, 'max' => 100, 'bantuan' => 'Klaster 2 = sisanya.'],
                 ],
@@ -44,7 +42,7 @@ class SkemaPengaturan
                 'kunci' => 'data_akademik', 'judul' => 'Data akademik & mahasiswa transisi', 'ikon' => 'graduation',
                 'isian' => [
                     ['akademik.batas_pa_hari', 'Batas Dosen PA mengesahkan (hari kerja)', 'angka', 'min' => 1, 'max' => 30, 'bantuan' => 'Lewat batas ini, Koordinator Skripsi, Koordinator Prodi, staf, atau admin boleh mengesahkan.'],
-                    ['kompre.transisi_sebelum', 'Mahasiswa transisi: skripsi dimulai sebelum', 'tanggal', 'bantuan' => 'Kompre cukup lulus sebelum daftar Sidang. Kosongkan bila tidak ada.'],
+                    ['kompre.transisi_sebelum', 'Mahasiswa transisi: skripsi dimulai sebelum', 'tanggal', 'bantuan' => 'Syaratnya diatur di menu Alur skripsi. Kosongkan bila tidak ada.'],
                 ],
             ],
         ],
@@ -52,9 +50,6 @@ class SkemaPengaturan
             [
                 'kunci' => 'judul', 'judul' => 'Pengajuan judul & bimbingan', 'ikon' => 'send',
                 'isian' => [
-                    ['judul.wajib_akademik_sah', 'Pengajuan judul wajib data akademik sudah disahkan', 'ya_tidak'],
-                    ['judul.sks_min', 'SKS minimal untuk mengajukan judul', 'angka', 'min' => 0, 'max' => 200, 'bantuan' => 'Isi 0 bila tidak ada syarat SKS.'],
-                    ['bimbingan.min_log', 'Log bimbingan disetujui per fase', 'angka', 'min' => 1, 'max' => 50],
                     ['tawaran.maks_minat', 'Maks minat tawaran judul sekaligus', 'angka', 'min' => 1, 'max' => 10],
                     ['kemiripan.ambang', 'Judul mirip ditampilkan mulai (%)', 'angka', 'min' => 10, 'max' => 95],
                     ['kemiripan.merah', 'Ditandai sangat mirip mulai (%)', 'angka', 'min' => 10, 'max' => 100],
@@ -76,8 +71,7 @@ class SkemaPengaturan
                 'kunci' => 'periode_judul', 'judul' => 'Periode pengajuan judul', 'ikon' => 'calendar',
                 'sub' => 'Pengajuan judul baru hanya diterima saat periode dibuka. Perbaikan judul yang diminta Koordinator Skripsi tetap bisa dikirim kapan saja.',
                 'isian' => [
-                    ['periode.judul.aktif', 'Pengajuan judul memakai periode', 'ya_tidak'],
-                    ['periode.judul.hari_awal_bulan', 'Dibuka hari kerja staf pertama tiap bulan', 'angka', 'min' => 1, 'max' => 20],
+                    ['periode.judul.aktif', 'Pengajuan judul mengikuti kalender pendaftaran', 'ya_tidak', 'bantuan' => 'Mati = bisa diajukan kapan saja.'],
                 ],
             ],
             [

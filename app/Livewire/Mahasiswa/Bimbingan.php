@@ -9,6 +9,7 @@ use App\Models\Skripsi;
 use App\Services\LayananBimbingan;
 use App\Services\PenyimpananBerkas;
 use App\Support\BatasUnggah;
+use App\Support\RantaiPersetujuan;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -97,7 +98,7 @@ class Bimbingan extends Component
         $berkas = $penyimpanan->simpan($this->naskah, 'acc/'.$s->mahasiswa->nim, $s);
         $p = $layanan->ajukanAcc($s, $berkas->id, $this->catatanAcc);
         $this->reset('formAcc', 'naskah', 'catatanAcc');
-        session()->flash('status', 'Permohonan '.lcfirst($p->aturan()['judul']).' terkirim ke PU dan PP.');
+        session()->flash('status', 'Permohonan '.lcfirst($p->aturan()['judul']).' terkirim. Disetujui '.RantaiPersetujuan::teks($p->jenis).'.');
     }
 
     public function render(LayananBimbingan $layanan)
@@ -118,11 +119,12 @@ class Bimbingan extends Component
             'logs' => $logs,
             'disetujui' => $logs->where('status', 'disetujui')->count(),
             'perDosen' => $logs->where('status', 'disetujui')->countBy('dosen_id'),
-            'min' => $layanan->minLog(),
+            'min' => $layanan->minLog($s, $jenis),
             'acc' => $acc->first(),
             'riwayatAcc' => $acc->skip(1),
             'hambatanAcc' => $layanan->hambatanAcc($s, $jenis),
             'aturanAcc' => PermohonanAcc::ATURAN[$jenis],
+            'rantaiAcc' => RantaiPersetujuan::teks($jenis),
             'maksMb' => BatasUnggah::mb('log_bimbingan'),
             'maksAcc' => BatasUnggah::mb('naskah_acc'),
         ]);

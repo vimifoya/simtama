@@ -5,12 +5,14 @@ namespace App\Services;
 use App\Enums\HasilUjian;
 use App\Enums\JenisUjian;
 use App\Enums\StatusJudul;
+use App\Enums\StatusKompre;
 use App\Enums\StatusUjian;
 use App\Enums\TahapSkripsi;
 use App\Models\Mahasiswa;
 use App\Models\Periode;
 use App\Models\PermohonanAcc;
 use App\Models\Skripsi;
+use App\Support\SyaratAlur;
 use Carbon\CarbonInterface;
 
 /**
@@ -19,9 +21,6 @@ use Carbon\CarbonInterface;
  */
 class LangkahBerikutnya
 {
-    /** Urutan tahap pada peta alur. */
-    public const POSISI = ['judul', 'proposal', 'sempro', 'penelitian', 'semhas', 'artikel', 'sidang', 'akhir', 'lulus'];
-
     public function __construct(
         protected LayananKompre $kompre,
         protected LayananJudul $judul,
@@ -80,7 +79,7 @@ class LangkahBerikutnya
         return match ($aksi) {
             'kompre' => $this->kompre->hambatan($m, Periode::kompreDibuka()),
             'judul' => $this->judul->hambatan($m),
-            'sempro', 'semhas', 'sidang' => $this->ujian->hambatan($m, JenisUjian::from($aksi), Periode::ujianDibuka()),
+            'sempro', 'semhas', 'sidang' => $this->ujian->hambatan($m, JenisUjian::from($aksi), Periode::ujianDibuka(JenisUjian::from($aksi))),
             'acc' => $s ? $this->bimbingan->hambatanAcc($s) : ['Belum ada skripsi aktif (judul & pembimbing belum ditetapkan).'],
             'artikel' => $s ? $this->artikel->hambatanSubmit($s) : ['Belum ada skripsi aktif.'],
             'akademik' => $this->akademik->menunggu($m) ? ['Data akademik sedang menunggu pengesahan Dosen PA.'] : [],
@@ -100,11 +99,44 @@ class LangkahBerikutnya
         if ($p?->status === StatusJudul::Revisi) {
             return $this->hasil('judul', 'aksi', 'Perbaiki pengajuan judul', 'Koordinator Skripsi meminta revisi. Baca catatannya lalu kirim ulang.', ['Perbaiki judul', route('mahasiswa.skripsi')], [], 'mengajukan-judul-dan-pembimbing');
         }
+        if ($this->perluKompre($m, 'judul')) {
+            return $this->tahapKompre($m);
+        }
         $h = $this->judul->hambatan($m);
 
         return $h
             ? $this->hasil('judul', 'terkunci', 'Ajukan judul skripsi', 'Pengajuan judul belum bisa dilakukan.', ['Pengajuan judul', route('mahasiswa.skripsi')], $h, 'mengajukan-judul-dan-pembimbing')
-            : $this->hasil('judul', 'aksi', 'Ajukan judul skripsi', 'Ajukan judul dan usulan PU/PP, atau pilih judul tawaran dosen. Kompre dapat diambil terpisah dan wajib lulus sebelum mendaftar Sidang.', ['Ajukan judul', route('mahasiswa.skripsi')], [], 'mengajukan-judul-dan-pembimbing');
+            : $this->hasil('judul', 'aksi', 'Ajukan judul skripsi', 'Ajukan judul dan usulan PU/PP, atau pilih judul tawaran dosen. '.SyaratAlur::kalimatKompre().'.', ['Ajukan judul', route('mahasiswa.skripsi')], [], 'mengajukan-judul-dan-pembimbing');
+    }
+
+    /** Tahap ini mensyaratkan lulus Kompre (tabel syarat alur) dan mahasiswa belum lulus. */
+    protected function perluKompre(Mahasiswa $m, string $tahap, ?Skripsi $s = null): bool
+    {
+        return SyaratAlur::nilai('kompre', $tahap, SyaratAlur::kelompok($m, $s)) && ! $m->lulusKompre();
+    }
+
+    protected function tahapKompre(Mahasiswa $m): array
+    {
+        $k = $m->kompre()->berjalan()->with('periode')->latest('id')->first();
+        if ($k) {
+            return match ($k->status) {
+                StatusKompre::Diajukan => $this->hasil('kompre', 'tunggu', 'Pendaftaran Kompre menunggu Dosen PA', 'Dosen PA perlu menyetujui pendaftaranmu.', ['Lihat pendaftaran', route('mahasiswa.kompre')]),
+                StatusKompre::DisetujuiPa => $this->hasil('kompre', 'tunggu', 'Berkas Kompre sedang diperiksa staf', 'Setelah valid, kamu ditetapkan sebagai peserta.', ['Lihat pendaftaran', route('mahasiswa.kompre')]),
+                StatusKompre::Perbaikan => $this->hasil('kompre', 'aksi', 'Perbaiki pendaftaran Kompre', 'Pendaftaranmu dikembalikan. Baca catatannya lalu kirim ulang.', ['Perbaiki', route('mahasiswa.kompre')]),
+                default => $this->hasil('kompre', 'tunggu', $k->jadwal ? 'Kompre '.$this->tanggal($k->jadwal) : 'Kamu peserta Kompre',
+                    $k->jadwal ? 'Datang tepat waktu'.($k->ruang ? " di {$k->ruang}" : '').'.' : 'Jadwal dan penguji akan diumumkan.', ['Lihat jadwal', route('mahasiswa.kompre')]),
+            };
+        }
+        if ($this->akademik->berlaku($m) && ($h = $this->akademik->hambatan($m))) {
+            $menunggu = (bool) $this->akademik->menunggu($m);
+
+            return $this->hasil('kompre', $menunggu ? 'tunggu' : 'aksi', $menunggu ? 'Data akademik menunggu pengesahan Dosen PA' : 'Isi data akademik',
+                $menunggu ? 'Setelah disahkan kamu bisa mendaftar Kompre.' : 'SKS, IPK, dan transkrip yang disahkan Dosen PA dibutuhkan sebelum mendaftar Kompre.',
+                ['Data akademik', route('mahasiswa.akademik')], $menunggu ? [] : $h, 'mengisi-data-akademik');
+        }
+
+        return $this->bukaAtauTunggu('kompre', 'Ujian Kompre', $this->kompre->hambatan($m, $buka = Periode::kompreDibuka()), $buka, Periode::kompreBerikutnya(),
+            'Pendaftaran Kompre sedang ditutup.', ['Daftar Kompre', route('mahasiswa.kompre')], 'mendaftar-ujian-komprehensif');
     }
 
     protected function tahapSkripsi(Mahasiswa $m, Skripsi $s): array
@@ -143,6 +175,10 @@ class LangkahBerikutnya
 
         // Persetujuan pembimbing yang dibutuhkan sebelum mendaftar.
         $acc = $this->bimbingan->jenisAcc($s);
+        // Tahap yang tidak mensyaratkan persetujuan (tabel syarat alur) dilewati, kecuali persetujuan artikel yang selalu perlu.
+        if ($acc && $acc !== 'acc_artikel' && ! SyaratAlur::nilai('acc', PermohonanAcc::ATURAN[$acc]['ujian'], SyaratAlur::kelompok($m, $s))) {
+            $acc = null;
+        }
         if ($acc && ! $this->bimbingan->disetujui($s, $acc)) {
             $nama = PermohonanAcc::ATURAN[$acc]['judul'] ?? 'Persetujuan pembimbing';
             $h = $this->bimbingan->hambatanAcc($s, $acc);
@@ -165,7 +201,11 @@ class LangkahBerikutnya
             return $this->hasil('artikel', 'aksi', 'Catat pengiriman artikel', 'Artikel sudah disetujui pembimbing. Catat jurnal tujuan dan naskah yang dikirim.', ['Catat pengiriman', route('mahasiswa.artikel')], [], 'mencatat-artikel-dan-loa-jalur-publikasi');
         }
 
-        return $this->bukaAtauTunggu($jenis->value, $jenis->label(), $this->ujian->hambatan($m, $jenis, $buka = Periode::ujianDibuka()), $buka, Periode::ujianBerikutnya(),
+        if ($this->perluKompre($m, $jenis->value, $s)) {
+            return $this->tahapKompre($m);
+        }
+
+        return $this->bukaAtauTunggu($jenis->value, $jenis->label(), $this->ujian->hambatan($m, $jenis, $buka = Periode::ujianDibuka($jenis)), $buka, Periode::ujianBerikutnya($jenis),
             'Pendaftaran seminar & sidang sedang ditutup.', ["Daftar {$jenis->singkat()}", route('mahasiswa.ujian')], 'mendaftar-sempro-semhas-atau-sidang');
     }
 

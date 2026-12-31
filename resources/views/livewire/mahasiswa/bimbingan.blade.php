@@ -101,7 +101,7 @@
         <section class="card">
             <div class="card-head !mb-2.5">
                 <span class="card-ikon"><x-ikon n="check-circle" size="16" /></span>
-                <div class="min-w-0 flex-1"><div class="card-title">{{ $aturanAcc['judul'] }}</div><div class="card-sub">{{ $aturanAcc['akhir'] ? 'PU, PP, lalu '.\App\Models\Persetujuan::PERAN[$aturanAcc['akhir']] : 'Disetujui PU dan PP' }}</div></div>
+                <div class="min-w-0 flex-1"><div class="card-title">{{ $aturanAcc['judul'] }}</div><div class="card-sub">Disetujui {{ $rantaiAcc }}</div></div>
                 @if ($acc)<span class="chip {{ \App\Models\PermohonanAcc::STATUS[$acc->status][1] }}">{{ \App\Models\PermohonanAcc::STATUS[$acc->status][0] }}</span>@endif
             </div>
             @if ($acc)
@@ -138,7 +138,7 @@
         </section>
 
         <section class="card !py-3">
-            <p class="text-[12.5px] text-slate-600 leading-snug flex gap-2"><x-ikon n="info" size="15" class="text-navy-300 mt-0.5" />Log disetujui di sistem menggantikan tanda tangan di kartu bimbingan. Minimal {{ $min }} log per tahap (gabungan PU dan PP).</p>
+            <p class="text-[12.5px] text-slate-600 leading-snug flex gap-2"><x-ikon n="info" size="15" class="text-navy-300 mt-0.5" />Log disetujui di sistem menggantikan tanda tangan di kartu bimbingan. {{ $min ? 'Minimal '.$min.' log' : 'Tanpa jumlah minimal' }} pada tahap ini (gabungan PU dan PP).</p>
         </section>
     </div>
 </div>

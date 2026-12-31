@@ -43,6 +43,7 @@ class PanduanController extends Controller
 
         return view('panduan.alur', [
             'tahap' => PetaAlur::tahap(),
+            'lulusKompre' => (bool) $m?->lulusKompre(),
             'posisi' => $m ? $langkah->posisi($m) : null,
             'jalur' => $s?->jalur->value ?? ($request->query('jalur') === 'publikasi' ? 'publikasi' : 'reguler'),
             'jalurSaya' => $s?->jalur->value,

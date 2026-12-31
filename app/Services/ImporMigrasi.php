@@ -127,7 +127,7 @@ class ImporMigrasi
         $ringkasan = $d['ringkasan'] ?? 'Data migrasi (skripsi berjalan sebelum SIMTAMA).';
         $log = (int) ($d['log'] ?? 0);
 
-        return DB::transaction(function () use ($m, $judul, $kbk, $jalur, $pu, $pp, $tahap, $mulai, $log, $ringkasan, $d, $oleh, $gagal) {
+        return DB::transaction(function () use ($m, $judul, $kbk, $jalur, $pu, $pp, $tahap, $mulai, $log, $ringkasan, $d, $oleh) {
             $s = Skripsi::query()->create([
                 'mahasiswa_id' => $m->id, 'judul' => $judul, 'ringkasan' => $ringkasan, 'kbk' => $kbk,
                 'jalur' => $jalur, 'tahap' => $tahap, 'aktif' => true, 'tgl_mulai' => $mulai, 'data_migrasi' => true,
@@ -143,7 +143,7 @@ class ImporMigrasi
                 $tgl = $u['tgl'];
                 $selesai = $u['selesai'] ?? true;
                 $hasil = $u['hasil'] ?? HasilUjian::Minor;
-                $periode = Periode::untuk('ujian', $tgl->year, $tgl->month) ?? $gagal("tidak ada periode untuk {$jenis} {$tgl->format('Y-m')}.");
+                $periode = Periode::arsip('ujian', $tgl->year, $tgl->month);
                 $ujian = $s->ujian()->create([
                     'kode' => (string) Str::uuid(), 'jenis' => $jenis, 'jalur' => $jalur, 'percobaan_ke' => 1, 'periode_id' => $periode->id,
                     'status' => $selesai ? StatusUjian::RevisiDisetujui : StatusUjian::Selesai, 'hasil' => $hasil, 'nilai' => $u['nilai'], 'judul' => $judul,

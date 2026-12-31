@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Services\LayananAkademik;
 use App\Services\LayananJadwal;
 use App\Services\LayananLaporanMasalah;
+use App\Services\LayananPeriode;
 use App\Services\LayananReviewJudul;
 use App\Services\LayananTasted;
 use App\Services\LayananTawaran;
@@ -90,6 +91,9 @@ class Tugas
         if ($user->can(Izin::KelolaAkun->value)) {
             $t[] = ['alert', 'Akun belum terdata', AkunTerdata::jumlah(), route('akun.index', ['terdata' => 1])];
         }
+        if ($user->can(Izin::KelolaUjian->value) || $user->can(Izin::KelolaKompre->value)) {
+            $t[] = ['calendar', 'Kalender pendaftaran belum diisi', count(app(LayananPeriode::class)->belumDiisi()), route('kelola.kalender')];
+        }
         if ($user->can(Izin::KelolaKompre->value)) {
             $t[] = ['clipboard', 'Berkas Kompre perlu diverifikasi', KomprePendaftaran::where('status', StatusKompre::DisetujuiPa)->count(), route('kelola.kompre', ['status' => 'disetujui_pa', 'periode' => 0])];
             $t[] = ['calendar', 'Peserta Kompre belum dijadwalkan', KomprePendaftaran::where('status', StatusKompre::Peserta)->whereNull('jadwal')->count(), route('kelola.kompre', ['status' => 'peserta', 'periode' => 0])];
@@ -108,10 +112,10 @@ class Tugas
             $t[] = ['sparkles', 'Tawaran judul dosen menunggu ACC', LayananTawaran::jumlahMenunggu(), route('koord.tawaran')];
             $t[] = ['send', 'Pengajuan judul menunggu keputusan', PengajuanJudul::whereIn('status', [StatusJudul::Diajukan, StatusJudul::HasilReview])->count(), route('koord.judul')];
             $t[] = ['clock', 'Review judul lewat tenggat', PengajuanJudul::where('status', StatusJudul::Direview)->whereHas('review', fn ($q) => $q->menunggu()->where('tenggat', '<', today()))->count(), route('koord.judul', ['status' => StatusJudul::Direview->value])];
-            $t[] = ['check-circle', 'ACC proposal menunggu Anda', PermohonanAcc::whereIn('jenis', PermohonanAcc::jenisUntukAkhir('koord'))->where('status', 'menunggu')->whereDoesntHave('persetujuan', fn ($p) => $p->whereIn('peran', ['pu', 'pp'])->where('status', '!=', 'setuju'))->count(), route('koord.acc')];
+            $t[] = ['check-circle', 'Permohonan menunggu persetujuan Anda', PermohonanAcc::query()->giliran('koord')->count(), route('koord.acc')];
         }
         if ($user->can(Izin::SetujuiSidang->value)) {
-            $t[] = ['check-circle', 'Rekomendasi sidang menunggu Anda', PermohonanAcc::whereIn('jenis', PermohonanAcc::jenisUntukAkhir('kaprodi'))->where('status', 'menunggu')->whereDoesntHave('persetujuan', fn ($p) => $p->whereIn('peran', ['pu', 'pp'])->where('status', '!=', 'setuju'))->count(), route('kaprodi.sidang')];
+            $t[] = ['check-circle', 'Permohonan menunggu persetujuan Anda', PermohonanAcc::query()->giliran('kaprodi')->count(), route('kaprodi.sidang')];
         }
         if (LayananTransisi::verifikatorUmum($user) || $user->dosen) {
             $t[] = ['switch', 'Riwayat mahasiswa transisi menunggu verifikasi', app(LayananTransisi::class)->untuk($user)->where('status', 'dikirim')->count(), route('transisi.verifikasi')];

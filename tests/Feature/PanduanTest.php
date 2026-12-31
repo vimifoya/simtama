@@ -10,6 +10,7 @@ use App\Models\Mahasiswa;
 use App\Models\Panduan;
 use App\Services\AsistenSimtama;
 use App\Services\LangkahBerikutnya;
+use App\Support\Pengaturan;
 use App\Support\Tur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -64,10 +65,18 @@ class PanduanTest extends TestCase
         $u = $this->akun(Peran::Mahasiswa);
         $baru = Mahasiswa::query()->create(['user_id' => $u->id, 'nim' => 'G1A022199', 'nama' => 'Baru', 'angkatan' => 2022, 'sks_lulus' => 90, 'status' => 'aktif']);
         $r = $l->untuk($baru);
+        // Bawaan: judul tidak menunggu Kompre.
+        $this->assertSame('judul', $r['posisi']);
+        $this->assertSame('aksi', $r['status']);
+        $this->actingAs($u)->get('/dashboard')->assertSee('Langkah berikutnya');
+
+        // Kompre dijadikan syarat judul oleh admin: langkahnya terkunci di Kompre.
+        app(Pengaturan::class)->set(['alur.syarat' => ['umum' => ['judul' => ['kompre' => true]]]]);
+        $r = $l->untuk($baru->fresh());
         $this->assertSame('kompre', $r['posisi']);
         $this->assertSame('terkunci', $r['status']);
         $this->assertTrue(collect($r['kendala'])->contains(fn ($k) => str_contains($k, 'SKS lulus 90')));
-        $this->actingAs($u)->get('/dashboard')->assertSee('Langkah berikutnya')->assertSee('SKS lulus 90');
+        $this->get('/dashboard')->assertSee('SKS lulus 90');
     }
 
     public function test_asisten_cara_terkunci_dan_tunjukkan(): void

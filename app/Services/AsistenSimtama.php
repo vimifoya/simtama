@@ -21,6 +21,7 @@ use App\Models\User;
 use App\Support\AkunTerdata;
 use App\Support\KontakProdi;
 use App\Support\RapikanTanya;
+use App\Support\SyaratAlur;
 use App\Support\TeksIndonesia;
 use App\Support\Tur;
 use Illuminate\Support\Collection;
@@ -336,34 +337,30 @@ class AsistenSimtama
             return null;
         }
 
-        [$tujuan, $kunci] = match (true) {
-            $this->ada($k, 'sempro', 'proposal') => ['Sempro', 'sempro.sks_min'],
-            $this->ada($k, 'semhas') || ($this->ada($k, 'hasil') && $this->ada($k, 'seminar')) => ['Semhas', 'semhas.sks_min'],
-            $this->ada($k, 'sidang') => ['Sidang', 'sidang.sks_min'],
-            default => ['mulai skripsi (daftar Kompre)', 'kompre.sks_min'],
+        [$tujuan, $tahap] = match (true) {
+            $this->ada($k, 'sempro', 'proposal') => ['Sempro', 'sempro'],
+            $this->ada($k, 'semhas') || ($this->ada($k, 'hasil') && $this->ada($k, 'seminar')) => ['Semhas', 'semhas'],
+            $this->ada($k, 'sidang') => ['Sidang', 'sidang'],
+            default => ['mulai skripsi (daftar Kompre)', 'kompre'],
         };
-        $min = (int) pengaturan($kunci);
+        $kelompok = SyaratAlur::kelompok($user?->mahasiswa);
+        $min = (int) SyaratAlur::nilai('sks', $tahap, $kelompok);
         $baris = [];
         $kurang = false;
         if ($sks !== null) {
             $kurang = $sks < $min;
             $baris[] = $kurang ? "Untuk {$tujuan} minimal {$min} SKS; ".(isset($sendiri) ? 'SKS kamu ' : '')."{$sks} SKS berarti kurang ".($min - $sks).' SKS.'
-                : "Dari sisi SKS sudah cukup ({$sks} ≥ {$min} SKS untuk {$tujuan}).";
+                : ($min ? "Dari sisi SKS sudah cukup ({$sks} ≥ {$min} SKS untuk {$tujuan})." : "Tidak ada syarat SKS untuk {$tujuan}.");
         }
-        if ($ipk !== null && $kunci === 'kompre.sks_min') {
-            $minIpk = (float) pengaturan('kompre.ipk_min');
+        $minIpk = (float) SyaratAlur::nilai('ipk', $tahap, $kelompok);
+        if ($ipk !== null && $minIpk > 0) {
             $kurang = $kurang || $ipk < $minIpk;
             $baris[] = $ipk < $minIpk ? 'IPK minimal '.number_format($minIpk, 2).', IPK '.number_format($ipk, 2).' belum memenuhi.' : 'IPK '.number_format($ipk, 2).' memenuhi (min. '.number_format($minIpk, 2).').';
         }
-        $lanjut = match ($kunci) {
-            'kompre.sks_min' => 'Syarat lain: tidak ada nilai D/E. Kompre didaftarkan tiap akhir bulan. Kompre tidak wajib sebelum pengajuan judul, Sempro, atau Semhas, tetapi wajib lulus sebelum mendaftar Sidang.',
-            'sempro.sks_min' => 'Syarat lain: minimal '.pengaturan('bimbingan.min_log').' log bimbingan disetujui, ACC proposal, dan berkas lengkap. Kompre bukan syarat Sempro; Kompre wajib lulus sebelum Sidang.',
-            'semhas.sks_min' => 'Syarat lain: revisi Sempro selesai, rekomendasi PU & PP, dan berkas lengkap.',
-            default => 'Syarat lain: TOEFL ≥ '.pengaturan('sidang.toefl_min').', Turnitin ≤ '.pengaturan('sidang.turnitin_maks').'%, rekomendasi pembimbing, dan berkas lengkap.',
-        };
+        $lanjut = 'Semua syarat '.SyaratAlur::TAHAP[$tahap].': '.SyaratAlur::teks($tahap, $kelompok).($tahap === 'kompre' ? '. '.SyaratAlur::kalimatKompre($kelompok).'.' : ', dan berkas lengkap.');
 
         return ['teks' => ($kurang ? 'Belum. ' : 'Bisa, ').implode(' ', $baris)."\n".$lanjut,
-            'tautan' => $m ? [$kunci === 'kompre.sks_min' ? $this->rute('Kompre', 'mahasiswa.kompre') : $this->rute('Seminar & sidang', 'mahasiswa.ujian')] : []];
+            'tautan' => $m ? [$tahap === 'kompre' ? $this->rute('Kompre', 'mahasiswa.kompre') : $this->rute('Seminar & sidang', 'mahasiswa.ujian')] : []];
     }
 
     /**
@@ -654,11 +651,11 @@ class AsistenSimtama
         // "aku kurang apa untuk sempro" / "syarat saya" / "bisa daftar belum"
         if (($this->ada($k, 'kurang', 'belum', 'bisa', 'boleh') || ($saya && $this->ada($k, 'syarat'))) && ($jenis || $this->ada($k, 'daftar', 'ujian', 'seminar', 'syarat'))) {
             if (! $s) {
-                return ['teks' => "Kamu belum punya skripsi aktif. Kamu dapat mengajukan judul dan usulan pembimbing tanpa menunggu lulus Kompre. Kompre wajib lulus sebelum mendaftar Sidang.\nStatus Kompre: ".($m->lulusKompre() ? 'sudah lulus ✓' : 'belum lulus ✗'),
+                return ['teks' => 'Kamu belum punya skripsi aktif. Mulai dengan mengajukan judul dan usulan pembimbing. '.SyaratAlur::kalimatKompre(SyaratAlur::kelompok($m)).".\nStatus Kompre: ".($m->lulusKompre() ? 'sudah lulus ✓' : 'belum lulus ✗'),
                     'tautan' => [$this->rute('Ajukan judul', 'mahasiswa.skripsi'), $this->rute('Kompre', 'mahasiswa.kompre')]];
             }
             $jenis ??= $this->ujian->jenisUntuk($s);
-            $periode = Periode::ujianDibuka() ?? Periode::ujianBerikutnya();
+            $periode = Periode::ujianDibuka($jenis) ?? Periode::ujianBerikutnya($jenis);
             $cek = $this->ujian->cek($m, $jenis);
             $hambatan = $this->ujian->hambatan($m, $jenis, $periode);
             $baris = array_map(fn ($c) => ($c[1] ? '✓ ' : '✗ ').$c[0].($c[2] ? " ({$c[2]})" : ''), $cek);
@@ -684,7 +681,7 @@ class AsistenSimtama
         // Tahap skripsi
         if ($this->ada($k, 'tahap', 'posisi', 'progres', 'progress', 'status') && ! $this->ada($k, 'kompre')) {
             if (! $s) {
-                return ['teks' => 'kamu belum punya skripsi aktif. Kamu dapat mengajukan judul tanpa menunggu Kompre; Kompre wajib lulus sebelum Sidang. Status Kompre: '.($m->lulusKompre() ? 'sudah lulus.' : 'belum lulus.'), 'tautan' => [$this->rute('Pengajuan judul', 'mahasiswa.skripsi')]];
+                return ['teks' => 'kamu belum punya skripsi aktif. Mulai dengan mengajukan judul. '.SyaratAlur::kalimatKompre(SyaratAlur::kelompok($m)).'. Status Kompre: '.($m->lulusKompre() ? 'sudah lulus.' : 'belum lulus.'), 'tautan' => [$this->rute('Pengajuan judul', 'mahasiswa.skripsi')]];
             }
             $pb = $s->pembimbingAktif()->with('dosen')->get()->map(fn ($p) => strtoupper($p->peran).': '.$p->dosen->nama_lengkap)->implode("\n");
 
@@ -711,13 +708,12 @@ class AsistenSimtama
         // Periode pendaftaran
         if ($this->ada($k, 'periode', 'buka', 'tutup') || ($this->ada($k, 'kapan') && $this->ada($k, 'daftar'))) {
             $baris = [];
-            foreach ([['ujian', 'Sempro/Semhas/Sidang'], ['kompre', 'Kompre']] as [$j, $label]) {
-                $buka = $j === 'ujian' ? Periode::ujianDibuka() : Periode::kompreDibuka();
-                $next = $j === 'ujian' ? Periode::ujianBerikutnya() : Periode::kompreBerikutnya();
-                $baris[] = $buka
-                    ? "{$label}: sedang dibuka sampai ".$buka->tutup->translatedFormat('j F Y').'.'
-                    : ($next ? "{$label}: berikutnya ".$next->buka->translatedFormat('j').'–'.$next->tutup->translatedFormat('j F Y').'.' : "{$label}: belum dijadwalkan.");
+            foreach ([['Sempro', 'ujian', JenisUjian::Sempro], ['Semhas', 'ujian', JenisUjian::Semhas], ['Sidang', 'ujian', JenisUjian::Sidang], ['Kompre', 'kompre', null]] as [$label, $j, $ujian]) {
+                $p = Periode::dibukaUntuk($j, null, $ujian);
+                $next = $p ?? Periode::berikutnyaUntuk($j, null, $ujian);
+                $baris[$p ? 'sedang dibuka sampai '.$p->akhirDaftar()->translatedFormat('j F Y').'.' : ($next ? 'berikutnya '.$next->rentang().'.' : 'belum dijadwalkan.')][] = $label;
             }
+            $baris = array_map(fn ($teks, $nama) => implode('/', $nama).': '.$teks, array_keys($baris), $baris);
 
             return ['teks' => implode("\n", $baris), 'tautan' => [$this->rute('Seminar & sidang', 'mahasiswa.ujian')]];
         }

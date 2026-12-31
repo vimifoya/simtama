@@ -454,10 +454,7 @@ class LayananTransisi
             $m->update(['sks_lulus' => (int) $i['sks_lulus'], 'ipk' => $i['ipk']]);
             if (($i['kompre'] ?? null) === 'lulus' && ! $m->lulusKompre()) {
                 $t = $tgl($i['kompre_tgl']);
-                $periode = Periode::untuk('kompre', $t->year, $t->month) ?? Periode::untuk('kompre', (int) date('Y'), (int) date('n'));
-                if (! $periode) {
-                    throw ValidationException::withMessages(['sahkan' => 'Tidak ada periode Kompre untuk mencatat kelulusan Kompre lama.']);
-                }
+                $periode = Periode::arsip('kompre', $t->year, $t->month);
                 $k = $this->kompre->catatLama($m, $periode, $i['kbk'], (float) $i['kompre_nilai'], $oleh);
                 $k->update(['transkrip_id' => $r->berkasId('kompre_bukti'), 'dinilai_at' => $t]);
             }

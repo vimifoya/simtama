@@ -2,7 +2,7 @@
     <section class="card flex flex-wrap items-start gap-3">
         <span class="w-10 h-10 rounded-xl bg-gold-50 text-gold-700 ring-1 ring-inset ring-gold/30 flex items-center justify-center shrink-0"><x-ikon n="info" size="18" /></span>
         <div class="min-w-0 flex-1 text-[13px] text-slate-600 space-y-1">
-            <p><strong class="text-slate-800">Aturan Kompre:</strong> semua mahasiswa wajib lulus Kompre sebelum mendaftar Sidang. Kompre tidak wajib sebelum pengajuan judul, Sempro, atau Semhas. Riwayat Sempro/Semhas mahasiswa transisi tetap tercatat.</p>
+            <p><strong class="text-slate-800">Aturan Kompre:</strong> {{ \App\Support\SyaratAlur::kalimatKompre(['transisi', 'umum']) }}. Riwayat Sempro/Semhas mahasiswa transisi tetap tercatat.</p>
             <p class="text-[12px] text-slate-500">Otomatis transisi bila data migrasi atau skripsi dimulai sebelum {{ $batas ? \Carbon\CarbonImmutable::parse($batas)->translatedFormat('j F Y') : '(tanggal belum diatur)' }}. Tanggal diatur admin di Pengaturan → Nilai & revisi. Kompre yang sudah lulus sebelum SIMTAMA dicatat di <a href="{{ route('kelola.kompre') }}" wire:navigate class="link">Kompre → Catat data lama</a>.</p>
         </div>
     </section>
@@ -71,7 +71,7 @@
                                 <option value="ya" @selected($pilih === 'ya')>Transisi</option>
                                 <option value="tidak" @selected($pilih === 'tidak')>Bukan transisi</option>
                             </select>
-                            <span class="text-[11.5px] {{ $s->isTransisi() ? 'text-gold-700 font-semibold' : 'text-slate-400' }}">Kompre sebelum Sidang</span>
+                            <span class="text-[11.5px] {{ $s->isTransisi() ? 'text-gold-700 font-semibold' : 'text-slate-400' }}">{{ $s->isTransisi() ? 'Aturan transisi' : 'Aturan umum' }}</span>
                         </div>
                     </td>
                 </tr>

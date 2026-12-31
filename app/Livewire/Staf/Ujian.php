@@ -139,7 +139,7 @@ class Ujian extends Component
         }
 
         return view('livewire.staf.ujian', [
-            'daftarPeriode' => Periode::query()->where('jenis', 'ujian')->orderByDesc('tahun')->orderByDesc('bulan')->limit(24)->get(),
+            'daftarPeriode' => Periode::query()->terjadwal()->where('jenis', 'ujian')->orderByDesc('buka')->limit(24)->get(),
             'periodeAktif' => $this->periode ? Periode::find($this->periode) : null,
             'hitung' => $hitung,
             'rows' => $rows,

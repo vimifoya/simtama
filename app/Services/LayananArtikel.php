@@ -7,6 +7,7 @@ use App\Enums\TahapSkripsi;
 use App\Models\Artikel;
 use App\Models\Skripsi;
 use App\Notifications\Pemberitahuan;
+use App\Support\SyaratAlur;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -14,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Jalur publikasi setelah Sempro (tahap Artikel): PU & PP menyetujui artikel untuk submit (permohonan acc_artikel),
  * mahasiswa mencatat pengiriman ke jurnal/prosiding dan perkembangan prosesnya, lalu mengunggah LoA.
- * Artikel diterima → tahap Sidang. Ditolak → boleh kirim ke jurnal lain tanpa persetujuan ulang.
+ * Artikel diterima → tahap Sidang (atau sejak dikirim, bila LoA tidak disyaratkan di tabel syarat alur). Ditolak → boleh kirim ke jurnal lain tanpa persetujuan ulang.
  */
 class LayananArtikel
 {
@@ -23,6 +24,19 @@ class LayananArtikel
     public function diterima(Skripsi $s): ?Artikel
     {
         return $s->artikel()->whereIn('status', ['diterima', 'terbit'])->first();
+    }
+
+    public function wajibLoa(Skripsi $s): bool
+    {
+        return (bool) SyaratAlur::nilai('loa', 'sidang', SyaratAlur::kelompok($s->mahasiswa, $s));
+    }
+
+    /** Setelah admin mematikan syarat LoA: skripsi yang artikelnya sudah dikirim ikut pindah ke tahap Sidang. */
+    public function majukanTanpaLoa(): int
+    {
+        return Skripsi::query()->where('aktif', true)->where('jalur', Jalur::Publikasi->value)->where('tahap', TahapSkripsi::Artikel->value)
+            ->whereHas('artikel', fn ($q) => $q->whereIn('status', ['disubmit', 'review', 'revisi']))->with('mahasiswa')->get()
+            ->reject(fn (Skripsi $s) => $this->wajibLoa($s))->each(fn (Skripsi $s) => $s->update(['tahap' => TahapSkripsi::Sidang]))->count();
     }
 
     public function berjalan(Skripsi $s): ?Artikel
@@ -37,7 +51,9 @@ class LayananArtikel
             return ['Hanya untuk jalur publikasi ilmiah.'];
         }
         $alasan = [];
-        if ($s->tahap !== TahapSkripsi::Artikel) {
+        // Tanpa syarat LoA skripsi sudah di tahap Sidang sejak artikel dikirim; bila ditolak jurnal, boleh dikirim ke tempat lain.
+        $kirimLagi = $s->tahap === TahapSkripsi::Sidang && ! $this->diterima($s) && $s->artikel()->exists();
+        if ($s->tahap !== TahapSkripsi::Artikel && ! $kirimLagi) {
             $alasan[] = "Tahap skripsi saat ini: {$s->tahap->label()}.";
         }
         if (! $this->bimbingan->disetujui($s, 'acc_artikel')) {
@@ -61,6 +77,9 @@ class LayananArtikel
             $b = $this->penyimpanan->simpan($naskah, "artikel/{$m->nim}", $s);
             $a = $s->artikel()->create($data + ['status' => 'disubmit', 'naskah_id' => $b->id]);
             $a->riwayat()->create(['status' => 'disubmit', 'tanggal' => $data['tgl_submit'], 'berkas_id' => $b->id, 'catatan' => 'Dikirim ke '.$data['venue']]);
+            if ($s->tahap === TahapSkripsi::Artikel && ! $this->wajibLoa($s)) {
+                $s->update(['tahap' => TahapSkripsi::Sidang]);
+            }
 
             return $a;
         });

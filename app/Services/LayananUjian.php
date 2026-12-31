@@ -23,6 +23,8 @@ use App\Models\User;
 use App\Notifications\Pemberitahuan;
 use App\Support\KalenderKerja;
 use App\Support\Pengaturan;
+use App\Support\RantaiPersetujuan;
+use App\Support\SyaratAlur;
 use App\Support\TemplatPesan;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -75,27 +77,27 @@ class LayananUjian
     }
 
     /**
-     * Batas waktu antar-tahap (Panduan §2.3–2.4): Semhas ≤ 12 bulan setelah Sempro, Sidang reguler ≤ 3 bulan setelah Semhas,
-     * Sidang publikasi ≤ 6 bulan setelah Sempro.
+     * Batas waktu antar-tahap dari tabel syarat alur (bawaan Panduan §2.3–2.4: Semhas ≤ 12 bulan setelah Sempro, Sidang reguler
+     * ≤ 3 bulan setelah Semhas, Sidang publikasi ≤ 6 bulan setelah Sempro; 0 = tanpa batas).
      * Lewat batas → syarat berkondisi "lewat_batas" (surat keterangan PU & PP) menjadi wajib.
      *
-     * @return array{dari: string, tanggal: CarbonImmutable, batas: CarbonImmutable, lewat: bool}|null
+     * @return array{dari: string, bulan: int, tanggal: CarbonImmutable, batas: CarbonImmutable, lewat: bool}|null
      */
     public function batasWaktu(Skripsi $s, JenisUjian $jenis, ?CarbonInterface $pada = null): ?array
     {
-        [$sebelum, $kunci] = match ($jenis) {
-            JenisUjian::Semhas => [JenisUjian::Sempro, 'semhas.maks_bulan'],
-            JenisUjian::Sidang => $s->jalur === Jalur::Reguler ? [JenisUjian::Semhas, 'sidang.maks_bulan'] : [JenisUjian::Sempro, 'sidang.publikasi_maks_bulan'],
-            default => [null, null],
-        };
-        $u = $sebelum ? $this->lulus($s, $sebelum) : null;
+        $sebelum = $this->sebelumnya($s, $jenis);
+        $bulan = $sebelum ? (int) SyaratAlur::nilai('batas', $jenis, SyaratAlur::kelompok($s->mahasiswa, $s)) : 0;
+        if (! $bulan) {
+            return null;
+        }
+        $u = $this->lulus($s, $sebelum);
         if (! $u?->jadwal_mulai) {
             return null;
         }
         $tgl = CarbonImmutable::parse($u->jadwal_mulai)->startOfDay();
-        $batas = $tgl->addMonthsNoOverflow((int) $this->pengaturan->get($kunci));
+        $batas = $tgl->addMonthsNoOverflow($bulan);
 
-        return ['dari' => $sebelum->singkat(), 'tanggal' => $tgl, 'batas' => $batas, 'lewat' => CarbonImmutable::parse($pada ?? today())->gt($batas)];
+        return ['dari' => $sebelum->singkat(), 'bulan' => $bulan, 'tanggal' => $tgl, 'batas' => $batas, 'lewat' => CarbonImmutable::parse($pada ?? today())->gt($batas)];
     }
 
     /**
@@ -109,37 +111,58 @@ class LayananUjian
         if (! $s) {
             return [];
         }
-        $sks = (int) $this->pengaturan->get($jenis->value.'.sks_min');
+        $kelompok = SyaratAlur::kelompok($m, $s);
+        $n = fn (string $syarat) => SyaratAlur::nilai($syarat, $jenis, $kelompok);
         $bimbingan = app(LayananBimbingan::class);
         $cek = [];
-        // Kompre adalah syarat pendaftaran Sidang; tidak menghalangi judul, Sempro, atau Semhas.
-        if ($jenis === JenisUjian::Sidang) {
+        if ($n('kompre')) {
             $cek[] = ['Lulus Ujian Komprehensif', $m->lulusKompre(), null];
         }
-        if ($akademik = app(LayananAkademik::class)->cek($m)) {
+        if ($n('akademik') && ($akademik = app(LayananAkademik::class)->cek($m))) {
             $cek[] = $akademik;
         }
-        $cek[] = ["SKS lulus minimal {$sks}", (int) $m->sks_lulus >= $sks, $m->sks_lulus.' SKS'];
-        if ($jenis === JenisUjian::Sempro) {
-            $cek[] = ['ACC proposal PU, PP & Koordinator Skripsi', (bool) $this->accProposal($s), null];
-        } elseif ($jenis === JenisUjian::Semhas) {
-            $cek[] = ['Revisi Seminar Proposal disetujui', (bool) $this->lulus($s, JenisUjian::Sempro, true), null];
-            $cek[] = ['Rekomendasi PU & PP', (bool) $bimbingan->disetujui($s, 'rekomendasi_semhas'), null];
-        } elseif ($s->jalur === Jalur::Publikasi) {
-            $sempro = $this->lulus($s, JenisUjian::Sempro, true);
-            $min = (int) $this->pengaturan->get('sidang.publikasi_min_bulan');
-            $boleh = $sempro?->jadwal_mulai ? CarbonImmutable::parse($sempro->jadwal_mulai)->startOfDay()->addMonthsNoOverflow($min) : null;
-            $loa = app(LayananArtikel::class)->diterima($s);
-            $cek[] = ['Revisi Seminar Proposal disetujui', (bool) $sempro, null];
-            $cek[] = ['Artikel diterima (LoA)', (bool) $loa, $loa?->venue];
-            $cek[] = ["Minimal {$min} bulan sejak Sempro", $boleh !== null && ! today()->lt($boleh), $boleh ? 'mulai '.$boleh->translatedFormat('j M Y') : null];
-            $cek[] = ['Rekomendasi PU, PP & Koordinator Prodi', (bool) $bimbingan->disetujui($s, 'rekomendasi_sidang'), null];
-        } else {
-            $cek[] = ['Revisi Seminar Hasil disetujui', (bool) $this->lulus($s, JenisUjian::Semhas, true), null];
-            $cek[] = ['Rekomendasi PU, PP & Koordinator Prodi', (bool) $bimbingan->disetujui($s, 'rekomendasi_sidang'), null];
+        if ($sks = $n('sks')) {
+            $cek[] = ["SKS lulus minimal {$sks}", (int) $m->sks_lulus >= $sks, $m->sks_lulus.' SKS'];
+        }
+        if ($ipk = $n('ipk')) {
+            $cek[] = ['IPK minimal '.number_format($ipk, 2), $m->ipk !== null && (float) $m->ipk >= $ipk, $m->ipk !== null ? number_format((float) $m->ipk, 2) : 'belum diisi'];
+        }
+        if ($sebelum = $this->sebelumnya($s, $jenis)) {
+            $lalu = $this->lulus($s, $sebelum, true);
+            $cek[] = ["Revisi {$sebelum->label()} disetujui", (bool) $lalu, null];
+            if ($jenis === JenisUjian::Sidang && $s->jalur === Jalur::Publikasi) {
+                $artikel = app(LayananArtikel::class);
+                $loa = $artikel->diterima($s);
+                $cek[] = $n('loa') ? ['Artikel diterima (LoA)', (bool) $loa, $loa?->venue] : ['Artikel sudah dikirim ke jurnal/prosiding', $loa || $artikel->berjalan($s), null];
+            }
+            if ($min = $n('jeda')) {
+                $boleh = $lalu?->jadwal_mulai ? CarbonImmutable::parse($lalu->jadwal_mulai)->startOfDay()->addMonthsNoOverflow($min) : null;
+                $cek[] = ["Minimal {$min} bulan sejak {$sebelum->singkat()}", $boleh !== null && ! today()->lt($boleh), $boleh ? 'mulai '.$boleh->translatedFormat('j M Y') : null];
+            }
+        }
+        $acc = self::ACC[$jenis->value];
+        if ($n('acc')) {
+            $awalan = $jenis === JenisUjian::Sempro ? 'ACC proposal ' : 'Rekomendasi ';
+            $cek[] = [$awalan.RantaiPersetujuan::teks($acc), (bool) $bimbingan->disetujui($s, $acc), null];
+        } elseif ($min = $n('log')) {
+            $ada = $bimbingan->jumlahDisetujui($s, $bimbingan->faseAcc($s, $acc));
+            $cek[] = ["Minimal {$min} log bimbingan disetujui", $ada >= $min, "{$ada} log"];
         }
 
         return $cek;
+    }
+
+    /** Permohonan persetujuan yang membuka pendaftaran tiap ujian. */
+    public const ACC = ['sempro' => 'acc_proposal', 'semhas' => 'rekomendasi_semhas', 'sidang' => 'rekomendasi_sidang'];
+
+    /** Seminar yang harus selesai sebelum ujian ini. */
+    public function sebelumnya(Skripsi $s, JenisUjian $jenis): ?JenisUjian
+    {
+        return match ($jenis) {
+            JenisUjian::Sempro => null,
+            JenisUjian::Semhas => JenisUjian::Sempro,
+            JenisUjian::Sidang => $s->jalur === Jalur::Publikasi ? JenisUjian::Sempro : JenisUjian::Semhas,
+        };
     }
 
     /** @return list<string> alasan belum bisa mendaftar; kosong = bisa. */
@@ -165,14 +188,16 @@ class LayananUjian
         if (! in_array($s->tahap, $tahapBoleh, true)) {
             $alasan[] = "Tahap skripsi saat ini: {$s->tahap->label()}.";
         }
-        foreach ($this->cek($m, $jenis) as [$label, $ok, $ket]) {
+        $berjalan = $s->ujian()->where('jenis', $jenis->value)->berjalan()->with('periode')->first();
+        // Melengkapi berkas pendaftaran yang sudah masuk: syarat tidak diperiksa ulang walau aturannya baru berubah.
+        $lanjut = $berjalan && $periode && $berjalan->periode_id === $periode->id;
+        foreach ($lanjut ? [] : $this->cek($m, $jenis) as [$label, $ok, $ket]) {
             if (! $ok && str_starts_with($label, 'Data akademik')) {
                 array_push($alasan, ...app(LayananAkademik::class)->hambatan($m));
             } elseif (! $ok) {
-                $alasan[] = str_starts_with($label, 'SKS') ? "SKS lulus {$m->sks_lulus}, minimal ".$this->pengaturan->get($jenis->value.'.sks_min').' SKS.' : "Belum terpenuhi: {$label}.";
+                $alasan[] = str_starts_with($label, 'SKS') ? "SKS lulus {$m->sks_lulus}, minimal ".SyaratAlur::nilai('sks', $jenis, SyaratAlur::kelompok($m, $s)).' SKS.' : "Belum terpenuhi: {$label}.";
             }
         }
-        $berjalan = $s->ujian()->where('jenis', $jenis->value)->berjalan()->with('periode')->first();
         if ($berjalan && (! $periode || $berjalan->periode_id !== $periode->id)) {
             $alasan[] = "Masih ada pendaftaran {$jenis->singkat()} periode ".$berjalan->periode->label().' yang berjalan.';
         }
@@ -212,7 +237,7 @@ class LayananUjian
     {
         $m = $s->mahasiswa;
         abort_if($this->hambatan($m, $jenis, $periode) !== [], 422);
-        $data = $jenis === JenisUjian::Sidang ? $this->validasiSidang($data) : [];
+        $data = $jenis === JenisUjian::Sidang ? $this->validasiSidang($data, $s) : [];
 
         return DB::transaction(function () use ($s, $jenis, $periode, $berkas, $m, $data) {
             $u = $s->ujian()->where('jenis', $jenis->value)->where('periode_id', $periode->id)->berjalan()->first();
@@ -334,28 +359,31 @@ class LayananUjian
      *
      * @return array{skor_toefl: int, persen_turnitin: float}
      */
-    public function validasiSidang(array $data): array
+    /** TOEFL & Turnitin menurut tabel syarat; yang tidak disyaratkan boleh kosong. Nilai pada pendaftaran yang masih berjalan tidak ditolak oleh aturan baru. */
+    public function validasiSidang(array $data, Skripsi $s): array
     {
-        $min = (int) $this->pengaturan->get('sidang.toefl_min');
-        $maks = (float) $this->pengaturan->get('sidang.turnitin_maks');
+        $kelompok = SyaratAlur::kelompok($s->mahasiswa, $s);
+        $min = (int) SyaratAlur::nilai('toefl', 'sidang', $kelompok);
+        $maks = SyaratAlur::nilai('turnitin', 'sidang', $kelompok);
+        $lama = $s->ujian()->where('jenis', JenisUjian::Sidang->value)->berjalan()->first();
+        $toefl = ($data['skor_toefl'] ?? '') === '' ? null : $data['skor_toefl'];
+        $turnitin = ($data['persen_turnitin'] ?? '') === '' ? null : $data['persen_turnitin'];
         $galat = [];
-        $toefl = $data['skor_toefl'] ?? null;
-        $turnitin = $data['persen_turnitin'] ?? null;
-        if (! is_numeric($toefl) || $toefl < 0 || $toefl > 700) {
+        if ($toefl === null ? $min > 0 : (! is_numeric($toefl) || $toefl < 0 || $toefl > 700)) {
             $galat['toefl'] = 'Isi skor TOEFL.';
-        } elseif ($toefl < $min) {
+        } elseif ($toefl !== null && $toefl < $min && ! ($lama?->skor_toefl !== null && $toefl >= $lama->skor_toefl)) {
             $galat['toefl'] = "Skor TOEFL minimal {$min}.";
         }
-        if (! is_numeric($turnitin) || $turnitin < 0 || $turnitin > 100) {
+        if ($turnitin === null ? $maks !== null : (! is_numeric($turnitin) || $turnitin < 0 || $turnitin > 100)) {
             $galat['turnitin'] = 'Isi persentase Turnitin (0–100).';
-        } elseif ($turnitin > $maks) {
-            $galat['turnitin'] = "Similaritas Turnitin maksimal {$maks}%.";
+        } elseif ($turnitin !== null && $maks !== null && $turnitin > $maks && ! ($lama?->persen_turnitin !== null && $turnitin <= $lama->persen_turnitin)) {
+            $galat['turnitin'] = 'Similaritas Turnitin maksimal '.SyaratAlur::angka($maks).'%.';
         }
         if ($galat) {
             throw ValidationException::withMessages($galat);
         }
 
-        return ['skor_toefl' => (int) $toefl, 'persen_turnitin' => round((float) $turnitin, 2)];
+        return ['skor_toefl' => $toefl === null ? null : (int) $toefl, 'persen_turnitin' => $turnitin === null ? null : round((float) $turnitin, 2)];
     }
 
     public function batalkan(Ujian $u): void

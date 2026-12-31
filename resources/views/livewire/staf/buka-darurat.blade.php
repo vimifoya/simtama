@@ -1,4 +1,11 @@
 <div>
+    @if (! $p)
+        <div class="rounded-xl px-3 py-2.5 flex flex-wrap items-center gap-3 bg-white ring-1 ring-inset ring-slate-200 text-[13px]">
+            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-slate-100 text-slate-500"><x-ikon n="calendar" size="16" /></span>
+            <span class="flex-1 min-w-0 font-semibold text-navy">Belum ada jadwal pendaftaran</span>
+            <a href="{{ route('kelola.kalender') }}" wire:navigate class="btn btn-gold btn-sm">Isi kalender</a>
+        </div>
+    @else
     <div @class(['rounded-xl px-3 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 ring-1 ring-inset', 'bg-amber-50 ring-amber-200' => $aktif, 'bg-white ring-slate-200' => ! $aktif])>
         <span @class(['w-8 h-8 rounded-lg flex items-center justify-center shrink-0', 'bg-amber-100 text-amber-700' => $aktif, 'bg-slate-100 text-slate-500' => ! $aktif])><x-ikon n="alert" size="16" /></span>
         <div class="min-w-0 flex-1 text-[13px] leading-snug">
@@ -10,7 +17,8 @@
                 <div class="muted">{{ $normal ? 'Pendaftaran sedang dibuka normal ('.$p->rentang().'). Buka darurat bisa memperpanjangnya.' : 'Untuk hal mendesak di luar jadwal ('.$p->rentang().'). Wajib alasan dan batas tanggal.' }}</div>
             @endif
         </div>
-        <div class="flex gap-2 ml-auto">
+        <div class="flex flex-wrap items-center gap-2 ml-auto">
+            <a href="{{ route('kelola.kalender', ['bulan' => $p->buka->format('Y-m')]) }}" wire:navigate class="btn btn-ghost btn-sm"><x-ikon n="calendar" size="14" />Kalender</a>
             @if ($aktif)
                 <button type="button" wire:click="bukaForm" class="btn btn-ghost btn-sm"><x-ikon n="pencil" size="14" />Ubah</button>
                 <button type="button" wire:click="tutupDarurat" wire:confirm="Hentikan buka darurat sekarang?" class="btn btn-sm">Tutup darurat</button>
@@ -32,5 +40,6 @@
                 <button class="btn btn-gold"><x-ikon n="check" size="15" />{{ $aktif ? 'Simpan' : 'Buka sekarang' }}</button>
             </div>
         </form>
+    @endif
     @endif
 </div>

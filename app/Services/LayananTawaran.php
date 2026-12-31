@@ -134,7 +134,7 @@ class LayananTawaran
         if ($m->minatTawaran()->where('status', 'dipilih')->exists()) {
             return ['Anda sudah terpilih di tawaran lain. Ajukan judulnya melalui menu Pengajuan judul.'];
         }
-        foreach ($this->judul->hambatan($m, periode: false, kbk: false) as $h) {
+        foreach ($this->judul->hambatan($m, periode: false, kbk: false, tahap: 'tawaran') as $h) {
             $alasan[] = $h;
         }
         if ($a = app(SyaratKbk::class)->alasan($m, $t->kbk)) {

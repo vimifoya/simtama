@@ -14,10 +14,10 @@
                     <p class="text-[12px] text-navy-100/80 mt-1">Disetujui {{ $skripsi->tgl_mulai?->translatedFormat('j F Y') }}</p>
                 </div>
             </section>
-            @if (! $m->lulusKompre())
+            @if (! $m->lulusKompre() && \App\Support\SyaratAlur::tahapKompre(\App\Support\SyaratAlur::kelompok($m, $skripsi)))
                 <a href="{{ route('mahasiswa.kompre') }}" wire:navigate class="card flex items-start gap-3 !bg-gold-50/60 ring-gold/40 hover:ring-gold">
                     <span class="card-ikon !bg-gold !text-navy !ring-gold"><x-ikon n="clipboard" size="16" /></span>
-                    <div class="min-w-0 flex-1"><div class="card-title">Kompre wajib lulus sebelum Sidang</div><div class="card-sub">Pengajuan judul, Sempro, dan Semhas tetap dapat berjalan. Lulus Kompre sebelum mengirim pendaftaran Sidang.</div></div>
+                    <div class="min-w-0 flex-1"><div class="card-title">Belum lulus Kompre</div><div class="card-sub">{{ \App\Support\SyaratAlur::kalimatKompre(\App\Support\SyaratAlur::kelompok($m, $skripsi)) }}.</div></div>
                     <x-ikon n="chevron-right" size="18" class="text-gold-700 mt-1" />
                 </a>
             @endif
@@ -49,7 +49,7 @@
                     <span class="card-ikon"><x-ikon n="switch" size="16" /></span>
                     <div class="min-w-0 flex-1">
                         <div class="card-title">Perubahan judul & jalur</div>
-                        <div class="card-sub">Disetujui PU & PP, lalu Koordinator Skripsi. Judul baru mengulang dari bimbingan proposal dan Seminar Proposal (Lamp. 24).</div>
+                        <div class="card-sub">Disetujui {{ \App\Support\RantaiPersetujuan::teks('ganti_judul') }}. Judul baru mengulang dari bimbingan proposal dan Seminar Proposal (Lamp. 24).</div>
                     </div>
                     @if (! $ubah)
                         <div class="flex gap-1.5 w-full sm:w-auto">

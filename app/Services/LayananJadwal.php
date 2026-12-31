@@ -66,6 +66,18 @@ class LayananJadwal
     /** Hari kerja dosen masa pelaksanaan periode. @return Collection<int, CarbonImmutable> */
     public function hari(Periode $p): Collection
     {
+        // Rentang pelaksanaan yang diisi staf di kalender pendaftaran didahulukan.
+        if ($p->pelaksanaan_dari && $p->pelaksanaan_sampai) {
+            $hari = collect();
+            for ($t = $p->pelaksanaan_dari; $t->lte($p->pelaksanaan_sampai); $t = $t->addDay()) {
+                if ($t->gt($p->akhirDaftar()) && $this->kalender->isHariKerja(KalenderKerja::DOSEN, $t)) {
+                    $hari->push($t);
+                }
+            }
+            if ($hari->isNotEmpty()) {
+                return $hari;
+            }
+        }
         $mulai = $this->kalender->tambahHariKerja(KalenderKerja::DOSEN, $p->akhirDaftar(), max(1, (int) $this->pengaturan->get('jadwal.jeda_hari')));
         $hari = collect([$mulai]);
         $n = max(1, (int) $this->pengaturan->get('jadwal.lama_hari'));
@@ -86,14 +98,16 @@ class LayananJadwal
     /** Periode seminar yang sedang/akan dijadwalkan: pendaftaran sudah ditutup dan masa pelaksanaannya belum lewat. */
     public function periodeAktif(?CarbonInterface $hariIni = null): ?Periode
     {
-        $t = CarbonImmutable::parse($hariIni ?? today())->startOfDay();
-        foreach (Periode::query()->where('jenis', 'ujian')->orderByDesc('tahun')->orderByDesc('bulan')->limit(3)->get() as $p) {
-            if ($t->gt($p->akhirDaftar()) && $t->lte($this->hari($p)->last())) {
-                return $p;
-            }
-        }
+        return $this->semuaPeriodeAktif($hariIni)->first();
+    }
 
-        return null;
+    /** Bisa lebih dari satu bila kalender memisah tanggal Sempro, Semhas, dan Sidang. @return Collection<int, Periode> */
+    public function semuaPeriodeAktif(?CarbonInterface $hariIni = null): Collection
+    {
+        $t = CarbonImmutable::parse($hariIni ?? today())->startOfDay();
+
+        return Periode::query()->terjadwal()->where('jenis', 'ujian')->whereDate('buka', '<=', $t->toDateString())->orderByDesc('tutup')->limit(12)->get()
+            ->filter(fn (Periode $p) => $t->gt($p->akhirDaftar()) && $t->lte($this->hari($p)->last()))->values();
     }
 
     /** Dosen yang terlibat di ujian periode ini (pembimbing & penguji yang sudah ditetapkan). @return Collection<int, Dosen> */
@@ -119,9 +133,7 @@ class LayananJadwal
     /** Lencana menu Kesediaan: dosen terlibat di periode aktif yang belum menekan "sudah sesuai". */
     public function perluKonfirmasi(Dosen $d): bool
     {
-        $p = $this->periodeAktif();
-
-        return $p && ! $this->sudahKonfirmasi($d, $p) && $this->dosenPeriode($p)->contains('id', $d->id);
+        return $this->semuaPeriodeAktif()->contains(fn (Periode $p) => ! $this->sudahKonfirmasi($d, $p) && $this->dosenPeriode($p)->contains('id', $d->id));
     }
 
     // ------------------------------------------------------------ Kesediaan
@@ -512,10 +524,11 @@ class LayananJadwal
     /** Setelah pendaftaran ditutup: minta dosen mengisi kesediaan; `jadwal.ingat_hari` hari kerja kemudian pengingat bagi yang belum konfirmasi. */
     public function kabariKesediaan(): int
     {
-        $p = $this->periodeAktif();
-        if (! $p) {
-            return 0;
-        }
+        return $this->semuaPeriodeAktif()->sum(fn (Periode $p) => $this->kabariKesediaanPeriode($p));
+    }
+
+    protected function kabariKesediaanPeriode(Periode $p): int
+    {
         $masa = $this->rentangMasa($p);
         $n = 0;
         $sekali = fn (string $jenis) => DB::table('pengingat_tenggat')->insertOrIgnore([

@@ -147,14 +147,14 @@
                     $langkahSaya = array_filter([
                         $riwayatSaya ? ['switch', 'Riwayat skripsi (transisi)', $riwayatSaya->status === 'dikirim' ? 'Menunggu verifikasi riwayat' : $riwayatSaya->statusLabel().' · lengkapi dan kirim', $riwayatSaya->status === 'ditolak' ? 'chip-bad' : 'chip-warn', route('mahasiswa.transisi')] : null,
                         ['send', 'Pengajuan judul', $sk ? 'Disetujui' : ($judulSaya?->status->label() ?? 'Belum diajukan'), $sk ? 'chip-ok' : ($judulSaya?->status->chip() ?? 'chip-neutral'), route('mahasiswa.skripsi')],
-                        ['clipboard', 'Ujian Kompre (syarat Sidang)', $kompreSaya ? $kompreSaya->status->label().' · '.$kompreSaya->periode->label() : 'Belum mendaftar', $kompreSaya?->status->chip() ?? 'chip-neutral', route('mahasiswa.kompre')],
+                        ['clipboard', 'Ujian Kompre', $kompreSaya ? $kompreSaya->status->label().' · '.$kompreSaya->periode->label() : 'Belum mendaftar', $kompreSaya?->status->chip() ?? 'chip-neutral', route('mahasiswa.kompre')],
                         ['users', 'Pembimbing', $sk ? $sk->pembimbingAktif->map(fn ($p) => strtoupper($p->peran).' '.$p->dosen->nama)->join(' · ') : 'Ditetapkan setelah judul disetujui', $sk ? 'chip-info' : 'chip-neutral', route('mahasiswa.skripsi')],
                     ]);
                 @endphp
                 <section class="card">
                     <div class="card-head !mb-2">
                         <span class="card-ikon"><x-ikon n="route" size="16" /></span>
-                        <div><div class="card-title">Tugas akhir saya</div><div class="card-sub">{{ $sk ? $sk->tahap->label() : ($riwayatSaya ? ($riwayatSaya->status === 'dikirim' ? 'Menunggu verifikasi riwayat' : 'Mahasiswa transisi: lengkapi riwayat skripsi') : 'Mulai dengan pengajuan judul; Kompre wajib sebelum Sidang') }}</div></div>
+                        <div><div class="card-title">Tugas akhir saya</div><div class="card-sub">{{ $sk ? $sk->tahap->label() : ($riwayatSaya ? ($riwayatSaya->status === 'dikirim' ? 'Menunggu verifikasi riwayat' : 'Mahasiswa transisi: lengkapi riwayat skripsi') : 'Mulai dengan pengajuan judul') }}</div></div>
                     </div>
                     <div class="divide-y divide-slate-100">
                         @foreach ($langkahSaya as [$ikon, $judul, $ket, $chip, $url])

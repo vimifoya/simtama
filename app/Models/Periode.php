@@ -2,18 +2,21 @@
 
 namespace App\Models;
 
+use App\Enums\JenisUjian;
 use App\Models\Concerns\DicatatLog;
 use App\Support\PeriodePendaftaran;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Periode pendaftaran bulanan. Tanggal dihitung dari kalender kerja staf
- * (PeriodePendaftaran) dan disimpan saat pertama kali dibutuhkan, sehingga
- * perubahan pengaturan tidak menggeser periode yang sudah berjalan.
+ * Periode pendaftaran (jenis judul | kompre | ujian). Diisi admin/staf di kalender pendaftaran (LayananPeriode):
+ * tanggal bebas, boleh beberapa per bulan, periode ujian bisa khusus jenis tertentu (`untuk`, null = semua).
+ * `sumber`: manual (kalender), otomatis (dihitung dari pola saat pengaturan `periode.otomatis` menyala, ikut pengaturan),
+ * arsip (hanya wadah data lama, tidak pernah membuka pendaftaran).
  */
 class Periode extends Model
 {
@@ -23,11 +26,13 @@ class Periode extends Model
 
     protected $table = 'periode';
 
-    protected $fillable = ['jenis', 'tahun', 'bulan', 'buka', 'tutup', 'batas_proses', 'darurat_sampai', 'darurat_alasan', 'darurat_oleh'];
+    protected $fillable = ['jenis', 'tahun', 'bulan', 'buka', 'tutup', 'batas_proses', 'darurat_sampai', 'darurat_alasan', 'darurat_oleh',
+        'nama', 'untuk', 'sumber', 'pelaksanaan_dari', 'pelaksanaan_sampai', 'catatan'];
 
     protected function casts(): array
     {
-        return ['buka' => 'immutable_date', 'tutup' => 'immutable_date', 'batas_proses' => 'immutable_date', 'darurat_sampai' => 'immutable_date', 'tahun' => 'integer', 'bulan' => 'integer'];
+        return ['buka' => 'immutable_date', 'tutup' => 'immutable_date', 'batas_proses' => 'immutable_date', 'darurat_sampai' => 'immutable_date', 'tahun' => 'integer', 'bulan' => 'integer',
+            'untuk' => 'array', 'pelaksanaan_dari' => 'immutable_date', 'pelaksanaan_sampai' => 'immutable_date'];
     }
 
     public function daruratOleh(): BelongsTo
@@ -40,31 +45,78 @@ class Periode extends Model
         return $this->hasMany(KomprePendaftaran::class);
     }
 
+    /** Bulan tanpa periode dibentuk sendiri dari pola pengaturan (bawaan mati: kalender diisi staf). Tes menyalakannya lewat config. */
+    public static function otomatis(): bool
+    {
+        return (bool) (config('simtama.periode_otomatis') ?? pengaturan('periode.otomatis'));
+    }
+
+    /** Periode yang benar-benar dijadwalkan (bukan wadah arsip). */
+    public function scopeTerjadwal(Builder $q): Builder
+    {
+        return $q->where('sumber', '!=', 'arsip');
+    }
+
+    /** Periode jenis ini pada bulan tersebut (yang sedang dibuka didahulukan), atau null bila belum dijadwalkan. */
     public static function untuk(string $jenis, int $tahun, int $bulan): ?self
     {
+        $semua = static::query()->terjadwal()->where(compact('jenis', 'tahun', 'bulan'))->orderBy('buka')->get();
+        $ada = $semua->first(fn (self $x) => $x->dibuka()) ?? $semua->first();
+        if (! static::otomatis()) {
+            return $ada;
+        }
+
         $hitung = app(PeriodePendaftaran::class);
         $p = match ($jenis) {
             'kompre' => $hitung->kompre($tahun, $bulan),
             'judul' => $hitung->judul($tahun, $bulan),
             default => $hitung->ujian($tahun, $bulan),
         };
-
-        $ada = static::query()->where(compact('jenis', 'tahun', 'bulan'))->first();
         if ($ada) {
-            if ($p) {
+            if ($p && $ada->sumber === 'otomatis') {
                 $ada->ikutiPengaturan($p['mulai'], $p['selesai']);
             }
 
             return $ada;
         }
 
-        if (! $p) {
-            return null;
-        }
+        return $p ? static::query()->create(compact('jenis', 'tahun', 'bulan') + [
+            'buka' => $p['mulai']->toDateString(), 'tutup' => $p['selesai']->toDateString(), 'sumber' => 'otomatis',
+        ]) : null;
+    }
 
-        return static::query()->firstOrCreate(compact('jenis', 'tahun', 'bulan'), [
-            'buka' => $p['mulai']->toDateString(), 'tutup' => $p['selesai']->toDateString(),
-        ]);
+    /** Wadah periode untuk data lama (migrasi, Kompre sebelum SIMTAMA): pakai yang ada, atau buat baris arsip yang tidak membuka pendaftaran. */
+    public static function arsip(string $jenis, int $tahun, int $bulan): self
+    {
+        $awal = CarbonImmutable::create($tahun, $bulan, 1);
+
+        return static::untuk($jenis, $tahun, $bulan)
+            ?? static::query()->firstOrCreate(compact('jenis', 'tahun', 'bulan') + ['sumber' => 'arsip'], ['buka' => $awal->toDateString(), 'tutup' => $awal->endOfMonth()->toDateString()]);
+    }
+
+    /** Periode ini menerima pendaftaran jenis seminar tersebut. */
+    public function melayani(?JenisUjian $j): bool
+    {
+        return $j === null || $this->untuk === null || in_array($j->value, $this->untuk, true);
+    }
+
+    /** "Sempro, Semhas, Sidang" sesuai isi periode; untuk jenis lain nama pendaftarannya. */
+    public function jenisLabel(): string
+    {
+        return match ($this->jenis) {
+            'judul' => 'Pengajuan judul',
+            'kompre' => 'Kompre',
+            default => collect(JenisUjian::cases())->filter(fn ($j) => $this->melayani($j))->map->singkat()->implode(', '),
+        };
+    }
+
+    public function jumlahPendaftar(): int
+    {
+        return match ($this->jenis) {
+            'judul' => $this->pengajuanJudul()->count(),
+            'kompre' => $this->kompre()->count(),
+            default => $this->ujian()->count(),
+        };
     }
 
     /**
@@ -154,7 +206,7 @@ class Periode extends Model
      * Periode yang dipakai formulir mahasiswa: periode pendaftaran yang sudah masuk (diajukan/perbaikan)
      * selama masih diproses, walau pendaftaran baru sudah ditutup; selain itu periode yang sedang dibuka.
      */
-    public static function untukPendaftar(string $jenis, ?Model $pendaftaran): ?self
+    public static function untukPendaftar(string $jenis, ?Model $pendaftaran, ?JenisUjian $ujian = null): ?self
     {
         $p = $pendaftaran?->periode;
         $berjalan = $pendaftaran && in_array($pendaftaran->status?->value, ['diajukan', 'perbaikan'], true);
@@ -162,78 +214,66 @@ class Periode extends Model
             return $p;
         }
 
-        return $jenis === 'kompre' ? static::kompreDibuka() : static::ujianDibuka();
+        return static::dibukaUntuk($jenis, null, $ujian);
     }
 
-    /** Periode Sempro/Semhas/Sidang (awal bulan) yang sedang dibuka hari ini, atau null. */
-    public static function ujianDibuka(?CarbonInterface $hariIni = null): ?self
+    public static function ujianDibuka(?JenisUjian $ujian = null): ?self
     {
-        $t = CarbonImmutable::parse($hariIni ?? today())->startOfDay();
-        $p = static::untuk('ujian', $t->year, $t->month);
-
-        return $p && $p->dibuka($t) ? $p : null;
+        return static::dibukaUntuk('ujian', null, $ujian);
     }
 
-    /** Periode ujian berikutnya (bulan ini bila belum lewat, atau bulan depan). */
-    public static function ujianBerikutnya(?CarbonInterface $hariIni = null): ?self
+    public static function ujianBerikutnya(?JenisUjian $ujian = null): ?self
     {
-        $t = CarbonImmutable::parse($hariIni ?? today())->startOfDay();
-        $p = static::untuk('ujian', $t->year, $t->month);
-        if ($p && $t->lte($p->akhirDaftar())) {
-            return $p;
+        return static::berikutnyaUntuk('ujian', null, $ujian);
+    }
+
+    public static function kompreDibuka(): ?self
+    {
+        return static::dibukaUntuk('kompre');
+    }
+
+    public static function kompreBerikutnya(): ?self
+    {
+        return static::berikutnyaUntuk('kompre');
+    }
+
+    /** Pastikan periode bulan ini & bulan depan terbentuk pada mode otomatis. */
+    protected static function siapkan(string $jenis, CarbonImmutable $t): void
+    {
+        if (static::otomatis()) {
+            $d = $t->startOfMonth()->addMonth();
+            static::untuk($jenis, $t->year, $t->month);
+            static::untuk($jenis, $d->year, $d->month);
         }
-        $d = $t->startOfMonth()->addMonth();
+    }
 
-        return static::untuk('ujian', $d->year, $d->month);
+    /** Periode jenis ini yang sedang dibuka hari ini (untuk jenis seminar tertentu bila diisi), atau null. */
+    public static function dibukaUntuk(string $jenis, ?CarbonInterface $hariIni = null, ?JenisUjian $ujian = null): ?self
+    {
+        $t = CarbonImmutable::parse($hariIni ?? today())->startOfDay();
+        static::siapkan($jenis, $t);
+        $tgl = $t->toDateString();
+
+        return static::query()->terjadwal()->where('jenis', $jenis)
+            ->where(fn ($q) => $q->where(fn ($r) => $r->whereDate('buka', '<=', $tgl)->whereDate('tutup', '>=', $tgl))->orWhereDate('darurat_sampai', '>=', $tgl))
+            ->orderByDesc('buka')->get()->first(fn (self $p) => $p->melayani($ujian));
+    }
+
+    /** Periode jenis ini yang sedang dibuka atau berikutnya, atau null bila kalender belum diisi. */
+    public static function berikutnyaUntuk(string $jenis, ?CarbonInterface $hariIni = null, ?JenisUjian $ujian = null): ?self
+    {
+        $t = CarbonImmutable::parse($hariIni ?? today())->startOfDay();
+        static::siapkan($jenis, $t);
+        $tgl = $t->toDateString();
+
+        return static::query()->terjadwal()->where('jenis', $jenis)
+            ->where(fn ($q) => $q->whereDate('tutup', '>=', $tgl)->orWhereDate('darurat_sampai', '>=', $tgl))
+            ->orderBy('buka')->get()->first(fn (self $p) => $p->melayani($ujian));
     }
 
     public function ujian(): HasMany
     {
         return $this->hasMany(Ujian::class);
-    }
-
-    /** Periode Kompre yang sedang dibuka hari ini, atau null. */
-    public static function kompreDibuka(?CarbonInterface $hariIni = null): ?self
-    {
-        $t = CarbonImmutable::parse($hariIni ?? today())->startOfDay();
-        $p = static::untuk('kompre', $t->year, $t->month);
-
-        return $p && $p->dibuka($t) ? $p : null;
-    }
-
-    /** Periode Kompre berikutnya (bulan ini bila belum lewat, atau bulan depan). */
-    public static function kompreBerikutnya(?CarbonInterface $hariIni = null): ?self
-    {
-        $t = CarbonImmutable::parse($hariIni ?? today())->startOfDay();
-        $p = static::untuk('kompre', $t->year, $t->month);
-        if ($p && $t->lte($p->akhirDaftar())) {
-            return $p;
-        }
-        $d = $t->startOfMonth()->addMonth();
-
-        return static::untuk('kompre', $d->year, $d->month);
-    }
-
-    /** Periode jenis ini yang sedang dibuka hari ini, atau null. */
-    public static function dibukaUntuk(string $jenis, ?CarbonInterface $hariIni = null): ?self
-    {
-        $t = CarbonImmutable::parse($hariIni ?? today())->startOfDay();
-        $p = static::untuk($jenis, $t->year, $t->month);
-
-        return $p && $p->dibuka($t) ? $p : null;
-    }
-
-    /** Periode jenis ini berikutnya (bulan ini bila belum lewat, atau bulan depan). */
-    public static function berikutnyaUntuk(string $jenis, ?CarbonInterface $hariIni = null): ?self
-    {
-        $t = CarbonImmutable::parse($hariIni ?? today())->startOfDay();
-        $p = static::untuk($jenis, $t->year, $t->month);
-        if ($p && $t->lte($p->akhirDaftar())) {
-            return $p;
-        }
-        $d = $t->startOfMonth()->addMonth();
-
-        return static::untuk($jenis, $d->year, $d->month);
     }
 
     public function pengajuanJudul(): HasMany
@@ -245,16 +285,27 @@ class Periode extends Model
     {
         $t = CarbonImmutable::parse($hariIni ?? today())->startOfDay();
 
-        return $t->betweenIncluded($this->buka, $this->tutup) || $this->daruratAktif($t);
+        return $this->sumber !== 'arsip' && ($t->betweenIncluded($this->buka, $this->tutup) || $this->daruratAktif($t));
     }
 
     public function label(): string
     {
+        return $this->nama ?: $this->labelBulan();
+    }
+
+    protected function labelBulan(): string
+    {
         return CarbonImmutable::create($this->tahun, $this->bulan, 1)->translatedFormat('F Y');
+    }
+
+    /** Nama "Juli 2026 (2)" dibuat sistem, bukan diketik staf. */
+    public function namaBuatan(): bool
+    {
+        return $this->nama !== null && preg_match('/^'.preg_quote($this->labelBulan(), '/').' \(\d+\)$/', $this->nama) === 1;
     }
 
     public function rentang(): string
     {
-        return $this->buka->translatedFormat('j M').' – '.$this->tutup->translatedFormat('j M Y');
+        return $this->buka->translatedFormat($this->buka->year === $this->tutup->year ? 'j M' : 'j M Y').' – '.$this->tutup->translatedFormat('j M Y');
     }
 }

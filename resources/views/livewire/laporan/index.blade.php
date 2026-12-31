@@ -84,7 +84,7 @@
         <section class="card !p-0 overflow-hidden">
             <div class="card-head px-4 pt-4 !mb-2">
                 <span class="card-ikon !bg-gold-50 !text-gold-700 !ring-gold/30"><x-ikon n="clipboard" size="16" /></span>
-                <div class="flex-1"><div class="card-title">Mahasiswa tahap Sidang belum lulus Kompre</div><div class="card-sub">Kompre wajib lulus sebelum pendaftaran Sidang; tidak menjadi syarat pengajuan judul, Sempro, atau Semhas</div></div>
+                <div class="flex-1"><div class="card-title">Mahasiswa tahap Sidang belum lulus Kompre</div><div class="card-sub">{{ \App\Support\SyaratAlur::kalimatKompre() }}</div></div>
                 <span class="chip {{ $belumKompre->isEmpty() ? 'chip-ok' : 'chip-warn' }}">{{ $belumKompre->count() }}</span>
                 <a href="{{ route('laporan.csv', ['jenis' => 'kompre-sidang', 'tahun' => $tahun]) }}" class="btn btn-ghost btn-sm"><x-ikon n="download" size="14" />CSV</a>
             </div>

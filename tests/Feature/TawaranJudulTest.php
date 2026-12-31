@@ -103,7 +103,7 @@ class TawaranJudulTest extends TestCase
 
         $l->pilih($m->minatTawaran()->where('tawaran_judul_id', $ts[0]->id)->first(), $this->pu);
         $this->assertSame(['dipilih', 'batal', 'batal'], $m->minatTawaran()->orderBy('id')->pluck('status')->all());
-        $this->assertSame(['Anda sudah terpilih di tawaran lain. Ajukan judulnya di Skripsi saya.'], $l->hambatanMinat($m, $ts[3]));
+        $this->assertSame(['Anda sudah terpilih di tawaran lain. Ajukan judulnya melalui menu Pengajuan judul.'], $l->hambatanMinat($m, $ts[3]));
 
         // Dosen yang tidak memenuhi syarat PU tidak bisa membuat tawaran.
         $this->pu->update(['homebase' => false]);

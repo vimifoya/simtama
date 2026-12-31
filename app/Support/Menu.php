@@ -29,7 +29,7 @@ class Menu
             ['grup' => 'Utama', 'item' => [
                 ['label' => 'Beranda', 'ikon' => 'home', 'route' => 'dashboard', 'aktif' => 'dashboard', 'izin' => null],
             ]],
-            // Mahasiswa. Judul dan Kompre dapat diproses terpisah; Kompre wajib sebelum Sidang.
+            // Mahasiswa.
             ['grup' => 'Persiapan', 'item' => [
                 ['label' => 'Riwayat skripsi (transisi)', 'ikon' => 'switch', 'route' => 'mahasiswa.transisi', 'aktif' => 'mahasiswa.transisi', 'izin' => $riwayat],
                 ['label' => 'Data akademik', 'ikon' => 'graduation', 'route' => 'mahasiswa.akademik', 'aktif' => 'mahasiswa.akademik', 'izin' => $akademik],
@@ -42,7 +42,7 @@ class Menu
             ]],
             ['grup' => 'Seminar & sidang', 'item' => [
                 ['label' => 'Seminar & sidang', 'ikon' => 'award', 'route' => 'mahasiswa.ujian', 'aktif' => 'mahasiswa.ujian', 'izin' => $punyaSkripsi],
-                ['label' => 'Ujian Kompre (syarat Sidang)', 'ikon' => 'clipboard', 'route' => 'mahasiswa.kompre', 'aktif' => 'mahasiswa.kompre', 'izin' => $mhs],
+                ['label' => 'Ujian Kompre', 'ikon' => 'clipboard', 'route' => 'mahasiswa.kompre', 'aktif' => 'mahasiswa.kompre', 'izin' => $mhs],
                 ['label' => 'Artikel & LoA', 'ikon' => 'file', 'route' => 'mahasiswa.artikel', 'aktif' => 'mahasiswa.artikel', 'izin' => $publikasi],
             ]],
             // Dosen.
@@ -69,17 +69,19 @@ class Menu
                 ['label' => 'Pembimbing & beban', 'ikon' => 'gauge', 'route' => 'koord.pembimbing', 'aktif' => 'koord.pembimbing', 'izin' => Izin::PutuskanJudul],
                 ['label' => 'ACC & perubahan', 'ikon' => 'check-circle', 'route' => 'koord.acc', 'aktif' => 'koord.acc', 'izin' => Izin::PutuskanJudul],
                 ['label' => 'Penetapan penguji', 'ikon' => 'user-check', 'route' => 'koord.penguji', 'aktif' => 'koord.penguji', 'izin' => Izin::PutuskanJudul],
-                ['label' => 'Periode judul', 'ikon' => 'calendar', 'route' => 'kelola.periode-judul', 'aktif' => 'kelola.periode-judul', 'izin' => fn (User $u) => $u->can(Izin::PutuskanJudul->value) && ! $u->can(Izin::KelolaUjian->value)],
+                ['label' => 'Kalender pendaftaran', 'ikon' => 'calendar', 'route' => 'kelola.kalender', 'aktif' => 'kelola.kalender', 'izin' => fn (User $u) => $u->can(Izin::PutuskanJudul->value) && ! $u->can(Izin::KelolaUjian->value)],
+                ['label' => 'Periode judul', 'ikon' => 'send', 'route' => 'kelola.periode-judul', 'aktif' => 'kelola.periode-judul', 'izin' => fn (User $u) => $u->can(Izin::PutuskanJudul->value) && ! $u->can(Izin::KelolaUjian->value)],
                 ['label' => 'MK pilihan & KBK', 'ikon' => 'layers', 'route' => 'kelola.mk-pilihan', 'aktif' => 'kelola.mk-pilihan', 'izin' => fn (User $u) => $u->can(Izin::PutuskanJudul->value) && ! $u->can(Izin::KelolaMaster->value)],
             ]],
             ['grup' => 'Koordinator Prodi', 'item' => [
-                ['label' => 'Rekomendasi sidang', 'ikon' => 'check-circle', 'route' => 'kaprodi.sidang', 'aktif' => 'kaprodi.sidang', 'izin' => Izin::SetujuiSidang],
+                ['label' => 'Persetujuan & rekomendasi', 'ikon' => 'check-circle', 'route' => 'kaprodi.sidang', 'aktif' => 'kaprodi.sidang', 'izin' => Izin::SetujuiSidang],
             ]],
             // Staf, urut alur.
             ['grup' => 'Layanan prodi', 'item' => [
+                ['label' => 'Kalender pendaftaran', 'ikon' => 'calendar', 'route' => 'kelola.kalender', 'aktif' => 'kelola.kalender', 'izin' => fn (User $u) => $u->can(Izin::KelolaUjian->value) || $u->can(Izin::KelolaKompre->value)],
                 ['label' => 'Pengesahan data akademik', 'ikon' => 'graduation', 'route' => 'akademik.pengesahan', 'aktif' => 'akademik.pengesahan', 'izin' => $sahCadangan],
                 ['label' => 'Kompre', 'ikon' => 'clipboard', 'route' => 'kelola.kompre', 'aktif' => 'kelola.kompre', 'izin' => Izin::KelolaKompre],
-                ['label' => 'Periode judul', 'ikon' => 'calendar', 'route' => 'kelola.periode-judul', 'aktif' => 'kelola.periode-judul', 'izin' => Izin::KelolaUjian],
+                ['label' => 'Periode judul', 'ikon' => 'send', 'route' => 'kelola.periode-judul', 'aktif' => 'kelola.periode-judul', 'izin' => Izin::KelolaUjian],
                 ['label' => 'Seminar & sidang', 'ikon' => 'award', 'route' => 'kelola.ujian', 'aktif' => 'kelola.ujian*', 'izin' => Izin::KelolaUjian],
                 ['label' => 'Penjadwalan seminar', 'ikon' => 'calendar', 'route' => 'kelola.jadwal', 'aktif' => 'kelola.jadwal*', 'izin' => Izin::KelolaUjian],
                 ['label' => 'TASTED', 'ikon' => 'file', 'route' => 'kelola.tasted', 'aktif' => 'kelola.tasted', 'izin' => fn (User $u) => $u->can(Izin::KelolaUjian->value) && LayananTasted::aktif()],
@@ -116,6 +118,7 @@ class Menu
             ]],
             ['grup' => 'Pengaturan', 'item' => [
                 ['label' => 'Umum & kalender', 'ikon' => 'calendar', 'route' => 'pengaturan.umum', 'aktif' => 'pengaturan.umum', 'izin' => Izin::KelolaPengaturan],
+                ['label' => 'Alur skripsi', 'ikon' => 'route', 'route' => 'pengaturan.alur', 'aktif' => 'pengaturan.alur', 'izin' => Izin::KelolaPengaturan],
                 ['label' => 'Akademik & KBK', 'ikon' => 'graduation', 'route' => 'pengaturan.akademik', 'aktif' => 'pengaturan.akademik', 'izin' => Izin::KelolaPengaturan],
                 ['label' => 'Judul & bimbingan', 'ikon' => 'send', 'route' => 'pengaturan.judul', 'aktif' => 'pengaturan.judul', 'izin' => Izin::KelolaPengaturan],
                 ['label' => 'Seminar & syarat', 'ikon' => 'sliders', 'route' => 'pengaturan.syarat', 'aktif' => 'pengaturan.syarat', 'izin' => Izin::KelolaUjian],

@@ -71,31 +71,11 @@
             </div>
         </section>
 
-        <section class="card">
-            <div class="card-head">
-                <span class="card-ikon"><x-ikon n="clock" size="16" /></span>
-                <div><div class="card-title">Periode pendaftaran</div><div class="card-sub">Dihitung dalam hari kerja staf</div></div>
-            </div>
-            <div class="grid gap-3 sm:grid-cols-2 items-end">
-                <div><label class="label">Sempro, Semhas, Sidang · hari pertama tiap bulan</label><div class="flex items-center gap-2"><input wire:model="hariAwalBulan" type="number" min="1" max="15" class="field !w-20">@error('hariAwalBulan')<p class="err">{{ $message }}</p>@enderror<span class="muted">hari kerja</span></div></div>
-                <div><label class="label">Kompre · hari terakhir tiap bulan</label><div class="flex items-center gap-2"><input wire:model="hariAkhirBulan" type="number" min="1" max="15" class="field !w-20">@error('hariAkhirBulan')<p class="err">{{ $message }}</p>@enderror<span class="muted">hari kerja</span></div></div>
-            </div>
-            <div class="mt-4 rounded-lg ring-1 ring-inset ring-slate-100 overflow-hidden">
-                <div class="px-3 py-2 bg-slate-50 text-[12px] font-semibold text-slate-500 flex items-center gap-1.5"><x-ikon n="eye" size="13" />Pratinjau (pengaturan tersimpan)</div>
-                <table class="tbl">
-                    <thead><tr><th>Bulan</th><th>Sempro · Semhas · Sidang</th><th>Kompre</th></tr></thead>
-                    <tbody>
-                    @foreach ($pratinjau as $b)
-                        <tr>
-                            <td class="font-semibold">{{ $b['bulan']->translatedFormat('M Y') }}</td>
-                            <td class="tabular-nums whitespace-nowrap">{{ $b['ujian'] ? $b['ujian']['mulai']->translatedFormat('j M').' – '.$b['ujian']['selesai']->translatedFormat('j M') : '-' }}</td>
-                            <td class="tabular-nums whitespace-nowrap">{{ $b['kompre'] ? $b['kompre']['mulai']->translatedFormat('j M').' – '.$b['kompre']['selesai']->translatedFormat('j M') : '-' }}</td>
-                        </tr>
-                    @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </section>
+        <a href="{{ route('kelola.kalender') }}" wire:navigate class="card flex items-center gap-3 hover:ring-navy-100">
+            <span class="card-ikon"><x-ikon n="calendar" size="16" /></span>
+            <span class="flex-1"><span class="card-title block">Kalender pendaftaran</span><span class="card-sub">Tanggal buka dan tutup judul, Kompre, Sempro, Semhas, dan Sidang</span></span>
+            <x-ikon n="chevron-right" size="16" class="text-slate-400" />
+        </a>
 
         <div class="sticky bottom-3 z-10 flex justify-end">
             <button class="btn shadow-lg shadow-navy/25 !h-10 !px-5 w-full sm:w-auto"><x-ikon n="check" size="16" />Simpan pengaturan</button>

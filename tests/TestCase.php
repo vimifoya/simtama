@@ -21,5 +21,7 @@ abstract class TestCase extends BaseTestCase
         // Draf proposal wajib & alur reviewer judul diuji khusus di ReviewJudulTest.
         config(['simtama.draf_proposal_wajib' => false]);
         config(['simtama.syarat_kbk' => false, 'simtama.periode_judul' => false, 'simtama.privasi' => false]);
+        // Periode dibentuk dari pola hari kerja; kalender yang diisi staf diuji khusus di KalenderPendaftaranTest.
+        config(['simtama.periode_otomatis' => true]);
     }
 }

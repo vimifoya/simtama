@@ -67,7 +67,7 @@ class LayananPengingat
             if ($b = $this->ujian->batasWaktu($s, $jenis)) {
                 $daftar[] = [
                     'kunci' => "{$jenis->value}:{$s->id}", 'skripsi' => $s, 'batas' => $b['batas'],
-                    'apa' => "batas daftar {$jenis->singkat()} ({$this->pengaturan->get($jenis === JenisUjian::Semhas ? 'semhas.maks_bulan' : ($s->jalur === Jalur::Reguler ? 'sidang.maks_bulan' : 'sidang.publikasi_maks_bulan'))} bulan setelah {$b['dari']})",
+                    'apa' => "batas daftar {$jenis->singkat()} ({$b['bulan']} bulan setelah {$b['dari']})",
                     'url' => route('mahasiswa.ujian'), 'url_dosen' => route('dosen.bimbingan'),
                 ];
             }

@@ -45,6 +45,8 @@ return [
     // Syarat KBK (MK pilihan) & periode pengajuan judul; dimatikan di tes kecuali tes khususnya.
     'syarat_kbk' => true,
     'periode_judul' => true,
+    // null = ikut pengaturan `periode.otomatis`; tes menyalakannya agar periode terbentuk dari pola.
+    'periode_otomatis' => null,
     // Persetujuan kebijakan privasi (UU PDP); dimatikan di tes kecuali PrivasiTest.
     'privasi' => true,
 

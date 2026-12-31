@@ -187,7 +187,7 @@ class DemoSeeder extends Seeder
         $mhs = Mahasiswa::query()->orderBy('nim')->get();
         $kbk = pengaturan('kbk.daftar');
         $lalu = today()->subMonthNoOverflow();
-        $periodeLalu = Periode::untuk('kompre', $lalu->year, $lalu->month);
+        $periodeLalu = Periode::arsip('kompre', $lalu->year, $lalu->month);
         $periodeKini = Periode::kompreBerikutnya();
 
         // 1-12: sudah lulus Kompre (bulan lalu)
@@ -274,7 +274,7 @@ class DemoSeeder extends Seeder
             return;
         }
         $layanan = app(LayananUjian::class);
-        $periode = Periode::untuk('ujian', today()->year, today()->month) ?? Periode::ujianBerikutnya();
+        $periode = Periode::arsip('ujian', today()->year, today()->month);
         foreach (Skripsi::query()->with('mahasiswa')->orderBy('id')->get() as $s) {
             if (! $layanan->accProposal($s) || ! $s->mahasiswa->lulusKompre()) {
                 continue;
@@ -317,7 +317,7 @@ class DemoSeeder extends Seeder
         };
         $jalani = function (Skripsi $s, JenisUjian $j, \DateTimeInterface $bulan, int $skor, array $data = []) use ($ujian, $staf, $koord, $waktu) {
             $waktu(Carbon::parse($bulan)->addDay());
-            $p = Periode::untuk('ujian', $bulan->format('Y'), (int) $bulan->format('n'));
+            $p = Periode::arsip('ujian', (int) $bulan->format('Y'), (int) $bulan->format('n'));
             $waktu($p->buka->setTime(9, 0));
             $berkas = $ujian->syarat($j, $s->jalur, $s->fresh())
                 ->mapWithKeys(fn ($syarat) => [$syarat->id => UploadedFile::fake()->create(Str::slug($syarat->nama).'.'.$syarat->ekstensi()[0], 40)])->all();
@@ -498,7 +498,7 @@ class DemoSeeder extends Seeder
 
         // Angkatan 2022: 1–15 lulus Kompre bulan lalu, 16–21 mendaftar Kompre periode ini.
         $lalu = today()->subMonthNoOverflow();
-        $periodeLalu = Periode::untuk('kompre', $lalu->year, $lalu->month);
+        $periodeLalu = Periode::arsip('kompre', $lalu->year, $lalu->month);
         $periodeKini = Periode::kompreBerikutnya();
         $a22 = $baru->where('angkatan', 2022)->values();
         foreach ($a22->take(21) as $i => $m) {

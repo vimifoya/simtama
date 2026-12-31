@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\DicatatLog;
+use App\Support\RantaiPersetujuan;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -27,28 +29,38 @@ class PermohonanAcc extends Model
     public const PERUBAHAN = ['ganti_judul', 'pindah_jalur'];
 
     /**
-     * Aturan tiap jenis: judul singkat, fase bimbingan yang dihitung, ujian yang direkomendasikan,
-     * dan peran pemutus akhir setelah PU & PP (null = cukup PU & PP) beserta izinnya.
+     * Aturan tiap jenis: judul singkat, fase bimbingan yang dihitung, ujian yang direkomendasikan.
+     * Siapa yang menyetujui diatur admin: App\Support\RantaiPersetujuan.
      */
     public const ATURAN = [
-        'acc_proposal' => ['judul' => 'ACC proposal', 'naskah' => 'Naskah proposal final', 'fase' => 'proposal', 'ujian' => 'sempro', 'akhir' => 'koord', 'izin' => 'putuskan-judul', 'rute' => 'koord.acc'],
-        'acc_artikel' => ['judul' => 'Persetujuan submit artikel', 'naskah' => 'Naskah artikel', 'fase' => 'artikel', 'ujian' => null, 'akhir' => null, 'izin' => null, 'rute' => null],
-        'rekomendasi_semhas' => ['judul' => 'Rekomendasi Seminar Hasil', 'naskah' => 'Naskah hasil penelitian', 'fase' => 'hasil', 'ujian' => 'semhas', 'akhir' => null, 'izin' => null, 'rute' => null],
-        'rekomendasi_sidang' => ['judul' => 'Rekomendasi Sidang', 'naskah' => 'Naskah skripsi lengkap', 'fase' => 'pra_sidang', 'ujian' => 'sidang', 'akhir' => 'kaprodi', 'izin' => 'setujui-sidang', 'rute' => 'kaprodi.sidang'],
-        'ganti_judul' => ['judul' => 'Perubahan judul', 'naskah' => 'Draf proposal judul baru', 'fase' => null, 'ujian' => null, 'akhir' => 'koord', 'izin' => 'putuskan-judul', 'rute' => 'koord.acc'],
-        'pindah_jalur' => ['judul' => 'Pindah jalur', 'naskah' => 'Pernyataan komitmen publikasi (Lamp. 20)', 'fase' => null, 'ujian' => null, 'akhir' => 'koord', 'izin' => 'putuskan-judul', 'rute' => 'koord.acc'],
+        'acc_proposal' => ['judul' => 'ACC proposal', 'naskah' => 'Naskah proposal final', 'fase' => 'proposal', 'ujian' => 'sempro'],
+        'acc_artikel' => ['judul' => 'Persetujuan submit artikel', 'naskah' => 'Naskah artikel', 'fase' => 'artikel', 'ujian' => null],
+        'rekomendasi_semhas' => ['judul' => 'Rekomendasi Seminar Hasil', 'naskah' => 'Naskah hasil penelitian', 'fase' => 'hasil', 'ujian' => 'semhas'],
+        'rekomendasi_sidang' => ['judul' => 'Rekomendasi Sidang', 'naskah' => 'Naskah skripsi lengkap', 'fase' => 'pra_sidang', 'ujian' => 'sidang'],
+        'ganti_judul' => ['judul' => 'Perubahan judul', 'naskah' => 'Draf proposal judul baru', 'fase' => null, 'ujian' => null],
+        'pindah_jalur' => ['judul' => 'Pindah jalur', 'naskah' => 'Pernyataan komitmen publikasi (Lamp. 20)', 'fase' => null, 'ujian' => null],
     ];
 
-    /** @return array{judul: string, naskah: string, fase: ?string, ujian: ?string, akhir: ?string, izin: ?string, rute: ?string} */
+    /** @return array{judul: string, naskah: string, fase: ?string, ujian: ?string} */
     public function aturan(): array
     {
         return self::ATURAN[$this->jenis];
     }
 
-    /** Jenis permohonan yang diputuskan akhir oleh peran ini (koord/kaprodi). */
-    public static function jenisUntukAkhir(string $peran): array
+    /** Permohonan yang menunggu keputusan peran ini sekarang (semua giliran sebelumnya sudah setuju). */
+    public function scopeGiliran(Builder $q, string $peran): Builder
     {
-        return array_keys(array_filter(self::ATURAN, fn ($a) => $a['akhir'] === $peran));
+        return $q->where('status', 'menunggu')
+            ->whereHas('persetujuan', fn ($p) => $p->where('peran', $peran)->where('status', 'menunggu'))
+            ->whereDoesntHave('persetujuan', fn ($p) => $p->whereIn('peran', RantaiPersetujuan::sebelum($peran))->where('status', '!=', 'setuju'));
+    }
+
+    /** Permohonan yang nanti sampai ke peran ini, masih di giliran sebelumnya. */
+    public function scopeBelumGiliran(Builder $q, string $peran): Builder
+    {
+        return $q->where('status', 'menunggu')
+            ->whereHas('persetujuan', fn ($p) => $p->where('peran', $peran)->where('status', 'menunggu'))
+            ->whereHas('persetujuan', fn ($p) => $p->whereIn('peran', RantaiPersetujuan::sebelum($peran))->where('status', 'menunggu'));
     }
 
     public function perubahan(): bool
@@ -84,6 +96,6 @@ class PermohonanAcc extends Model
 
     public function persetujuan(): HasMany
     {
-        return $this->hasMany(Persetujuan::class)->orderByRaw("case peran when 'pu' then 0 when 'pp' then 1 else 2 end");
+        return $this->hasMany(Persetujuan::class)->orderByRaw("case peran when 'pu' then 0 when 'pp' then 1 when 'koord' then 2 else 3 end");
     }
 }

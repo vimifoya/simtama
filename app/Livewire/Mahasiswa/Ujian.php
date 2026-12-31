@@ -11,6 +11,7 @@ use App\Models\Ujian as UjianModel;
 use App\Services\LayananKelulusan;
 use App\Services\LayananUjian;
 use App\Support\BatasUnggah;
+use App\Support\SyaratAlur;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -82,7 +83,7 @@ class Ujian extends Component
     public function buka(LayananUjian $layanan): void
     {
         $m = $this->mahasiswa();
-        abort_if($layanan->hambatan($m, $this->jenis($m), Periode::untukPendaftar('ujian', $this->kini($m))), 422);
+        abort_if($layanan->hambatan($m, $this->jenis($m), Periode::untukPendaftar('ujian', $this->kini($m), $this->jenis($m))), 422);
         $this->reset('berkas');
         $kini = $this->kini($m);
         $this->toefl = (string) ($kini?->skor_toefl ?? '');
@@ -94,7 +95,7 @@ class Ujian extends Component
     public function kirim(LayananUjian $layanan): void
     {
         $m = $this->mahasiswa();
-        $periode = Periode::untukPendaftar('ujian', $this->kini($m));
+        $periode = Periode::untukPendaftar('ujian', $this->kini($m), $this->jenis($m));
         $jenis = $this->jenis($m);
         if ($h = $layanan->hambatan($m, $jenis, $periode)) {
             $this->addError('form', implode(' ', $h));
@@ -171,7 +172,7 @@ class Ujian extends Component
         $s = $m->skripsiAktif;
         $jenis = $this->jenis($m);
         $kini = $this->kini($m)?->load(['periode', 'dosen.dosen', 'berkas.berkas', 'berkas.persyaratan', 'revisi.berkas']);
-        $dibuka = Periode::untukPendaftar('ujian', $kini);
+        $dibuka = Periode::untukPendaftar('ujian', $kini, $jenis);
         $hambatan = $layanan->hambatan($m, $jenis, $dibuka);
         $tahapAkhir = $s && in_array($s->tahap, [TahapSkripsi::RevisiAkhir, TahapSkripsi::Lulus], true);
         $bisaPerbaiki = $kini?->status === StatusUjian::Perbaikan && $dibuka && $kini->periode_id === $dibuka->id;
@@ -183,11 +184,13 @@ class Ujian extends Component
             's' => $s,
             'kini' => $kini,
             'dibuka' => $dibuka,
-            'berikutnya' => $dibuka ?? Periode::ujianBerikutnya(),
+            'berikutnya' => $dibuka ?? Periode::ujianBerikutnya($jenis),
             'hambatan' => $hambatan,
             'bisaDaftar' => ! $hambatan && (! $sedangDaftar || $bisaPerbaiki),
             'bisaPerbaiki' => $bisaPerbaiki,
             'jenis' => $jenis,
+            'toeflMin' => SyaratAlur::nilai('toefl', 'sidang', SyaratAlur::kelompok($m, $s)),
+            'turnitinMaks' => SyaratAlur::nilai('turnitin', 'sidang', SyaratAlur::kelompok($m, $s)),
             'syarat' => $syarat,
             'tersimpan' => $this->form ? $layanan->berkasTersimpan($m, $syarat, $kini) : collect(),
             'cek' => $layanan->cek($m, $jenis),

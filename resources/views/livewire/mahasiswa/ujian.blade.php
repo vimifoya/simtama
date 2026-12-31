@@ -144,8 +144,8 @@
                 @endif
                 @if ($jenis === \App\Enums\JenisUjian::Sidang)
                     <div class="grid grid-cols-2 gap-3 mb-2">
-                        <div><label class="label">Skor TOEFL</label><input wire:model="toefl" type="number" class="field" placeholder="min. {{ pengaturan('sidang.toefl_min') }}">@error('toefl')<p class="err">{{ $message }}</p>@enderror</div>
-                        <div><label class="label">Similaritas Turnitin (%)</label><input wire:model="turnitin" type="number" step="0.01" class="field" placeholder="maks. {{ pengaturan('sidang.turnitin_maks') }}">@error('turnitin')<p class="err">{{ $message }}</p>@enderror</div>
+                        <div><label class="label">Skor TOEFL</label><input wire:model="toefl" type="number" class="field" placeholder="{{ $toeflMin ? 'min. '.$toeflMin : 'boleh kosong' }}">@error('toefl')<p class="err">{{ $message }}</p>@enderror</div>
+                        <div><label class="label">Similaritas Turnitin (%)</label><input wire:model="turnitin" type="number" step="0.01" class="field" placeholder="{{ $turnitinMaks !== null ? 'maks. '.$turnitinMaks : 'boleh kosong' }}">@error('turnitin')<p class="err">{{ $message }}</p>@enderror</div>
                     </div>
                 @endif
                 @php $ada = $kini && in_array($st, [S::Diajukan, S::Perbaikan]) ? $kini->berkas->keyBy('persyaratan_id') : collect(); @endphp

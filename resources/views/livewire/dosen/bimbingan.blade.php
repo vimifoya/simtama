@@ -25,6 +25,7 @@
             @php $s = $p->skripsi; $rekan = $s->pembimbingAktif->firstWhere('peran', '!=', $p->peran); @endphp
             @php
                 $fase = $s->faseBimbingan();
+                $minLog = $minLogUntuk($s);
                 $logFase = $s->log->where('fase', $fase);
                 $ok = $logFase->where('status', 'disetujui')->count();
                 $tunggu = $logFase->where('status', 'menunggu')->where('dosen_id', $dosen->id)->count();

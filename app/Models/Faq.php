@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\DicatatLog;
+use App\Support\TeksAlur;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Route;
 
@@ -17,7 +18,7 @@ class Faq extends Model
 
     protected $guarded = ['id'];
 
-    /** Pengaturan yang boleh disisipkan ke jawaban sebagai [[kunci]] (jangan tambahkan pengaturan rahasia). */
+    /** Pengaturan yang boleh disisipkan ke jawaban sebagai [[kunci]] (jangan tambahkan pengaturan rahasia). Aturan alur & jadwal: lihat TeksAlur. */
     public const ANGKA = [
         'prodi.nama', 'prodi.fakultas', 'prodi.universitas', 'prodi.email', 'prodi.telepon', 'prodi.alamat', 'prodi.instagram', 'prodi.website',
         'kompre.sks_min', 'kompre.nilai_lulus', 'periode.ujian.hari_awal_bulan', 'periode.kompre.hari_akhir_bulan',
@@ -32,7 +33,7 @@ class Faq extends Model
     {
         return preg_replace_callback('/\[\[([a-z0-9_.]+)\]\]/', function ($m) {
             if (! in_array($m[1], self::ANGKA, true)) {
-                return $m[0];
+                return TeksAlur::isi($m[1]) ?? $m[0];
             }
             $v = pengaturan($m[1]);
 

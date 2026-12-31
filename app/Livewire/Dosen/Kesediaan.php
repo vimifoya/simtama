@@ -88,8 +88,9 @@ class Kesediaan extends Component
 
     public function konfirmasi(LayananJadwal $l): void
     {
-        $p = $l->periodeAktif() ?? abort(422);
-        $l->konfirmasi($this->dosen(), $p, auth()->user());
+        $semua = $l->semuaPeriodeAktif();
+        abort_if($semua->isEmpty(), 422);
+        $semua->each(fn ($p) => $l->konfirmasi($this->dosen(), $p, auth()->user()));
         session()->flash('status', 'Terima kasih, kesediaan Anda untuk periode ini sudah dikonfirmasi.');
     }
 
@@ -111,7 +112,9 @@ class Kesediaan extends Component
                 'jam' => $kena->whereNotNull('jam')->groupBy('jam')->map(fn ($g) => $g->first()),
             ];
         }
-        $p = $l->periodeAktif();
+        // Beberapa periode bisa berjalan bersamaan; yang menunggu konfirmasi dosen ini didahulukan.
+        $aktif = $l->semuaPeriodeAktif();
+        $p = $aktif->first(fn ($x) => ! $l->sudahKonfirmasi($d, $x) && $l->dosenPeriode($x)->contains('id', $d->id)) ?? $aktif->first();
 
         return view('livewire.dosen.kesediaan', [
             'd' => $d,
@@ -122,7 +125,7 @@ class Kesediaan extends Component
             'rutin' => $tanda->filter->rutin()->values(),
             'p' => $p,
             'masa' => $p ? $l->rentangMasa($p) : null,
-            'hariMasa' => $p ? $l->hari($p)->map->toDateString()->all() : [],
+            'hariMasa' => $aktif->flatMap(fn ($x) => $l->hari($x)->map->toDateString())->unique()->values()->all(),
             'sudah' => $p ? $l->sudahKonfirmasi($d, $p) : false,
             'terlibat' => $p ? $l->dosenPeriode($p)->contains('id', $d->id) : false,
         ]);

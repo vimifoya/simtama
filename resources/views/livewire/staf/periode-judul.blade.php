@@ -4,7 +4,7 @@
         <div class="min-w-0 flex-1">
             <div class="card-title">Periode pengajuan judul</div>
             <div class="card-sub">
-                @if ($aktif){{ $hari }} hari kerja staf pertama tiap bulan. Perbaikan judul yang diminta Koordinator Skripsi tetap bisa dikirim kapan saja.
+                @if ($aktif)Dibuka sesuai kalender pendaftaran. Perbaikan judul yang diminta Koordinator Skripsi tetap bisa dikirim kapan saja.
                 @else Pengajuan judul dibuka setiap saat.@endif
             </div>
         </div>
@@ -12,7 +12,7 @@
             @if ($dibuka)<span class="chip chip-ok">Dibuka · {{ $dibuka->rentang() }}</span>
             @else<span class="chip chip-neutral">Tutup{{ $berikutnya ? ' · berikutnya '.$berikutnya->rentang() : '' }}</span>@endif
         @endif
-        @can('kelola-pengaturan')<a href="{{ route('pengaturan.judul') }}" class="btn btn-ghost btn-sm"><x-ikon n="sliders" size="14" />Atur</a>@endcan
+        <a href="{{ route('kelola.kalender') }}" wire:navigate class="btn btn-ghost btn-sm"><x-ikon n="calendar" size="14" />Kalender</a>
     </section>
 
     @if ($aktif && $ini)
@@ -50,6 +50,6 @@
             </aside>
         </div>
     @elseif ($aktif)
-        <x-kosong ikon="calendar" judul="Tidak ada hari kerja di bulan ini" pesan="Periode bulan ini tidak terbentuk karena kalender kerja staf." />
+        <x-kosong ikon="calendar" judul="Belum ada jadwal bulan ini" pesan="Buka tanggal pengajuan judul di kalender pendaftaran." />
     @endif
 </div>

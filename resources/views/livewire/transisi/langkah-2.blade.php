@@ -16,6 +16,6 @@
         <div><label class="label">Nilai akhir Kompre</label><input type="number" step="0.01" min="0" max="100" wire:model="isi.kompre_nilai" class="field">@error('isi.kompre_nilai')<p class="err">{{ $message }}</p>@enderror</div>
         <div class="sm:col-span-2">@include('livewire.transisi.berkas', ['kunci' => 'kompre_bukti', 'label' => 'Bukti lulus Kompre'])</div>
     @else
-        <p class="sm:col-span-2 text-[12.5px] text-slate-500 flex gap-1.5"><x-ikon n="info" size="14" class="mt-0.5 shrink-0 text-navy-300" />Daftar Kompre pada periode akhir bulan. Kompre wajib lulus sebelum daftar Sidang.</p>
+        <p class="sm:col-span-2 text-[12.5px] text-slate-500 flex gap-1.5"><x-ikon n="info" size="14" class="mt-0.5 shrink-0 text-navy-300" />Daftar Kompre saat periodenya dibuka. {{ \App\Support\SyaratAlur::kalimatKompre(['transisi', 'umum']) }}.</p>
     @endif
 </div>

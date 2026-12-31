@@ -10,6 +10,7 @@ use App\Services\LayananAkademik;
 use App\Services\LayananKompre;
 use App\Services\PenyimpananBerkas;
 use App\Support\BatasUnggah;
+use App\Support\SyaratAlur;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
@@ -108,6 +109,9 @@ class Kompre extends Component
         $riwayat = $m->kompre()->with(['periode', 'penguji', 'transkrip'])->orderByDesc('periode_id')->get();
         $kini = $riwayat->first(fn (KomprePendaftaran $k) => $k->status->berjalan()) ?? $riwayat->first();
         $hambatan = $layanan->hambatan($m, $dibuka);
+        $kelompok = SyaratAlur::kelompok($m);
+        $sks = SyaratAlur::nilai('sks', 'kompre', $kelompok);
+        $ipk = SyaratAlur::nilai('ipk', 'kompre', $kelompok);
         $bisaPerbaiki = $kini && $kini->status === StatusKompre::Perbaikan && $dibuka && $kini->periode_id === $dibuka->id;
 
         return view('livewire.mahasiswa.kompre', [
@@ -120,9 +124,9 @@ class Kompre extends Component
             'bisaDaftar' => ! $hambatan && (! $kini || $kini->periode_id !== $dibuka?->id || $bisaPerbaiki),
             'bisaPerbaiki' => $bisaPerbaiki,
             'syarat' => array_values(array_filter([
-                app(LayananAkademik::class)->cek($m),
-                ['SKS lulus minimal '.pengaturan('kompre.sks_min'), $m->sks_lulus >= (int) pengaturan('kompre.sks_min'), $m->sks_lulus.' SKS'],
-                ['IPK minimal '.number_format((float) pengaturan('kompre.ipk_min'), 2), $m->ipk === null || (float) $m->ipk >= (float) pengaturan('kompre.ipk_min'), $m->ipk ? number_format((float) $m->ipk, 2) : 'belum diisi'],
+                SyaratAlur::nilai('akademik', 'kompre', $kelompok) ? app(LayananAkademik::class)->cek($m) : null,
+                $sks ? ['SKS lulus minimal '.$sks, $m->sks_lulus >= $sks, $m->sks_lulus.' SKS'] : null,
+                ! $ipk ? null : ['IPK minimal '.number_format($ipk, 2), $m->ipk === null || (float) $m->ipk >= $ipk, $m->ipk ? number_format((float) $m->ipk, 2) : 'belum diisi'],
                 ['Dosen PA (menyetujui form)', (bool) $m->dosenPa, $m->dosenPa?->nama_lengkap ?? 'PA belum ditetapkan'],
             ])),
             'maksMb' => BatasUnggah::mb('transkrip_kompre'),

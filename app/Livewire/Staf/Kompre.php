@@ -138,12 +138,7 @@ class Kompre extends Component
         ], [], ['lamaNim' => 'NIM', 'lamaBulan' => 'bulan', 'lamaKbk' => 'KBK', 'lamaNilai' => 'nilai akhir']);
 
         $tgl = CarbonImmutable::createFromFormat('Y-m', $this->lamaBulan)->startOfMonth();
-        $periode = Periode::untuk('kompre', $tgl->year, $tgl->month);
-        if (! $periode) {
-            $this->addError('lamaBulan', 'Bulan ini tidak punya hari kerja staf.');
-
-            return;
-        }
+        $periode = Periode::arsip('kompre', $tgl->year, $tgl->month);
         $m = Mahasiswa::query()->where('nim', $this->lamaNim)->first();
         $layanan->catatLama($m, $periode, $this->lamaKbk, $this->lamaNilai === '' ? null : (float) $this->lamaNilai, auth()->user());
         $this->reset('formLama', 'lamaNim', 'lamaBulan', 'lamaKbk', 'lamaNilai');
@@ -164,7 +159,7 @@ class Kompre extends Component
 
         return view('livewire.staf.kompre', [
             'ruangList' => $this->ruangPilihan(),
-            'daftarPeriode' => Periode::query()->where('jenis', 'kompre')->orderByDesc('tahun')->orderByDesc('bulan')->limit(24)->get(),
+            'daftarPeriode' => Periode::query()->terjadwal()->where('jenis', 'kompre')->orderByDesc('buka')->limit(24)->get(),
             'periodeAktif' => $periodeAktif,
             'hitung' => $hitung,
             'rows' => $rows,

@@ -6,7 +6,6 @@ use App\Models\HariLibur;
 use App\Support\KontakProdi;
 use App\Support\KopSurat;
 use App\Support\Pengaturan;
-use App\Support\PeriodePendaftaran;
 use Carbon\CarbonImmutable;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -54,10 +53,6 @@ class Umum extends Component
     /** @var list<int> */
     public array $hariDosen = [];
 
-    public int $hariAwalBulan = 5;
-
-    public int $hariAkhirBulan = 5;
-
     public string $liburTanggal = '';
 
     public string $liburSampai = '';
@@ -82,8 +77,6 @@ class Umum extends Component
         $this->templatEmail = (string) $p->get('kontak.templat_email');
         $this->hariStaf = array_map('strval', $p->get('kalender.staf.hari_kerja'));
         $this->hariDosen = array_map('strval', $p->get('kalender.dosen.hari_kerja'));
-        $this->hariAwalBulan = (int) $p->get('periode.ujian.hari_awal_bulan');
-        $this->hariAkhirBulan = (int) $p->get('periode.kompre.hari_akhir_bulan');
     }
 
     public function simpanLogo(Pengaturan $p): void
@@ -130,8 +123,6 @@ class Umum extends Component
             'hariStaf.*' => ['integer', 'between:1,7'],
             'hariDosen' => ['required', 'array', 'min:1'],
             'hariDosen.*' => ['integer', 'between:1,7'],
-            'hariAwalBulan' => ['required', 'integer', 'between:1,15'],
-            'hariAkhirBulan' => ['required', 'integer', 'between:1,15'],
         ], [], ['sandiHari' => 'masa berlaku sandi reset', 'templatWa' => 'pesan WhatsApp', 'templatEmail' => 'subjek email', 'hariStaf' => 'hari kerja staf', 'hariDosen' => 'hari kerja dosen']);
 
         $urut = fn (array $h) => collect($h)->map(fn ($x) => (int) $x)->unique()->sort()->values()->all();
@@ -153,8 +144,6 @@ class Umum extends Component
             'kontak.templat_email' => $this->templatEmail,
             'kalender.staf.hari_kerja' => $urut($this->hariStaf),
             'kalender.dosen.hari_kerja' => $urut($this->hariDosen),
-            'periode.ujian.hari_awal_bulan' => $this->hariAwalBulan,
-            'periode.kompre.hari_akhir_bulan' => $this->hariAkhirBulan,
         ]);
 
         session()->flash('status', 'Pengaturan disimpan.');
@@ -182,18 +171,11 @@ class Umum extends Component
         HariLibur::query()->whereKey($id)->delete();
     }
 
-    public function render(PeriodePendaftaran $periode)
+    public function render()
     {
-        $bulan = collect(range(0, 2))->map(function ($i) use ($periode) {
-            $t = today()->startOfMonth()->addMonths($i);
-
-            return ['bulan' => $t, 'ujian' => $periode->ujian($t->year, $t->month), 'kompre' => $periode->kompre($t->year, $t->month)];
-        });
-
         return view('livewire.pengaturan.umum', [
             'namaHari' => [1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu'],
             'libur' => HariLibur::query()->whereDate('tanggal', '>=', today()->subMonths(1))->orderBy('tanggal')->get(),
-            'pratinjau' => $bulan,
         ]);
     }
 }

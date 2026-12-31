@@ -1,5 +1,5 @@
 @props(['periode'])
-@php($fmt = fn ($p) => $p ? $p['mulai']->translatedFormat('j M').' – '.$p['selesai']->translatedFormat('j M Y') : '-')
+@php($fmt = fn ($p) => $p ? $p['mulai']->translatedFormat('j M').' – '.$p['selesai']->translatedFormat('j M Y') : 'Belum dijadwalkan')
 <div {{ $attributes->merge(['class' => 'card !p-0 overflow-hidden']) }}>
     <div class="flex justify-between items-center gap-2 px-4 py-3 bg-gradient-to-r from-gold-50 to-white border-b border-gold/30">
         <div class="flex items-center gap-2.5">
@@ -11,17 +11,17 @@
         </div>
     </div>
     <div class="px-4 divide-y divide-slate-100">
-        @foreach ([['Sempro, Semhas, Sidang', 'ujian', 'awal bulan'], ['Ujian Komprehensif', 'kompre', 'akhir bulan']] as [$judul, $k, $ket])
+        @foreach ($periode['baris'] as [$judul, , $p])
             <div class="flex justify-between items-center gap-3 py-2.5">
                 <div class="min-w-0">
                     <div class="font-semibold text-[13.5px] text-slate-800">{{ $judul }}</div>
-                    <div class="text-[12px] text-slate-500">{{ $fmt($periode[$k]) }} · {{ $ket }}</div>
+                    <div class="text-[12px] text-slate-500">{{ $fmt($p) }}</div>
                 </div>
-                @if ($periode[$k])<span class="chip {{ $periode[$k]['kelas'] }}"><span class="dot"></span>{{ $periode[$k]['status'] }}</span>@endif
+                @if ($p)<span class="chip {{ $p['kelas'] }}"><span class="dot"></span>{{ $p['status'] }}</span>@endif
             </div>
         @endforeach
     </div>
-    <p class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-100 text-[11.5px] text-slate-500 flex items-center gap-1.5">
-        <x-ikon n="clock" size="13" />Berikutnya: Sempro, Semhas, Sidang {{ $fmt($periode['ujian_berikutnya']) }}
-    </p>
+    @if ($periode['berikutnya'])<p class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-100 text-[11.5px] text-slate-500 flex items-center gap-1.5">
+        <x-ikon n="clock" size="13" />Berikutnya: {{ $periode['berikutnya'] }}
+    </p>@endif
 </div>

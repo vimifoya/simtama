@@ -21,7 +21,7 @@
                         <label class="pilihan"><input type="checkbox" wire:model="wajib" class="cek">Wajib</label>
                         <label class="pilihan"><input type="checkbox" wire:model="ttdBasah" class="cek">Perlu TTD basah (asli dibawa ke staf)</label>
                         @if ($jenis !== 'akhir')<label class="pilihan" title="Syarat bernama sama di Sempro, Semhas, dan Sidang memakai berkas yang sudah valid"><input type="checkbox" wire:model="sekali" class="cek">Cukup unggah sekali</label>@endif
-                        @if (in_array($jenis, ['semhas', 'sidang'], true))<label class="pilihan"><input type="checkbox" wire:model="lewatBatas" class="cek">Hanya bila lewat batas waktu ({{ $jenis === 'semhas' ? $maksSemhas.' bln setelah Sempro' : $maksSidang.' bln setelah Semhas' }})</label>@endif
+                        @if (in_array($jenis, ['semhas', 'sidang'], true))<label class="pilihan"><input type="checkbox" wire:model="lewatBatas" class="cek">Hanya bila lewat batas waktu</label>@endif
                     </div>
                     <div class="sm:col-span-2">
                         <label class="label">Templat yang bisa diunduh mahasiswa (opsional)</label>
@@ -73,19 +73,8 @@
             <span class="card-ikon"><x-ikon n="sliders" size="16" /></span>
             <div><div class="card-title">Aturan seminar & sidang</div><div class="card-sub">Berlaku untuk Sempro, Semhas, dan Sidang.</div></div>
         </div>
-        <div class="grid gap-3 grid-cols-3">
-            <div><label class="label">SKS Sempro</label><input wire:model="sksSempro" type="number" class="field">@error('sksSempro')<p class="err">{{ $message }}</p>@enderror</div>
-            <div><label class="label">SKS Semhas</label><input wire:model="sksSemhas" type="number" class="field">@error('sksSemhas')<p class="err">{{ $message }}</p>@enderror</div>
-            <div><label class="label">SKS Sidang</label><input wire:model="sksSidang" type="number" class="field">@error('sksSidang')<p class="err">{{ $message }}</p>@enderror</div>
-        </div>
         <div class="grid gap-3 grid-cols-2 mt-3">
-            <div><label class="label">Semhas maks. (bln setelah Sempro)</label><input wire:model="maksSemhas" type="number" class="field">@error('maksSemhas')<p class="err">{{ $message }}</p>@enderror</div>
-            <div><label class="label">Sidang maks. (bln setelah Semhas)</label><input wire:model="maksSidang" type="number" class="field">@error('maksSidang')<p class="err">{{ $message }}</p>@enderror</div>
-            <div><label class="label">Sidang publikasi min. (bln setelah Sempro)</label><input wire:model="pubMin" type="number" class="field">@error('pubMin')<p class="err">{{ $message }}</p>@enderror</div>
-            <div><label class="label">Sidang publikasi maks. (bln setelah Sempro)</label><input wire:model="pubMaks" type="number" class="field">@error('pubMaks')<p class="err">{{ $message }}</p>@enderror</div>
             <div><label class="label">Kuorum (dosen hadir luring dari 4)</label><input wire:model="kuorum" type="number" min="1" max="4" class="field">@error('kuorum')<p class="err">{{ $message }}</p>@enderror</div>
-            <div><label class="label">TOEFL minimal</label><input wire:model="toefl" type="number" class="field">@error('toefl')<p class="err">{{ $message }}</p>@enderror</div>
-            <div><label class="label">Turnitin maks. (%)</label><input wire:model="turnitin" type="number" step="0.1" class="field">@error('turnitin')<p class="err">{{ $message }}</p>@enderror</div>
             <div><label class="label">Minimal audiens</label><input wire:model="minAudiens" type="number" class="field">@error('minAudiens')<p class="err">{{ $message }}</p>@enderror</div>
             <div><label class="label">Durasi (menit)</label><input wire:model="durasi" type="number" class="field">@error('durasi')<p class="err">{{ $message }}</p>@enderror</div>
             <div><label class="label">Naskah fisik H-</label><input wire:model="naskahHari" type="number" class="field"><p class="text-[11px] text-slate-400 mt-0.5">hari kerja dosen</p>@error('naskahHari')<p class="err">{{ $message }}</p>@enderror</div>

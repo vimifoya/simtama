@@ -1,10 +1,10 @@
 <x-app-layout>
     <x-slot name="title">Peta alur skripsi</x-slot>
     @php
-        $urut = \App\Services\LangkahBerikutnya::POSISI;
+        $urut = array_column($tahap, 'kunci');
         $iPosisi = $posisi ? array_search($posisi, $urut, true) : null;
     @endphp
-    <div x-data="{ jalur: @js($jalur), buka: @js($posisi ?? 'kompre') }" class="flex flex-col gap-3 max-w-3xl">
+    <div x-data="{ jalur: @js($jalur), buka: @js($posisi ?? 'judul') }" class="flex flex-col gap-3 max-w-3xl">
         <div class="flex flex-wrap items-center gap-2">
             <div class="flex gap-1.5">
                 <button type="button" @click="jalur = 'reguler'" :class="jalur === 'reguler' && 'tab-on'" class="tab">Jalur reguler</button>
@@ -18,7 +18,7 @@
                 @php
                     $i = array_search($t['kunci'], $urut, true);
                     $sini = $posisi === $t['kunci'];
-                    $lewat = $i !== false && $iPosisi !== null && $i < $iPosisi;
+                    $lewat = $t['kunci'] === 'kompre' ? $lulusKompre : ($i !== false && $iPosisi !== null && $i < $iPosisi);
                 @endphp
                 <li x-show="@js($t['jalur']) === 'semua' || @js($t['jalur']) === jalur" class="relative pl-12 pb-3 last:pb-0">
                     <span class="absolute left-[19px] top-10 bottom-0 w-0.5 {{ $lewat ? 'bg-navy' : 'bg-slate-200' }}" aria-hidden="true"></span>

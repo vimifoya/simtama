@@ -8,6 +8,8 @@ use App\Models\Skripsi;
 use App\Services\LayananArtikel;
 use App\Services\LayananBimbingan;
 use App\Support\BatasUnggah;
+use App\Support\SyaratAlur;
+use App\Support\TeksAlur;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -125,6 +127,7 @@ class Artikel extends Component
 
         return view('livewire.mahasiswa.artikel', [
             's' => $s,
+            'batasSidang' => 'Sidang '.TeksAlur::batas('sidang', SyaratAlur::kelompok($s->mahasiswa, $s)).'.',
             'daftar' => $s->artikel()->with(['riwayat.berkas', 'naskah', 'loa'])->get(),
             'hambatan' => $layanan->hambatanSubmit($s),
             'accArtikel' => $s->permohonanAcc()->where('jenis', 'acc_artikel')->latest('id')->first(),

@@ -1,7 +1,8 @@
 <x-layout-publik gelap>
     @php
         $alur = config('alur-skripsi');
-        $fmt = fn ($p) => $p ? $p['mulai']->translatedFormat('j M').' – '.$p['selesai']->translatedFormat('j M Y') : '-';
+        array_walk_recursive($alur, function (&$v) { $v = is_string($v) ? \App\Models\Faq::isiAngka($v) : $v; });
+        $fmt = fn ($p) => $p ? $p['mulai']->translatedFormat('j M').' – '.$p['selesai']->translatedFormat('j M Y') : 'Belum dijadwalkan';
         $chipGelap = ['chip-ok' => 'bd-chip-ok', 'chip-warn' => 'bd-chip-warn', 'chip-neutral' => 'bd-chip-neutral'];
         // Persentase waktu periode yang sudah berjalan (0–100) untuk bilah kemajuan.
         $jalan = function ($p) use ($periode) {
@@ -71,15 +72,14 @@
                         <span class="flex gap-1" aria-hidden="true"><i class="w-2 h-2 rounded-full bg-rose-400/70"></i><i class="w-2 h-2 rounded-full bg-amber-300/70"></i><i class="w-2 h-2 rounded-full bg-emerald-400/70"></i></span>
                     </div>
                     <div class="p-4 space-y-4">
-                        @foreach ([['Sempro, Semhas, Sidang', 'ujian', 'awal bulan', 'layers'], ['Ujian Komprehensif', 'kompre', 'akhir bulan', 'clipboard']] as [$judul, $k, $ket, $ik])
-                            @php($p = $periode[$k])
+                        @foreach ($periode['baris'] as [$judul, $ik, $p])
                             <div>
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="flex items-center gap-2.5 min-w-0">
                                         <x-ikon :n="$ik" size="16" class="text-navy-300 shrink-0" />
                                         <div class="min-w-0">
                                             <div class="font-semibold text-[13.5px] text-white">{{ $judul }}</div>
-                                            <div class="text-[12px] text-navy-300">{{ $fmt($p) }} · {{ $ket }}</div>
+                                            <div class="text-[12px] text-navy-300">{{ $fmt($p) }}</div>
                                         </div>
                                     </div>
                                     @if ($p)<span class="bd-chip {{ $chipGelap[$p['kelas']] ?? 'bd-chip-neutral' }} shrink-0"><span class="dot"></span>{{ $p['status'] }}</span>@endif
@@ -93,9 +93,9 @@
                             </div>
                         @endforeach
                     </div>
-                    <p class="px-4 py-2.5 border-t border-white/[.06] bg-white/[.02] text-[11.5px] text-navy-300 flex items-center gap-1.5">
-                        <x-ikon n="clock" size="13" />Berikutnya: Sempro, Semhas, Sidang {{ $fmt($periode['ujian_berikutnya']) }}
-                    </p>
+                    @if ($periode['berikutnya'])<p class="px-4 py-2.5 border-t border-white/[.06] bg-white/[.02] text-[11.5px] text-navy-300 flex items-center gap-1.5">
+                        <x-ikon n="clock" size="13" />Berikutnya: {{ $periode['berikutnya'] }}
+                    </p>@endif
                 </div>
             </div>
         </div>
@@ -217,7 +217,7 @@
 
         {{-- ================= TAWARAN JUDUL ================= --}}
         <section id="tawaran" class="scroll-mt-28 pt-12 md:pt-16 bd-muncul" aria-labelledby="hTawaran">
-            @include('publik.partials.kepala-bagian', ['no' => '03', 'eyebrow' => 'Dari dosen', 'id' => 'hTawaran', 'judul' => 'Judul tawaran dosen', 'sub' => 'Masuk ke SIMTAMA untuk menyatakan minat. Kompre tidak menjadi syarat untuk mengajukan judul.'])
+            @include('publik.partials.kepala-bagian', ['no' => '03', 'eyebrow' => 'Dari dosen', 'id' => 'hTawaran', 'judul' => 'Judul tawaran dosen', 'sub' => 'Masuk ke SIMTAMA untuk menyatakan minat.'])
             @if ($tawaran->isNotEmpty())
                 <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                     @foreach ($tawaran as $t)

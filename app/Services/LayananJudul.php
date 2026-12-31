@@ -15,6 +15,8 @@ use App\Models\User;
 use App\Notifications\Pemberitahuan;
 use App\Support\Pengaturan;
 use App\Support\PeriodePendaftaran;
+use App\Support\SyaratAlur;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
@@ -32,7 +34,7 @@ class LayananJudul
      *
      * @return list<string>
      */
-    public function hambatan(Mahasiswa $m, bool $periode = true, bool $kbk = true): array
+    public function hambatan(Mahasiswa $m, bool $periode = true, bool $kbk = true, string $tahap = 'judul'): array
     {
         $alasan = [];
         if ($m->status !== 'aktif') {
@@ -48,12 +50,20 @@ class LayananJudul
             $alasan[] = 'Pengajuan judul Anda sedang diproses.';
         }
         $akademik = app(LayananAkademik::class);
-        if ($this->pengaturan->get('judul.wajib_akademik_sah') && $akademik->berlaku($m) && ! $akademik->terakhirSah($m)) {
+        $syarat = fn (string $s) => SyaratAlur::nilai($s, $tahap, SyaratAlur::kelompok($m));
+        if ($syarat('kompre') && ! $m->lulusKompre()) {
+            $alasan[] = 'Belum lulus Ujian Komprehensif.';
+        }
+        if ($syarat('akademik') && $akademik->berlaku($m) && ! $akademik->terakhirSah($m)) {
             $alasan[] = $akademik->menunggu($m) ? 'Data akademik sedang menunggu pengesahan Dosen PA.' : 'Isi data akademik (SKS, IPK, transkrip) dan tunggu pengesahan Dosen PA.';
         }
-        $sksMin = (int) $this->pengaturan->get('judul.sks_min');
+        $sksMin = $syarat('sks');
         if ($sksMin > 0 && (int) $m->sks_lulus < $sksMin && ! $akademik->transisi($m)) {
             $alasan[] = "SKS lulus minimal {$sksMin} (data sah: ".(int) $m->sks_lulus.').';
+        }
+        $ipkMin = $syarat('ipk');
+        if ($ipkMin > 0 && ($m->ipk === null || (float) $m->ipk < $ipkMin) && ! $akademik->transisi($m)) {
+            $alasan[] = 'IPK minimal '.number_format($ipkMin, 2).' (data sah: '.($m->ipk === null ? 'belum ada' : number_format((float) $m->ipk, 2)).').';
         }
         if ($kbk) {
             array_push($alasan, ...app(SyaratKbk::class)->hambatan($m));
@@ -91,10 +101,15 @@ class LayananJudul
             return 0;
         }
         $hariIni = today();
-        $p = Periode::untuk('judul', $hariIni->year, $hariIni->month);
-        if (! $p) {
-            return 0;
-        }
+        Periode::dibukaUntuk('judul'); // mode otomatis: pastikan periode bulan ini terbentuk
+
+        return Periode::query()->terjadwal()->where('jenis', 'judul')
+            ->where(fn ($q) => $q->whereDate('buka', $hariIni->toDateString())->orWhereDate('tutup', $hariIni->toDateString()))
+            ->get()->sum(fn (Periode $p) => $this->kabariSatuPeriode($p, $hariIni));
+    }
+
+    protected function kabariSatuPeriode(Periode $p, CarbonInterface $hariIni): int
+    {
         $n = 0;
         $sekali = function (string $jenis, $tanggal) use ($p) {
             return DB::table('pengingat_tenggat')->insertOrIgnore([

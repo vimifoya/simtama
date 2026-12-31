@@ -148,6 +148,7 @@ Route::middleware('auth')->group(function () {
     Route::livewire('/kelola/aktivasi', Livewire\Staf\Aktivasi::class)->middleware('permission:kelola-master')->name('kelola.aktivasi');
     Route::livewire('/kelola/aktivasi/layar', Livewire\Staf\AktivasiLayar::class)->middleware('permission:kelola-master')->name('kelola.aktivasi.layar');
     Route::livewire('/kelola/arsip-judul', Livewire\Staf\ArsipJudul::class)->middleware('permission:kelola-master')->name('kelola.arsip-judul');
+    Route::livewire('/kelola/kalender', Livewire\Staf\KalenderPendaftaran::class)->middleware('permission:kelola-ujian|kelola-kompre|putuskan-judul')->name('kelola.kalender');
     Route::livewire('/kelola/periode-judul', Livewire\Staf\PeriodeJudul::class)->middleware('permission:kelola-ujian|putuskan-judul')->name('kelola.periode-judul');
     Route::livewire('/kelola/mk-pilihan', Livewire\Staf\MkPilihan::class)->middleware('permission:kelola-master|putuskan-judul')->name('kelola.mk-pilihan');
     Route::livewire('/kelola/transisi', Livewire\Staf\Transisi::class)->middleware('permission:kelola-master')->name('kelola.transisi');
@@ -164,7 +165,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/kelulusan/{skripsi}/lembar-nilai', [KelulusanController::class, 'lembarNilai'])->name('kelulusan.pdf');
     Route::middleware('permission:lihat-laporan')->group(function () {
         Route::livewire('/laporan', Livewire\Laporan\Index::class)->name('laporan');
-        Route::get('/laporan/{jenis}.csv', LaporanController::class)->whereIn('jenis', ['tahap', 'perhatian', 'transisi', 'ujian', 'kelulusan', 'dosen', 'macet', 'akreditasi', 'perubahan'])->name('laporan.csv');
+        Route::get('/laporan/{jenis}.csv', LaporanController::class)->whereIn('jenis', ['tahap', 'perhatian', 'transisi', 'kompre-sidang', 'ujian', 'kelulusan', 'dosen', 'macet', 'akreditasi', 'perubahan'])->name('laporan.csv');
     });
     Route::middleware('permission:kelola-ujian')->group(function () {
         Route::livewire('/kelola/seminar', Livewire\Staf\Ujian::class)->name('kelola.ujian');
@@ -195,6 +196,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('pengaturan')->name('pengaturan.')->group(function () {
         Route::livewire('/umum', Livewire\Pengaturan\Umum::class)->middleware('permission:kelola-pengaturan')->name('umum');
         Route::get('/kop-pratinjau', fn () => Pdf::loadView('pdf.contoh-kop')->setPaper('a4')->stream('contoh-kop.pdf'))->middleware('permission:kelola-pengaturan')->name('kop');
+        Route::livewire('/alur', Livewire\Pengaturan\Alur::class)->middleware('permission:kelola-pengaturan')->name('alur');
         Route::livewire('/nilai', Livewire\Pengaturan\NilaiRevisi::class)->middleware('permission:kelola-pengaturan')->name('nilai');
         Route::livewire('/akademik', Livewire\Pengaturan\Akademik::class)->middleware('permission:kelola-pengaturan')->name('akademik');
         Route::livewire('/judul-bimbingan', Livewire\Pengaturan\JudulBimbingan::class)->middleware('permission:kelola-pengaturan')->name('judul');

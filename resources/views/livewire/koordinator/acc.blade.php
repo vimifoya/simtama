@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-3">
     <div class="flex gap-1.5 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 pb-0.5">
-        @foreach (['menunggu' => 'Menunggu Anda · '.$jumlahSiap, 'proses' => 'Di PU/PP', 'selesai' => 'Selesai'] as $k => $v)
+        @foreach (['menunggu' => 'Menunggu Anda · '.$jumlahSiap, 'proses' => 'Belum giliran Anda', 'selesai' => 'Selesai'] as $k => $v)
             <button wire:click="$set('tab', '{{ $k }}')" @class(['tab shrink-0', 'tab-on' => $tab === $k])>{{ $v }}</button>
         @endforeach
     </div>
@@ -17,7 +17,7 @@
                     <span class="chip {{ \App\Models\PermohonanAcc::STATUS[$p->status][1] }}">{{ \App\Models\PermohonanAcc::STATUS[$p->status][0] }}</span>
                 </div>
                 @if ($p->perubahan())<x-isi-perubahan :p="$p" class="mt-2.5" />@endif
-                @if ($p->jenis === 'ganti_judul' && $p->status === 'menunggu' && $peranAkhir === 'koord')
+                @if ($p->jenis === 'ganti_judul' && $p->status === 'menunggu' && $peranAkhir === 'koord' && $ks?->status === 'menunggu')
                     <div class="flex flex-wrap items-center gap-1.5 mt-2">
                         <span class="text-[12px] text-slate-500">Log setelah ganti judul:</span>
                         @foreach (['baru' => 'Log baru', 'lama' => 'Ikuti log lama'] as $k => $v)
@@ -41,7 +41,7 @@
                 </div>
             </article>
         @empty
-            <div class="card lg:col-span-2"><x-kosong ikon="check-circle" judul="Tidak ada permohonan" pesan="Permohonan muncul di sini setelah PU dan PP menyetujui." /></div>
+            <div class="card lg:col-span-2"><x-kosong ikon="check-circle" judul="Tidak ada permohonan" pesan="Permohonan muncul di sini saat giliran Anda menyetujui." /></div>
         @endforelse
     </div>
 </div>

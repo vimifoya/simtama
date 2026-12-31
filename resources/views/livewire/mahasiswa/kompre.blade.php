@@ -22,7 +22,7 @@
                 <span class="w-10 h-10 rounded-xl bg-navy text-gold flex items-center justify-center shrink-0"><x-ikon n="clipboard" size="19" /></span>
                 <div class="min-w-0 flex-1">
                     <div class="card-title">{{ $kini ? 'Pendaftaran '.$kini->periode->label() : 'Belum mendaftar Kompre' }}</div>
-                    <div class="card-sub">{{ $kini ? $kini->kbk.' · '.$kini->tema : 'Daftar pada akhir bulan, saat periode Kompre dibuka.' }}</div>
+                    <div class="card-sub">{{ $kini ? $kini->kbk.' · '.$kini->tema : 'Daftar saat periode Kompre dibuka.' }}</div>
                 </div>
                 @if ($kini)<x-status-chip :status="$kini->status" />@endif
             </div>
@@ -141,7 +141,7 @@
                     </li>
                 @endforeach
             </ul>
-            <p class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-100 text-[11.5px] text-slate-500 leading-snug">Ujian dijadwalkan awal bulan berikutnya: Klaster 1 tertulis (MK wajib), Klaster 2 lisan oleh dosen KBK. Nilai akhir 50% + 50%, lulus ≥ {{ pengaturan('kompre.nilai_lulus') }}.</p>
+            <p class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-100 text-[11.5px] text-slate-500 leading-snug">Ujian dijadwalkan setelah periode ditutup: Klaster 1 tertulis (MK wajib), Klaster 2 lisan oleh dosen KBK. Nilai akhir 50% + 50%, lulus ≥ {{ pengaturan('kompre.nilai_lulus') }}.</p>
         </section>
     </div>
 </div>

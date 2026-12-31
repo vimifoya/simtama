@@ -32,7 +32,14 @@ class Pengaturan
         'kalender.staf.hari_kerja' => [1, 2, 3, 4],
         'kalender.dosen.hari_kerja' => [1, 2, 3, 4, 5],
 
-        // Periode pendaftaran, dihitung dalam hari kerja staf.
+        // Alur skripsi (Pengaturan → Alur skripsi): hanya yang berbeda dari bawaan. Lihat App\Support\SyaratAlur & RantaiPersetujuan.
+        'alur.syarat' => [], // [umum|publikasi|transisi][tahap][syarat] => nilai
+        'alur.persetujuan' => [], // [jenis permohonan] => [pu, pp, koord, kaprodi]
+
+        // Jadwal pendaftaran diisi admin/staf di kalender pendaftaran (tabel periode). Angka di bawah = pola "Isi otomatis"
+        // (hari kerja staf). `periode.otomatis` menyala = bulan yang kosong dibentuk sendiri dari pola itu.
+        'periode.otomatis' => false,
+        'periode.pola' => null,
         'periode.ujian.hari_awal_bulan' => 5,
         'periode.kompre.hari_akhir_bulan' => 5,
 
@@ -120,7 +127,7 @@ class Pengaturan
         'judul.reviewer.jumlah' => 2,
         'judul.reviewer.tenggat_hari' => 3,
         'judul.reviewer.maks_revisi' => 0,
-        // Periode pengajuan judul: n hari kerja staf pertama tiap bulan (mati = selalu dibuka).
+        // Pengajuan judul memakai kalender pendaftaran (mati = selalu dibuka).
         'periode.judul.aktif' => true,
         'periode.judul.hari_awal_bulan' => 5,
 

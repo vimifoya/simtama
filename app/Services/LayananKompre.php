@@ -11,6 +11,7 @@ use App\Models\Periode;
 use App\Models\User;
 use App\Notifications\Pemberitahuan;
 use App\Support\Pengaturan;
+use App\Support\SyaratAlur;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Notification;
 
@@ -34,17 +35,21 @@ class LayananKompre
 
             return $alasan;
         }
-        $akademik = app(LayananAkademik::class)->hambatan($m);
-        array_push($alasan, ...$akademik);
-        $sks = (int) $this->pengaturan->get('kompre.sks_min');
-        if (! $akademik && $m->sks_lulus < $sks) {
-            $alasan[] = "SKS lulus {$m->sks_lulus}, minimal {$sks} SKS.";
-        }
-        $ipk = (float) $this->pengaturan->get('kompre.ipk_min');
-        if ($m->ipk !== null && (float) $m->ipk < $ipk) {
-            $alasan[] = 'IPK '.number_format((float) $m->ipk, 2).', minimal '.number_format($ipk, 2).'.';
-        }
         $berjalan = $m->kompre()->berjalan()->with('periode')->first();
+        // Memperbaiki pendaftaran yang sudah masuk: syarat tidak diperiksa ulang walau aturannya baru berubah.
+        if (! ($berjalan && $periode && $berjalan->periode_id === $periode->id)) {
+            $kelompok = SyaratAlur::kelompok($m);
+            $akademik = SyaratAlur::nilai('akademik', 'kompre', $kelompok) ? app(LayananAkademik::class)->hambatan($m) : [];
+            array_push($alasan, ...$akademik);
+            $sks = SyaratAlur::nilai('sks', 'kompre', $kelompok);
+            if (! $akademik && $m->sks_lulus < $sks) {
+                $alasan[] = "SKS lulus {$m->sks_lulus}, minimal {$sks} SKS.";
+            }
+            $ipk = SyaratAlur::nilai('ipk', 'kompre', $kelompok);
+            if ($m->ipk !== null && (float) $m->ipk < $ipk) {
+                $alasan[] = 'IPK '.number_format((float) $m->ipk, 2).', minimal '.number_format($ipk, 2).'.';
+            }
+        }
         if ($berjalan && (! $periode || $berjalan->periode_id !== $periode->id)) {
             $alasan[] = 'Masih ada pendaftaran periode '.$berjalan->periode->label().' yang berjalan.';
         }

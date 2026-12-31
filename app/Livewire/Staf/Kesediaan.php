@@ -40,7 +40,7 @@ class Kesediaan extends Component
         ]);
 
         return view('livewire.staf.kesediaan', [
-            'daftarPeriode' => Periode::query()->where('jenis', 'ujian')->orderByDesc('tahun')->orderByDesc('bulan')->limit(12)->get(),
+            'daftarPeriode' => Periode::query()->terjadwal()->where('jenis', 'ujian')->orderByDesc('buka')->limit(12)->get(),
             'p' => $p,
             'masa' => $p ? $l->rentangMasa($p) : null,
             'baris' => $baris,
