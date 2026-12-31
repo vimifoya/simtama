@@ -9,7 +9,7 @@
             <div class="field-cari"><x-ikon n="mail" size="16" /><input id="email" name="email" type="email" class="field !h-10" value="{{ old('email') }}" required autofocus></div>
             @error('email')<p class="err">{{ $message }}</p>@enderror
         </div>
-        <button class="btn w-full !h-10">Kirim tautan reset</button>
+        <button class="btn btn-gold w-full !h-10">Kirim tautan reset</button>
     </form>
     <a href="{{ route('login') }}" class="mt-5 flex items-center justify-center gap-1.5 text-[13px] text-slate-500 hover:text-navy"><x-ikon n="arrow-left" size="14" />Kembali ke halaman masuk</a>
 </x-guest-layout>

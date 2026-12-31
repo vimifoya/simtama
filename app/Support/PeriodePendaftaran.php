@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Periode;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
@@ -23,6 +24,20 @@ class PeriodePendaftaran
         return $hari->isEmpty() ? null : ['mulai' => $hari->first(), 'selesai' => $hari->last()];
     }
 
+    /** Pengajuan judul: N hari kerja staf pertama tiap bulan. @return array{mulai: CarbonImmutable, selesai: CarbonImmutable}|null */
+    public function judul(int $tahun, int $bulan): ?array
+    {
+        $hari = $this->kalender->hariKerjaAwalBulan(KalenderKerja::STAF, $tahun, $bulan, (int) $this->pengaturan->get('periode.judul.hari_awal_bulan'));
+
+        return $hari->isEmpty() ? null : ['mulai' => $hari->first(), 'selesai' => $hari->last()];
+    }
+
+    /** Pengajuan judul memakai periode (pengaturan admin). */
+    public function judulBerperiode(): bool
+    {
+        return config('simtama.periode_judul', true) && (bool) $this->pengaturan->get('periode.judul.aktif');
+    }
+
     /** @return array{mulai: CarbonImmutable, selesai: CarbonImmutable}|null */
     public function kompre(int $tahun, int $bulan): ?array
     {
@@ -39,10 +54,18 @@ class PeriodePendaftaran
 
         return [
             'hari_ini' => $t,
-            'ujian' => $this->status($this->ujian($t->year, $t->month), $t),
-            'kompre' => $this->status($this->kompre($t->year, $t->month), $t),
-            'ujian_berikutnya' => $this->ujian($bulanDepan->year, $bulanDepan->month),
+            'ujian' => $this->status($this->tersimpan('ujian', $t->year, $t->month), $t),
+            'kompre' => $this->status($this->tersimpan('kompre', $t->year, $t->month), $t),
+            'ujian_berikutnya' => $this->tersimpan('ujian', $bulanDepan->year, $bulanDepan->month),
         ];
+    }
+
+    /** Tanggal periode seperti yang dipakai pendaftaran (tabel periode), agar beranda dan formulir selalu sama. */
+    protected function tersimpan(string $jenis, int $tahun, int $bulan): ?array
+    {
+        $p = Periode::untuk($jenis, $tahun, $bulan);
+
+        return $p ? ['mulai' => $p->buka, 'selesai' => $p->tutup, 'darurat' => $p->daruratAktif() ? $p->darurat_sampai : null] : null;
     }
 
     protected function status(?array $p, CarbonImmutable $t): ?array
@@ -52,6 +75,7 @@ class PeriodePendaftaran
         }
 
         [$status, $kelas] = match (true) {
+            ! empty($p['darurat']) && ! $t->betweenIncluded($p['mulai'], $p['selesai']) => ['Dibuka darurat s.d. '.$p['darurat']->translatedFormat('j M'), 'chip-ok'],
             $t->lt($p['mulai']) => ['Dibuka '.(int) $t->diffInDays($p['mulai']).' hari lagi', 'chip-warn'],
             $t->gt($p['selesai']) => ['Ditutup', 'chip-neutral'],
             default => ['Sedang dibuka', 'chip-ok'],

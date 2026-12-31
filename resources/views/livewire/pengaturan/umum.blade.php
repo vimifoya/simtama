@@ -11,7 +11,44 @@
                 <div class="col-span-2 sm:col-span-1"><label class="label">Universitas</label><input wire:model="prodiUniversitas" class="field"></div>
                 <div class="col-span-2"><label class="label">Email prodi</label><div class="field-cari"><x-ikon n="mail" size="15" /><input wire:model="prodiEmail" class="field"></div>@error('prodiEmail')<p class="err">{{ $message }}</p>@enderror</div>
                 <div class="col-span-2 sm:col-span-1"><label class="label">Telepon / WA</label><div class="field-cari"><x-ikon n="phone" size="15" /><input wire:model="prodiTelepon" class="field"></div></div>
+                <div class="col-span-2 sm:col-span-1"><label class="label">Instagram</label><div class="field-cari"><x-ikon n="instagram" size="15" /><input wire:model="prodiInstagram" class="field" placeholder="@informatika.unib"></div></div>
+                <div class="col-span-2"><label class="label">Website</label><div class="field-cari"><x-ikon n="globe" size="15" /><input wire:model="prodiWebsite" class="field" placeholder="informatika.unib.ac.id"></div></div>
+                <div class="col-span-2 sm:col-span-3"><label class="label">Pengembang sistem (jawaban asisten untuk "siapa yang membuat SIMTAMA?")</label><textarea wire:model="aplikasiKredit" rows="2" class="field" placeholder="SIMTAMA dikembangkan untuk Program Studi Informatika, Universitas Bengkulu."></textarea>@error('aplikasiKredit')<p class="err">{{ $message }}</p>@enderror</div>
             </div>
+            <div class="mt-3 flex flex-wrap gap-x-6 gap-y-3">
+                <div><label class="label">Batas email undangan akun per jam</label><div class="flex items-center gap-2"><input wire:model="undanganPerJam" type="number" min="1" max="1000" class="field !w-24"><span class="muted">email/jam</span></div>@error('undanganPerJam')<p class="err">{{ $message }}</p>@enderror</div>
+                <div><label class="label">Sandi hasil reset berlaku</label><div class="flex items-center gap-2"><input wire:model="sandiHari" type="number" min="1" max="30" class="field !w-24"><span class="muted">hari</span></div>@error('sandiHari')<p class="err">{{ $message }}</p>@enderror</div>
+            </div>
+            <div class="eyebrow mt-4 mb-1.5 flex items-center gap-2">Kop surat resmi & tanda tangan <a href="{{ route('pengaturan.kop') }}" target="_blank" class="ml-auto normal-case tracking-normal text-[12px] font-semibold text-navy underline">Lihat contoh kop (PDF)</a></div>
+            <div class="grid gap-3 grid-cols-2 sm:grid-cols-3">
+                <div class="col-span-2 sm:col-span-3 flex flex-wrap items-center gap-3">
+                    @if ($logoKopSaatIni = \App\Support\KopSurat::logo())<img src="{{ $logoKopSaatIni }}" alt="Logo kop" class="w-14 h-14 object-contain rounded-lg ring-1 ring-slate-200 bg-white p-1">@endif
+                    <div class="flex-1 min-w-[200px]"><label class="label">Logo kop (PNG/JPG, resolusi tinggi)</label><input type="file" wire:model="logoKop" accept="image/png,image/jpeg" class="field !py-1.5">@error('logoKop')<p class="err">{{ $message }}</p>@enderror</div>
+                    <button type="button" wire:click="simpanLogo" wire:loading.attr="disabled" @disabled(! $logoKop) class="btn btn-sm">Simpan logo</button>
+                    @if (pengaturan('prodi.logo_kop'))<button type="button" wire:click="hapusLogo" class="btn btn-ghost btn-sm">Pakai logo bawaan</button>@endif
+                </div>
+                <div class="col-span-2 sm:col-span-3"><label class="label">Kementerian (baris pertama kop)</label><input wire:model="prodiKementerian" class="field"></div>
+                <div class="col-span-2 sm:col-span-3"><label class="label">Alamat (baris bawah kop)</label><input wire:model="prodiAlamat" class="field"></div>
+                @php($kp = \App\Support\KoordinatorProdi::penandaTangan())
+                <div class="col-span-2 sm:col-span-3 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px] {{ $kp ? 'bg-slate-50 text-slate-600' : 'bg-amber-50 text-amber-800' }}">
+                    <x-ikon n="{{ $kp ? 'user' : 'alert' }}" size="15" class="mt-0.5 shrink-0" />
+                    @if ($kp)
+                        <span>Penanda tangan Koordinator Program Studi diambil dari akun berperan Koordinator Prodi: <b>{{ $kp['nama'] }}</b>{{ $kp['nip'] ? ' · NIP '.$kp['nip'] : ' (NIP belum diisi di data dosen)' }}. Ganti lewat halaman <a href="{{ route('akun.index') }}" class="underline">Akun</a>.</span>
+                    @else
+                        <span>Belum ada akun aktif berperan Koordinator Prodi, jadi nama di berita acara dibiarkan titik-titik. Tetapkan perannya di halaman <a href="{{ route('akun.index') }}" class="underline">Akun</a>.</span>
+                    @endif
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <span class="card-ikon"><x-ikon n="phone" size="16" /></span>
+                <div><div class="card-title">Pesan pembuka ke dosen</div><div class="card-sub">Terisi otomatis saat mahasiswa menekan tombol WhatsApp/Email di kartu dosen. Dosen bisa memakai pesannya sendiri.</div></div>
+            </div>
+            <p class="text-[11.5px] text-slate-500 mb-2">Isian: <code>{dosen}</code> <code>{nama}</code> <code>{npm}</code> <code>{judul}</code> <code>{peran}</code>. Bagian dalam <code>[ ]</code> hilang bila isiannya kosong.</p>
+            <label class="label">Pesan WhatsApp</label><textarea wire:model="templatWa" rows="3" class="field"></textarea>@error('templatWa')<p class="err">{{ $message }}</p>@enderror
+            <label class="label mt-2">Subjek email</label><input wire:model="templatEmail" class="field">@error('templatEmail')<p class="err">{{ $message }}</p>@enderror
         </section>
 
         <section class="card">
@@ -93,4 +130,5 @@
             @endforelse
         </ul>
     </section>
+    <div class="xl:col-span-2"><livewire:pengaturan.aturan halaman="umum" /></div>
 </div>

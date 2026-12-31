@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\Peran;
+use App\Models\LogSistem;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
@@ -29,8 +30,9 @@ class DatabaseSeeder extends Seeder
             $this->command?->warn("Akun admin: {$username} / {$sandi}  (ganti sandi setelah masuk)");
         }
 
-        if (app()->environment('local')) {
-            $this->call(DemoSeeder::class);
+        if (app()->environment('local') || config('simtama.data_contoh')) {
+            // Data contoh tidak perlu masuk Log sistem.
+            LogSistem::tanpa(fn () => $this->call(DemoSeeder::class));
         }
     }
 }

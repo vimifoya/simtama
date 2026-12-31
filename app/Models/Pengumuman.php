@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DicatatLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Pengumuman extends Model
 {
+    use DicatatLog;
+
+    protected string $modulLog = 'informasi';
+
     public const KATEGORI = ['umum' => 'Umum', 'periode' => 'Periode pendaftaran', 'jadwal' => 'Jadwal ujian', 'panduan' => 'Panduan'];
 
     protected $table = 'pengumuman';

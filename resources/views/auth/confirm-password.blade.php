@@ -5,9 +5,9 @@
         @csrf
         <div>
             <label class="label" for="password">Kata sandi</label>
-            <input id="password" name="password" type="password" class="field !h-10" required autocomplete="current-password">
+            <x-input-sandi id="password" class="!h-10" required autocomplete="current-password" />
             @error('password')<p class="err">{{ $message }}</p>@enderror
         </div>
-        <button class="btn w-full !h-10">Konfirmasi</button>
+        <button class="btn btn-gold w-full !h-10">Konfirmasi</button>
     </form>
 </x-guest-layout>

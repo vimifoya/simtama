@@ -1,0 +1,143 @@
+name: Rilis ke hosting
+
+# Tiap push ke branch hosting: tes → bangun (vendor tanpa dev + aset Vite) → simpan ke branch `rilis`.
+# Hosting menarik branch `rilis` sendiri lewat cron (deploy/tarik.sh), jadi hosting tidak perlu Node/Composer.
+# Bila secret SSH diisi, hosting juga langsung disuruh update (tanpa menunggu cron).
+#
+# Repo variables (Settings → Secrets and variables → Actions → Variables), semuanya opsional:
+#   CABANG_HOSTING   branch yang diikuti hosting (bawaan: claude/project-thread-ccn3en)
+#   PHP_HOSTING      versi PHP hosting (bawaan: 8.5)
+#   SSH_OTOMATIS     "ya" = tiap rilis langsung SSH ke hosting
+# Repo secrets (hanya untuk update lewat SSH):
+#   HOSTING_SSH_HOST, HOSTING_SSH_PORT, HOSTING_SSH_USER, HOSTING_SSH_KEY, HOSTING_APP_DIR (bawaan ~/simtama)
+
+on:
+  push:
+    branches: ['main', 'claude/**']
+  workflow_dispatch:
+    inputs:
+      lewati_tes:
+        description: 'Lewati tes (darurat saja)'
+        type: boolean
+        default: false
+      hanya_update:
+        description: 'Jangan bangun ulang, cukup suruh hosting update sekarang lewat SSH'
+        type: boolean
+        default: false
+
+concurrency:
+  group: rilis-hosting
+  cancel-in-progress: false
+
+env:
+  CABANG: ${{ vars.CABANG_HOSTING || 'claude/project-thread-ccn3en' }}
+  PHP_HOSTING: ${{ vars.PHP_HOSTING || '8.5' }}
+
+jobs:
+  tes:
+    if: >-
+      (github.event_name == 'push' && github.ref_name == (vars.CABANG_HOSTING || 'claude/project-thread-ccn3en'))
+      || (github.event_name == 'workflow_dispatch' && !inputs.lewati_tes && !inputs.hanya_update)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_HOSTING }}
+          extensions: dom, curl, libxml, mbstring, zip, intl, gd, pdo, sqlite, pdo_sqlite
+          coverage: none
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan test
+
+  bangun:
+    needs: tes
+    if: >-
+      always() && !cancelled() && (needs.tes.result == 'success'
+      || (github.event_name == 'workflow_dispatch' && inputs.lewati_tes && !inputs.hanya_update))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_HOSTING }}
+          extensions: mbstring, zip, intl, gd
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Composer (tanpa paket pengembangan)
+        run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+      - name: Aset Vite
+        run: npm ci && npm run build
+      - name: Susun isi rilis
+        run: |
+          set -euo pipefail
+          SUMBER_SHA=$(git rev-parse HEAD)
+          SUMBER_PESAN=$(git log -1 --pretty=%s)
+          rm -rf /tmp/rilis && mkdir -p /tmp/rilis
+          # Semua file terlacak + vendor + public/build; tanpa tes, node_modules, dan berkas pengembangan.
+          git ls-files -z | grep -zvE '^(tests/|\.github/|phpunit\.xml$)' | xargs -0 cp --parents -t /tmp/rilis
+          cp -r vendor /tmp/rilis/vendor
+          cp -r public/build /tmp/rilis/public/build
+          cat > /tmp/rilis/.gitignore <<'EOF'
+          .env
+          .env.*
+          !.env.example
+          /node_modules
+          /public/hot
+          /public/storage
+          /storage/*.key
+          *.log
+          EOF
+          printf '%s\n%s\n%s\n' "$SUMBER_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$SUMBER_PESAN" > /tmp/rilis/RILIS
+          echo "SUMBER_SHA=$SUMBER_SHA" >> "$GITHUB_ENV"
+          echo "SUMBER_PESAN=$SUMBER_PESAN" >> "$GITHUB_ENV"
+      - name: Dorong ke branch rilis
+        run: |
+          set -euo pipefail
+          cd /tmp/rilis
+          git init -q -b rilis
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -f .
+          git commit -q -m "Rilis ${SUMBER_SHA::7}: ${SUMBER_PESAN}"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          # Satu commit saja (riwayat diganti) supaya hosting cukup menarik --depth 1 yang kecil.
+          git push -q -f origin rilis
+          echo "### Rilis ${SUMBER_SHA::7} siap" >> "$GITHUB_STEP_SUMMARY"
+          echo "Hosting akan menarik otomatis lewat cron (maks 5 menit)." >> "$GITHUB_STEP_SUMMARY"
+
+  update-ssh:
+    needs: bangun
+    if: >-
+      always() && !cancelled()
+      && (needs.bangun.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.hanya_update))
+      && (github.event_name == 'workflow_dispatch' || vars.SSH_OTOMATIS == 'ya')
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Suruh hosting update sekarang
+        env:
+          HOST: ${{ secrets.HOSTING_SSH_HOST }}
+          PORT: ${{ secrets.HOSTING_SSH_PORT }}
+          PENGGUNA: ${{ secrets.HOSTING_SSH_USER }}
+          KUNCI: ${{ secrets.HOSTING_SSH_KEY }}
+          APP_DIR: ${{ secrets.HOSTING_APP_DIR }}
+        run: |
+          set -euo pipefail
+          if [ -z "${HOST}" ] || [ -z "${KUNCI}" ]; then
+            echo "::warning::Secret SSH belum diisi. Hosting tetap update sendiri lewat cron."
+            exit 0
+          fi
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KUNCI" > ~/.ssh/kunci && chmod 600 ~/.ssh/kunci
+          ssh -i ~/.ssh/kunci -p "${PORT:-22}" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+            "${PENGGUNA}@${HOST}" "bash ${APP_DIR:-~/simtama}/deploy/tarik.sh --paksa"

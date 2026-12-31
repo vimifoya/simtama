@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -51,3 +52,8 @@ Route::middleware('auth')->group(function () {
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
 });
+
+// Masuk dengan Google (tamu) & menghubungkan akun Google dari profil (sudah masuk).
+Route::get('auth/google', [GoogleController::class, 'arahkan'])->middleware('throttle:20,1')->name('auth.google');
+Route::get('auth/google/callback', [GoogleController::class, 'kembali'])->middleware('throttle:20,1')->name('auth.google.callback');
+Route::post('auth/google/putuskan', [GoogleController::class, 'putuskan'])->middleware('auth')->name('auth.google.putuskan');

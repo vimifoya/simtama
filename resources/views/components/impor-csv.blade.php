@@ -12,6 +12,7 @@
             </label>
             <button class="btn btn-sm !h-9" wire:loading.attr="disabled" wire:target="csv,impor"><x-ikon n="upload" size="14" />Impor</button>
         </div>
+        @if (isset($slot) && trim($slot) !== '')<div class="mt-2">{{ $slot }}</div>@endif
         @error('csv')<p class="err">{{ $message }}</p>@enderror
         <p class="muted mt-2">Kolom baris pertama: <code class="text-[12px] bg-slate-100 px-1.5 py-0.5 rounded">{{ $kolom }}</code>. {{ $catatan }}</p>
         @if ($hasil)
